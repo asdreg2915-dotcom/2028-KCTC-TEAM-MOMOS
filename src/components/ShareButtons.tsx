@@ -15,6 +15,15 @@ export default function ShareButtons({ session, author }: { session: Session; au
     setMsg(text);
     setTimeout(() => setMsg(""), 2000);
   };
+  /** 클립보드는 https가 아니거나 권한이 없으면 실패한다 */
+  const copy = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      flash(done);
+    } catch {
+      flash("복사하지 못했어요. 길게 눌러 직접 복사해 주세요");
+    }
+  };
 
   const share = async () => {
     const text = shareText(payload);
@@ -26,18 +35,15 @@ export default function ShareButtons({ session, author }: { session: Session; au
       }
       return;
     }
-    await navigator.clipboard.writeText(`${text}\n\n${link()}`);
-    flash("요약과 링크를 복사했어요");
+    await copy(`${text}\n\n${link()}`, "요약과 링크를 복사했어요");
   };
 
   const copyLink = async () => {
-    await navigator.clipboard.writeText(link());
-    flash("링크를 복사했어요");
+    await copy(link(), "링크를 복사했어요");
   };
 
   const copyText = async () => {
-    await navigator.clipboard.writeText(shareText(payload));
-    flash("요약을 복사했어요");
+    await copy(shareText(payload), "요약을 복사했어요");
   };
 
   return (

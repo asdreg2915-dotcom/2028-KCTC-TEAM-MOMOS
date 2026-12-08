@@ -8,7 +8,7 @@ import BeanSet from "@/components/BeanSet";
 import Placement from "@/components/Placement";
 import SetStrip from "@/components/SetStrip";
 import TopBar from "@/components/TopBar";
-import { card, primaryBtn, shellPlain } from "@/components/ui";
+import { card, cardBase, metrics, primaryBtn, shellPlain } from "@/components/ui";
 import { koDate } from "@/lib/calendar";
 import { clock } from "@/lib/rules";
 import { score } from "@/lib/score";
@@ -52,35 +52,32 @@ export default function SharePage() {
     <main className={shellPlain}>
       <TopBar back="/" title={session.title || `${session.setCount}세트`} />
       <p className="-mt-2 text-cap text-sub">
-        {author}님의 기록 · {koDate(session.date)}
+        {author ? `${author}님의 기록 · ` : ""}
+        {koDate(session.date)}
       </p>
 
       <section className={card} aria-label="결과">
-        <div className="flex items-end justify-between gap-4">
+        <dl className={`${metrics} items-end`}>
           <div>
-            <h2 className="label">점수</h2>
-            <p className="num-x text-hero">
+            <dt className="label">점수</dt>
+            <dd className="num-x text-hero">
               {sc.correct}
               <span className="text-stat text-sub">/{sc.total}</span>
-            </p>
+            </dd>
           </div>
-          <dl className="flex gap-5 text-right">
-            <div>
-              <dt className="label">정답률</dt>
-              <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
-            </div>
-            {session.timeMs !== null && (
-              <div>
-                <dt className="label">시간</dt>
-                <dd className="num text-stat">{clock(session.timeMs)}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
+          <div>
+            <dt className="label">정답률</dt>
+            <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
+          </div>
+          <div>
+            <dt className="label">시간</dt>
+            <dd className="num text-stat">{session.timeMs !== null ? clock(session.timeMs) : "—"}</dd>
+          </div>
+        </dl>
         <SetStrip session={session} />
       </section>
 
-      <section className={`${card} gap-3`} aria-label="답안지">
+      <section className={`${cardBase} gap-3`} aria-label="답안지">
         <h2 className="label">답안지</h2>
         <AnswerGrid sets={session.sets} mode="view" />
       </section>
@@ -89,7 +86,7 @@ export default function SharePage() {
 
       <BeanSet beans={session.beans} />
 
-      <section className={`${card} gap-2`}>
+      <section className={`${cardBase} gap-2`}>
         <h2 className="label">복기 노트</h2>
         <p className="whitespace-pre-wrap text-body">{session.note.trim() || "작성된 노트가 없어요."}</p>
       </section>

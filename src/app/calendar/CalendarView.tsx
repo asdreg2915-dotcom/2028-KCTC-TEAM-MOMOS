@@ -6,16 +6,22 @@ import Icon from "@/components/Icon";
 import SessionCard from "@/components/SessionCard";
 import TabBar from "@/components/TabBar";
 import TopBar from "@/components/TopBar";
-import { card, field, KO_WEEK, secondaryBtn, shell, textBtn } from "@/components/ui";
+import { card, field, KO_WEEK, metrics, secondaryBtn, shell, textBtn } from "@/components/ui";
 import { koDate, monthWeeks } from "@/lib/calendar";
 import { accuracy } from "@/lib/stats";
 import { activeProfile, addPlan, createSession, deletePlan, parseYmd, today, useDb, ymd } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
 
 /** 하루 세션 수 → 칸 색 (한 색, 많을수록 진하게) */
-const HEAT = ["", "bg-accent/30", "bg-accent/60", "bg-accent text-on-accent"];
+const HEAT = ["", "bg-accent/30", "bg-accent/60 text-on-accent", "bg-accent text-on-accent"];
 
+/** ?d= 가 바뀌면 (다른 날짜 링크로 이동) 처음 상태부터 다시 */
 export default function CalendarView() {
+  const params = useSearchParams();
+  return <CalendarBody key={params.get("d") ?? ""} />;
+}
+
+function CalendarBody() {
   const db = useDb();
   const router = useRouter();
   const params = useSearchParams();
@@ -101,7 +107,7 @@ export default function CalendarView() {
           </button>
         </div>
 
-        <dl className="grid grid-cols-3 border-y border-line py-3 text-center">
+        <dl className={`${metrics} border-y border-line py-3`}>
           <div>
             <dt className="label">훈련일</dt>
             <dd className="num text-stat">{trainedDays}</dd>

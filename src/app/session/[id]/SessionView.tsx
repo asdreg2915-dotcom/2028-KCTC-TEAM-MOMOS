@@ -10,7 +10,7 @@ import Placement from "@/components/Placement";
 import SetStrip from "@/components/SetStrip";
 import ShareButtons from "@/components/ShareButtons";
 import TopBar from "@/components/TopBar";
-import { card, chip, field, primaryBtn, shellPlain, textBtn, TYPE } from "@/components/ui";
+import { card, cardBase, chip, field, metrics, primaryBtn, shellPlain, textBtn, TYPE } from "@/components/ui";
 import { koDate } from "@/lib/calendar";
 import { callText, clock, limitMs, parseClock, timeCalls } from "@/lib/rules";
 import { score } from "@/lib/score";
@@ -25,6 +25,21 @@ export default function SessionView() {
   const [editTitle, setEditTitle] = useState(false);
   const [menu, setMenu] = useState(false);
   const [sound, setSound] = useState(true);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // 더보기 메뉴: 바깥을 누르거나 Esc로 닫는다
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: PointerEvent) => !menuRef.current?.contains(e.target as Node) && setMenu(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    menuRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [menu]);
 
   const session = db?.sessions.find((s) => s.id === id);
   const timer = useCountdown(session, sound);
@@ -89,15 +104,15 @@ export default function SessionView() {
         back="/"
         title={session.title || `${session.setCount}세트`}
         right={
-          <div className="relative">
-            <button type="button" onClick={() => setMenu((v) => !v)} aria-label="더보기" aria-expanded={menu} className="-mr-3 flex size-12 items-center justify-center">
+          <div className="relative" ref={menuRef}>
+            <button type="button" onClick={() => setMenu((v) => !v)} aria-label="더보기" aria-expanded={menu} aria-haspopup="menu" className="-mr-3 flex size-12 items-center justify-center">
               <Icon name="more" />
             </button>
             {menu && (
-              <div className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-btn border border-line bg-raised py-1">
-                <button type="button" className={menuItem} onClick={() => { setMenu(false); setEditTitle(true); }}>이름·날짜 수정</button>
-                {!answering && <button type="button" className={menuItem} onClick={() => { setMenu(false); reopen(); }}>답안 다시 고치기</button>}
-                <button type="button" className={`${menuItem} text-bad`} onClick={() => { setMenu(false); remove(); }}>기록 삭제</button>
+              <div role="menu" className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-btn border border-line bg-raised py-1">
+                <button type="button" role="menuitem" className={menuItem} onClick={() => { setMenu(false); setEditTitle(true); }}>이름·날짜 수정</button>
+                {!answering && <button type="button" role="menuitem" className={menuItem} onClick={() => { setMenu(false); reopen(); }}>답안 다시 고치기</button>}
+                <button type="button" role="menuitem" className={`${menuItem} text-bad`} onClick={() => { setMenu(false); remove(); }}>✕ 기록 삭제</button>
               </div>
             )}
           </div>
@@ -106,14 +121,14 @@ export default function SessionView() {
 
       <div className="-mt-2 flex flex-wrap items-center gap-2 text-cap text-sub">
         <span className={`${chip} ${answering ? "text-accent" : sc.done ? "text-ok" : "text-warn"}`}>
-          {ready ? "시작 전" : answering ? "풀이 중" : sc.done ? "채점 완료" : `채점 ${sc.graded}/${sc.total}`}
+          {ready ? "시작 전" : answering ? "풀이 중" : sc.done ? "✓ 채점 완료" : `△ 채점 ${sc.graded}/${sc.total}`}
         </span>
         <span>{koDate(session.date)}</span>
-        <span>· {author}</span>
+        {author && <span>· {author}</span>}
       </div>
 
       {editTitle && (
-        <section className={`${card} gap-2`}>
+        <section className={`${cardBase} gap-2`}>
           <input
             autoFocus
             defaultValue={session.title}
@@ -169,15 +184,15 @@ export default function SessionView() {
       )}
 
       {running && (
-        <section className="sticky top-0 z-10 -mx-4 flex flex-col gap-2 bg-bg px-4 pb-3 pt-2" aria-label="타이머">
+        <section className="sticky top-[max(env(safe-area-inset-top),0px)] z-10 -mx-4 flex flex-col gap-2 bg-bg px-4 pb-3 pt-2" aria-label="타이머">
           <div className="flex min-h-11 items-center justify-between gap-2">
             <span className={`text-cap font-bold ${type.text}`}>남은 시간 · {session.setCount}세트</span>
-            <span className="flex-1 text-center text-body font-bold text-accent" role="status" aria-live="assertive">
+            <span className="flex-1 text-center text-body font-bold text-accent" role="alert">
               {timer.call}
             </span>
             <SoundToggle on={sound} onChange={setSound} />
           </div>
-          <p className="num-x text-center text-clock" role="timer" aria-label={`남은 시간 ${clock(timer.remaining)}`}>
+          <p className="num-x text-center text-clock" role="timer" aria-label={`남은 시간 ${clock(timer.remaining + 999)}`}>
             {clock(timer.remaining + 999)}
           </p>
           <div className="h-1 overflow-hidden rounded-full bg-raised" aria-hidden>
@@ -189,7 +204,7 @@ export default function SessionView() {
       {!answering && <Result session={session} />}
 
       {!ready && (
-      <section className={`${card} gap-3`} aria-label="답안지">
+      <section className={`${cardBase} gap-3`} aria-label="답안지">
         <div className="flex items-center justify-between">
           <h2 className="label">답안지</h2>
           <span className="text-cap text-sub">{answering ? `O ${picked}/${session.setCount}` : `${session.setCount * 3}잔`}</span>
@@ -205,7 +220,7 @@ export default function SessionView() {
 
       {answering ? (
         !ready && (
-          <button type="button" onClick={submit} className={`${primaryBtn} portrait:sticky portrait:bottom-4`}>
+          <button type="button" onClick={submit} className={`${primaryBtn} portrait:sticky portrait:bottom-[max(env(safe-area-inset-bottom),1rem)]`}>
             {running ? "타임 · 제출" : "제출"} <span className="font-semibold opacity-70">O {picked}/{session.setCount}</span>
           </button>
         )
@@ -215,7 +230,7 @@ export default function SessionView() {
 
           <BeanSet beans={session.beans} suggestions={beanNames} onChange={(beans) => patchSession(session.id, (s) => ({ ...s, beans }))} />
 
-          <section className={`${card} gap-2`}>
+          <section className={`${cardBase} gap-2`}>
             <h2 className="label">복기 노트</h2>
             <textarea
               value={session.note}
@@ -286,12 +301,15 @@ function useCountdown(session: Session | undefined, sound: boolean) {
     const text = callText(due);
     announce(text, sound);
     const show = setTimeout(() => setCall(text), 0);
-    const hide = setTimeout(() => setCall(""), 4000);
-    return () => {
-      clearTimeout(show);
-      clearTimeout(hide);
-    };
+    return () => clearTimeout(show);
   }, [running, now, remaining, session, limit, sound]);
+
+  // 알림 글자는 4초 뒤 사라진다 (매 틱마다 다시 걸리지 않게 따로 둔다)
+  useEffect(() => {
+    if (!call) return;
+    const hide = setTimeout(() => setCall(""), 4000);
+    return () => clearTimeout(hide);
+  }, [call]);
 
   /** 시작 버튼을 누를 때 음성을 깨워 둔다 (iOS는 사용자 동작 안에서만 소리가 난다) */
   const unlock = () => {
@@ -329,22 +347,20 @@ function Result({ session }: { session: Session }) {
   const sc = score(session);
   return (
     <section className={card} aria-label="결과">
-      <div className="flex items-end justify-between gap-4">
+      <dl className={`${metrics} items-end`}>
         <div>
-          <h2 className="label">점수</h2>
-          <p className="num-x text-hero">
+          <dt className="label">점수</dt>
+          <dd className="num-x text-hero">
             {sc.correct}
             <span className="text-stat text-sub">/{sc.total}</span>
-          </p>
+          </dd>
         </div>
-        <dl className="flex gap-5 text-right">
-          <div>
-            <dt className="label">정답률</dt>
-            <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
-          </div>
-          <TimeField key={session.timeMs ?? "none"} timeMs={session.timeMs} onSave={(ms) => setTime(session.id, ms)} />
-        </dl>
-      </div>
+        <div>
+          <dt className="label">정답률</dt>
+          <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
+        </div>
+        <TimeField key={session.timeMs ?? "none"} timeMs={session.timeMs} onSave={(ms) => setTime(session.id, ms)} />
+      </dl>
       <SetStrip session={session} />
     </section>
   );
@@ -355,7 +371,7 @@ function TimeField({ timeMs, onSave }: { timeMs: number | null; onSave: (ms: num
   const [text, setText] = useState(timeMs === null ? "" : clock(timeMs));
   const [bad, setBad] = useState(false);
   return (
-    <div>
+    <div className="relative">
       <dt className="label">
         <label htmlFor="time-input">시간</label>
       </dt>
@@ -378,10 +394,10 @@ function TimeField({ timeMs, onSave }: { timeMs: number | null; onSave: (ms: num
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           aria-invalid={bad}
           aria-describedby="time-help"
-          className={`num h-11 w-20 rounded-cell border bg-raised text-right text-stat text-text placeholder:text-sub focus:outline-none ${bad ? "border-bad" : "border-line focus:border-accent"}`}
+          className={`num -ml-2 -mb-1 h-11 w-full rounded-cell border-b-2 border-dashed bg-transparent px-2 text-stat text-text placeholder:text-sub focus:bg-raised focus:outline-none ${bad ? "border-bad" : "border-line focus:border-accent"}`}
         />
-        <span id="time-help" className={`block text-cap ${bad ? "text-bad" : "text-sub"}`}>
-          {bad ? "예: 3:12" : "눌러서 고치기"}
+        <span id="time-help" className={bad ? "absolute top-full mt-1 text-cap text-bad" : "sr-only"}>
+          {bad ? "예: 3:12" : "눌러서 m:ss로 고칠 수 있어요"}
         </span>
       </dd>
     </div>

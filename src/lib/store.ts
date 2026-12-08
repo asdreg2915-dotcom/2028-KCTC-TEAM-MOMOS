@@ -48,7 +48,11 @@ function normalize(db: Db): Db {
 
 function save(next: Db) {
   cache = next;
-  localStorage.setItem(KEY, JSON.stringify(next));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // 저장 공간이 꽉 찼거나 사생활 보호 모드: 화면 상태는 유지하고 저장만 건너뛴다
+  }
   listeners.forEach((l) => l());
 }
 

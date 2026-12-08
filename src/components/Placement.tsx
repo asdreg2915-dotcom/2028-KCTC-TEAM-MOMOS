@@ -28,7 +28,9 @@ export default function Placement({ session, correct }: { session: Session; corr
               <span className="num text-stat">{r.rank}</span>
               <span className="text-body text-sub">위 / {r.field}</span>
             </div>
-            {r.round.advance > 0 && (
+            {r.round.advance === 0 ? (
+              <span className="w-14" aria-hidden />
+            ) : (
               <span
                 className={`flex w-14 items-center justify-center gap-1 rounded-full py-1 text-cap font-bold ${r.advances ? "bg-ok text-on-accent" : "bg-raised text-bad"}`}
               >

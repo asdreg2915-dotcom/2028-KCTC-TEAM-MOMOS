@@ -28,7 +28,20 @@ export function encodeShare(payload: SharedPayload) {
 export function decodeShare(data: string): SharedPayload | null {
   try {
     const parsed = JSON.parse(fromBase64Url(data)) as SharedPayload;
-    if (!parsed?.session?.sets) return null;
+    const s = parsed?.session;
+    const cup = (v: unknown) => v === null || v === 0 || v === 1 || v === 2;
+    const valid =
+      !!s &&
+      (s.setCount === 6 || s.setCount === 8) &&
+      Array.isArray(s.sets) &&
+      s.sets.length === s.setCount &&
+      s.sets.every((x) => Array.isArray(x?.marks) && x.marks.length === 3 && cup(x.pick) && cup(x.answer)) &&
+      (s.beans === undefined || (Array.isArray(s.beans) && s.beans.every((b) => typeof b === "string"))) &&
+      (s.note === undefined || typeof s.note === "string") &&
+      typeof s.date === "string";
+    if (!valid) return null;
+    parsed.session = { ...s, beans: s.beans ?? [], note: s.note ?? "", title: typeof s.title === "string" ? s.title : "" };
+    parsed.author = typeof parsed.author === "string" ? parsed.author : "";
     return { ...parsed, session: normalizeSession(parsed.session) };
   } catch {
     return null;

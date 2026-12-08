@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import ProfileForm from "@/components/ProfileForm";
 import TopBar from "@/components/TopBar";
-import { card, chip, shellPlain, textBtn } from "@/components/ui";
+import { card, cardBase, chip, shellPlain, textBtn } from "@/components/ui";
 import { accuracy } from "@/lib/stats";
 import { deleteProfile, renameProfile, setActiveProfile, useDb } from "@/lib/store";
 
@@ -23,7 +23,7 @@ export default function ProfilePage() {
           const list = db.sessions.filter((s) => s.profileId === p.id);
           const acc = accuracy(list);
           return (
-            <li key={p.id} className={`${card} flex-row items-center gap-3 ${active ? "ring-2 ring-accent" : ""}`}>
+            <li key={p.id} className={`${cardBase} flex-row items-center gap-3 ${active ? "ring-2 ring-accent" : ""}`}>
               <button
                 type="button"
                 onClick={() => {

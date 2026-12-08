@@ -11,8 +11,11 @@ export const shell =
 export const shellPlain =
   "mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),2rem)]";
 
+/** 카드 바탕 (간격 없이). 간격을 달리 줄 때 cardBase + gap-N */
+export const cardBase = "flex flex-col rounded-card bg-surface p-4";
+
 /** 카드 */
-export const card = "flex flex-col gap-4 rounded-card bg-surface p-4";
+export const card = `${cardBase} gap-4`;
 
 /** 주 버튼: 지금 할 일 하나 */
 export const primaryBtn =
@@ -29,6 +32,12 @@ export const textBtn =
 /** 입력칸 */
 export const field =
   "min-h-12 rounded-btn border border-line bg-raised px-3 text-body text-text placeholder:text-sub focus:border-accent focus:outline-none";
+
+/**
+ * 지표 줄: 모든 화면의 3칸 숫자 줄은 같은 열에 선다 (카드 안 x = 32 · 143 · 255, Figma 그리드와 같음).
+ * 6열 그리드(여백 32, 거터 8)의 1·3·5열 시작점.
+ */
+export const metrics = "grid grid-cols-3 gap-2";
 
 /** 상태 칩 */
 export const chip = "inline-flex items-center gap-1 rounded-full bg-raised px-2 py-1 text-cap font-semibold uppercase";

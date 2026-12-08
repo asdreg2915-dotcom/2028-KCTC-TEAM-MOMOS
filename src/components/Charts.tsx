@@ -37,6 +37,7 @@ export function ColumnChart({ bars, caption, emphasizeLast = false }: { bars: Ba
               type="button"
               onClick={() => setActive(b.key === active ? null : b.key)}
               onFocus={() => setActive(b.key)}
+              onBlur={() => setActive(null)}
               aria-label={`${b.label} ${b.value === null ? "기록 없음" : `${b.value}%`} ${b.detail}`}
               className={`flex h-full flex-1 flex-col items-center justify-end gap-1 ${active === b.key ? "opacity-100" : active ? "opacity-50" : ""}`}
             >

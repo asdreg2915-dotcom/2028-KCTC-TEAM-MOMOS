@@ -4,7 +4,7 @@ import "./globals.css";
 
 const barlow = Barlow({ weight: ["400", "500", "600", "700"], subsets: ["latin"], variable: "--font-barlow", display: "swap" });
 const condensed = Barlow_Condensed({ weight: ["600", "700", "800"], style: ["normal", "italic"], subsets: ["latin"], variable: "--font-barlow-condensed", display: "swap" });
-const noto = Noto_Sans_KR({ weight: ["400", "500", "700"], subsets: ["latin"], variable: "--font-noto-kr", display: "swap" });
+const noto = Noto_Sans_KR({ weight: ["400", "500", "600", "700"], subsets: ["latin"], variable: "--font-noto-kr", display: "swap" });
 
 export const metadata: Metadata = {
   title: "MOMOS 트라이앵귤레이션",

@@ -14,16 +14,15 @@ const CUPS: CupIndex[] = [0, 1, 2];
 
 /**
  * 답안지 = 테이블 배열 그대로. 한 열이 한 세트(3잔), 6세트·8세트.
- * 폰 한 화면에 8열이 들어가고, 더 좁으면 좌우로 민다.
+ * 카드 폭을 열 수로 나눠 8열이 늘 한 화면에 들어간다 (좌우 스크롤 없음, 양쪽 여백 같음).
+ * 칸은 정사각형이고 가장 크게 56px. 테이블 전체를 한눈에 보는 것이 우선이라 좁은 폰에서는 44px보다 작아질 수 있다.
  */
 export default function AnswerGrid({ sets, mode, onTap }: Props) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
-      <div className="mx-auto flex w-max gap-1">
-        {sets.map((set, i) => (
-          <Column key={i} index={i} set={set} mode={mode} onTap={onTap} />
-        ))}
-      </div>
+    <div className="mx-auto grid w-full gap-1" style={{ gridTemplateColumns: `repeat(${sets.length}, minmax(0, 1fr))`, maxWidth: `${sets.length * 60}px` }}>
+      {sets.map((set, i) => (
+        <Column key={i} index={i} set={set} mode={mode} onTap={onTap} />
+      ))}
     </div>
   );
 }
@@ -45,7 +44,7 @@ function Column({ index, set, mode, onTap }: { index: number; set: SetRecord; mo
         />
       ))}
       {mode !== "answer" && (
-        <div className={`h-6 text-body font-bold ${correct ? "text-ok" : "text-bad"}`} aria-label={graded ? (correct ? "정답" : "오답") : undefined}>
+        <div className={`h-6 text-body font-bold ${correct ? "text-ok" : "text-bad"}`} role={graded ? "img" : undefined} aria-label={graded ? `${index + 1}세트 ${correct ? "정답" : "오답"}` : undefined}>
           {graded ? (correct ? "✓" : "✕") : ""}
         </div>
       )}
@@ -74,15 +73,16 @@ const STATE: Record<State, string> = {
 };
 
 const MARK_NAME: Record<NonNullable<Mark>, string> = { o: "O", x: "X", tri: "세모" };
+const STATE_NAME: Record<State, string> = { none: "", right: " 맞힘", wrong: " 틀린 O", answer: " 정답 위치" };
 
 function Cell({ mark, state, disabled, onClick, label }: { mark: Mark; state: State; disabled: boolean; onClick: () => void; label: string }) {
   return (
     <button
       type="button"
-      aria-label={`${label}${mark ? ` ${MARK_NAME[mark]}` : ""}`}
+      aria-label={`${label}${mark ? ` ${MARK_NAME[mark]}` : ""}${STATE_NAME[state]}`}
       disabled={disabled}
       onClick={onClick}
-      className={`cell-size flex aspect-square items-center justify-center rounded-cell active:scale-95 disabled:active:scale-100 ${STATE[state]}`}
+      className={`flex aspect-square w-full items-center justify-center rounded-cell active:scale-95 disabled:active:scale-100 ${STATE[state]}`}
     >
       <MarkIcon mark={mark} />
     </button>

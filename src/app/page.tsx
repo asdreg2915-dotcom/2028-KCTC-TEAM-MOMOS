@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
 import SessionCard from "@/components/SessionCard";
 import TabBar from "@/components/TabBar";
-import { card, KO_WEEK, shell } from "@/components/ui";
+import { card, KO_WEEK, metrics, shell } from "@/components/ui";
 import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
 import { activeProfile, createSession, today, useDb } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
@@ -63,7 +63,7 @@ export default function Home() {
             <p className="num-x text-hero">{weekAcc.rate === null ? "—" : `${weekAcc.rate}%`}</p>
             <p className="text-cap text-sub">{weekAcc.graded ? `${weekAcc.graded}세트 중 ${weekAcc.correct}세트` : "채점한 세트가 아직 없어요"}</p>
           </div>
-          <div className="flex h-20 items-end gap-1" aria-label={`요일별 세션 수 ${week.perDay.join(", ")}`}>
+          <div className="flex h-20 items-end gap-1" role="img" aria-label={`요일별 세션 수 ${week.perDay.join(", ")}`}>
             {week.perDay.map((n, i) => (
               <div key={i} className="flex h-full w-4 flex-col items-center justify-end gap-1">
                 <span
@@ -75,7 +75,7 @@ export default function Home() {
             ))}
           </div>
         </div>
-        <dl className="grid grid-cols-3 border-t border-line pt-4">
+        <dl className={`${metrics} border-t border-line pt-4`}>
           <Kpi label="세션" value={week.sessions.length} />
           <Kpi label="만점" value={perfects(week.sessions)} />
           <Kpi label="연속" value={days} unit="일" icon />

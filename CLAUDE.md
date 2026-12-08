@@ -19,7 +19,9 @@
   - 훈련 종류 색(`TYPE` in `ui.ts`): 8세트 = accent(준결선·결선 규격), 6세트 = alt(예선·본선 규격)
   - 상태색(ok·bad·warn)은 채점 전용이고 늘 ✓ ✕ △ 글리프와 함께. 색만으로 뜻을 전하지 않는다
   - 차트(`Charts.tsx`): 한 색, 막대 ≤24px, 끝만 4px 둥글게, 값은 막대 위에 숫자로
-  - 누르는 것은 44px 이상. 예외는 차트 막대(값이 이미 적혀 있어 누르기는 보조)
+  - 3칸 지표 줄은 모든 화면에서 `metrics`(ui.ts, `grid grid-cols-3 gap-2`)로 같은 열(카드 안 x = 32 · 143 · 255)에 선다. 기준 그리드는 Figma "MOMOS 트라이앵귤레이션 · 레이아웃 그리드" 파일(390 폭, 6열·여백 32·거터 8)
+  - 카드 간격을 바꿀 때는 `card`(gap-4 포함)가 아니라 `cardBase` + `gap-N`
+  - 누르는 것은 44px 이상. 예외: 차트 막대(값이 이미 적혀 있음), 답안지 칸(8열이 한 화면에 들어가는 것이 우선, 카드 폭을 나눠 최대 56px)
 - 글꼴: Barlow(`font-sans`) + Noto Sans KR, 숫자는 Barlow Condensed — `.num`(굵게), `.num-x`(800 기울임, 히어로 숫자·타이머)
 - 공통 클래스는 `src/components/ui.ts`(`shell`, `shellPlain`, `card`, `primaryBtn`, `secondaryBtn`, `textBtn`, `field`, `chip`, `TYPE`), 아이콘은 `Icon.tsx`. 새 화면은 이것부터 조립한다
 

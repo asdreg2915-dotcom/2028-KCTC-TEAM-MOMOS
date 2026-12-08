@@ -116,8 +116,3 @@
   font-style: italic;
   font-variant-numeric: tabular-nums;
 }
-
-/* 답안지 한 칸: 폰 한 화면에 8세트가 들어가는 크기 */
-.cell-size {
-  width: clamp(34px, min(10vw, 14vh), 56px);
-}
