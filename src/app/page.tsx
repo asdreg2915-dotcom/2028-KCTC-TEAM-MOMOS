@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
 import SessionCard from "@/components/SessionCard";
+import Avatar from "@/components/shelf/Avatar";
 import TabBar from "@/components/TabBar";
 import { card, KO_WEEK, metrics, shell, TYPE } from "@/components/ui";
 import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
@@ -54,9 +55,7 @@ export default function Home() {
         <div className="flex-1">
           <h1 className="text-title font-bold">{me.name}님의 훈련</h1>
         </div>
-        <Link href="/profile" aria-label={`프로필 ${me.name}`} className="flex size-12 items-center justify-center rounded-full bg-raised text-lead font-bold">
-          {me.name.slice(0, 1)}
-        </Link>
+        <Avatar id={me.id} name={me.name} />
       </header>
 
       <section className={card} aria-label="이번 주">
