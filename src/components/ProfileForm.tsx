@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createProfile } from "@/lib/store";
-import { field } from "./ui";
+import { field, inkBtn } from "./ui";
 
 export default function ProfileForm({ onDone }: { onDone?: () => void }) {
   const [name, setName] = useState("");
@@ -26,7 +26,7 @@ export default function ProfileForm({ onDone }: { onDone?: () => void }) {
         aria-label="프로필 이름"
         className={`${field} flex-1`}
       />
-      <button type="submit" disabled={!name.trim()} className="rounded-xl bg-ink px-5 font-mono text-sm text-paper disabled:opacity-30">
+      <button type="submit" disabled={!name.trim()} className={inkBtn}>
         [+] 만들기
       </button>
     </form>

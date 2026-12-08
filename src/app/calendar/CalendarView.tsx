@@ -6,7 +6,7 @@ import { useState } from "react";
 import { fileName, MiniSheet } from "@/components/bits";
 import HandCircle from "@/components/HandCircle";
 import IconTile from "@/components/IconTile";
-import { EN_MONTHS, EN_WEEKDAYS, field, shell } from "@/components/ui";
+import { EN_MONTHS, EN_WEEKDAYS, field, inkBtn, panel, shell, textBtn, topLabel } from "@/components/ui";
 import { monthWeeks } from "@/lib/calendar";
 import { score } from "@/lib/score";
 import { activeProfile, addPlan, createSession, deletePlan, parseYmd, today, useDb, ymd } from "@/lib/store";
@@ -34,7 +34,7 @@ export default function CalendarView() {
     return (
       <main className={shell}>
         <IconTile icon="back" href="/" label="뒤로" />
-        <p className="px-1 font-mono text-sm text-frame-muted">홈에서 프로필을 먼저 만들어 주세요.</p>
+        <p className="px-1 font-mono text-cap text-frame-muted">홈에서 프로필을 먼저 만들어 주세요.</p>
       </main>
     );
   }
@@ -87,23 +87,23 @@ export default function CalendarView() {
     <main className={shell}>
       <div className="flex items-center justify-between">
         <IconTile icon="back" href="/" label="홈으로" />
-        <span className="font-mono text-[13px] text-frame-muted">calendar</span>
+        <span className={topLabel}>calendar</span>
         <IconTile icon="today" onClick={goToday} label="오늘로" />
       </div>
 
-      <section className="panel overflow-hidden bg-paper pb-2 pt-5">
-        <header className="flex items-start justify-between gap-2 px-4">
+      <section className="panel overflow-hidden bg-paper pb-2 pt-6">
+        <header className="flex items-start justify-between gap-2 px-5">
           <div>
-            <h1 className="text-[48px] font-bold leading-none tracking-[-0.045em]">{EN_MONTHS[view.m]}</h1>
-            <div className="mt-2 flex items-center gap-3 font-mono text-[13px]">
-              <button type="button" onClick={() => move(-1)} aria-label="이전 달" className="px-1">←</button>
+            <h1 className="text-head font-bold">{EN_MONTHS[view.m]}</h1>
+            <div className="mt-1 -ml-3 flex items-center font-mono text-cap">
+              <button type="button" onClick={() => move(-1)} aria-label="이전 달" className={textBtn}>←</button>
               <span>{view.y}</span>
-              <button type="button" onClick={() => move(1)} aria-label="다음 달" className="px-1">→</button>
+              <button type="button" onClick={() => move(1)} aria-label="다음 달" className={textBtn}>→</button>
             </div>
           </div>
           {monthSessions.length > 0 && (
-            <HandCircle className="mt-1 shrink-0 rotate-[-4deg] !px-4 !py-2 text-ink">
-              <span className="block text-center text-[19px] leading-[1.05]">
+            <HandCircle className="mt-1 shrink-0 -rotate-3 !px-4 !py-2 text-ink">
+              <span className="block text-center text-lead">
                 훈련 {monthSessions.length}회
                 {mt.g > 0 && (
                   <>
@@ -118,7 +118,7 @@ export default function CalendarView() {
 
         <div className="mt-4 grid grid-cols-7 border-b border-ink/25 px-1 pb-2">
           {EN_WEEKDAYS.map((w) => (
-            <span key={w} className="text-center text-[14px] font-medium">{w}</span>
+            <span key={w} className="text-center text-cap font-medium">{w}</span>
           ))}
         </div>
 
@@ -131,7 +131,7 @@ export default function CalendarView() {
               const dp = plans.filter((p) => p.date === key);
               const isSel = key === selected;
               const num = (
-                <span className="font-sans text-[24px] font-bold leading-none tracking-[-0.03em] tabular-nums">{d.getDate()}</span>
+                <span className="font-sans text-lead font-bold leading-none tabular-nums">{d.getDate()}</span>
               );
               return (
                 <button
@@ -140,16 +140,16 @@ export default function CalendarView() {
                   onClick={() => setSelected(key)}
                   aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일 기록 ${ds.length}개 일정 ${dp.length}개`}
                   aria-pressed={isSel}
-                  className="flex min-h-[92px] flex-col items-center gap-1 pb-2 pt-3"
+                  className="flex min-h-23 flex-col items-center gap-1 pb-2 pt-3"
                 >
                   {isSel ? (
-                    <HandCircle className="-my-1 !px-2.5 !py-1.5 text-ink">{num}</HandCircle>
+                    <HandCircle className="-my-1 !px-2 !py-1 text-ink">{num}</HandCircle>
                   ) : (
                     <span className={key === t ? "marker px-1" : "px-1"}>{num}</span>
                   )}
                   {ds.length > 0 && <DayScores sessions={ds} />}
                   {dp.length > 0 && (
-                    <span className="pen line-clamp-2 w-full break-all px-0.5 text-center text-[14px] leading-[0.95] text-ink">
+                    <span className="pen line-clamp-2 w-full break-all px-0.5 text-center text-body text-ink">
                       <span className="marker">{dp[0].title}</span>
                     </span>
                   )}
@@ -160,36 +160,36 @@ export default function CalendarView() {
         ))}
       </section>
 
-      <section className="panel flex flex-col gap-5 bg-cream px-5 pb-6 pt-6">
+      <section className={`${panel} bg-cream`}>
         <header className="flex items-end justify-between">
-          <h2 className="font-mono text-[28px] leading-none tracking-tight">
+          <h2 className="font-mono text-title">
             {String(sel.getMonth() + 1).padStart(2, "0")}.{String(sel.getDate()).padStart(2, "0")}
           </h2>
-          <span className="font-mono text-[13px]">[ {EN_DAY[sel.getDay()]} ]</span>
+          <span className="font-mono text-cap">[ {EN_DAY[sel.getDay()]} ]</span>
         </header>
 
         <div className="flex flex-col gap-2">
           <span className="label">[ records ]</span>
           {daySessions.length === 0 ? (
-            <p className="font-mono text-[13px] text-muted">이 날 기록이 없어요.</p>
+            <p className="font-mono text-cap text-muted">이 날 기록이 없어요.</p>
           ) : (
             <ul className="flex flex-col">
               {daySessions.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/session/${s.id}`} className="flex items-center gap-3 border-b border-ink/15 py-2.5 active:opacity-60">
-                    <span className="flex size-14 shrink-0 items-center justify-center bg-paper shadow-[0_1px_3px_rgba(0,0,0,0.18)]">
+                  <Link href={`/session/${s.id}`} className="flex items-center gap-3 border-b border-ink/15 py-2 active:opacity-60">
+                    <span className="flex size-14 shrink-0 items-center justify-center bg-paper shadow-paper">
                       <MiniSheet session={s} size={4} />
                     </span>
-                    <span className="flex-1 font-mono text-[13px]">{s.title || fileName(s)}</span>
+                    <span className="flex-1 font-mono text-cap">{s.title || fileName(s)}</span>
                     <DayScoreText session={s} />
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          <div className="flex gap-5 pt-1 font-mono text-[13px]">
+          <div className="-ml-1 flex gap-4">
             {([8, 6] as SetCount[]).map((n) => (
-              <button key={n} type="button" onClick={() => start(n)}>
+              <button key={n} type="button" onClick={() => start(n)} className={`${textBtn} px-1`}>
                 [+] {n}SET 답안지
               </button>
             ))}
@@ -200,11 +200,11 @@ export default function CalendarView() {
           <span className="label">[ plans ]</span>
           {dayPlans.map((p) => (
             <div key={p.id} className="flex items-center gap-3 border-b border-ink/15 py-2">
-              <span className="w-12 shrink-0 font-mono text-[13px] tabular-nums">{p.time || "종일"}</span>
-              <span className="pen flex-1 text-[24px]">
+              <span className="w-12 shrink-0 font-mono text-cap tabular-nums">{p.time || "종일"}</span>
+              <span className="pen flex-1 text-lead">
                 <span className="marker">{p.title}</span>
               </span>
-              <button type="button" onClick={() => deletePlan(p.id)} aria-label={`${p.title} 일정 삭제`} className="font-mono text-xs text-muted">
+              <button type="button" onClick={() => deletePlan(p.id)} aria-label={`${p.title} 일정 삭제`} className={`${textBtn} -my-2 -mr-3 text-muted`}>
                 [×]
               </button>
             </div>
@@ -220,7 +220,7 @@ export default function CalendarView() {
               className={`${field} min-w-40 flex-1`}
             />
             <input id="plan-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간 (선택)" className={`${field} w-28 font-mono`} />
-            <button type="submit" disabled={!title.trim()} className="rounded-xl bg-ink px-4 font-mono text-sm text-paper disabled:opacity-30">
+            <button type="submit" disabled={!title.trim()} className={inkBtn}>
               [+] 일정
             </button>
           </form>
@@ -238,18 +238,18 @@ function DayScores({ sessions }: { sessions: Session[] }) {
         const sc = score(s);
         const text = s.status === "answering" || sc.graded === 0 ? "풀이중" : `${sc.correct}/${sc.total}`;
         return (
-          <span key={s.id} className="pen text-[17px] leading-[0.95]">
+          <span key={s.id} className="pen text-body leading-none">
             {text}
           </span>
         );
       })}
-      {sessions.length > 2 && <span className="pen text-[15px] text-muted">+{sessions.length - 2}</span>}
+      {sessions.length > 2 && <span className="pen text-body text-muted">+{sessions.length - 2}</span>}
     </span>
   );
 }
 
 function DayScoreText({ session }: { session: Session }) {
   const sc = score(session);
-  if (session.status === "answering") return <span className="font-mono text-[12px] text-muted">풀이 중</span>;
-  return <span className="text-[22px] font-bold tracking-tight tabular-nums">{sc.correct}/{sc.total}</span>;
+  if (session.status === "answering") return <span className="font-mono text-cap text-muted">풀이 중</span>;
+  return <span className="text-lead font-bold tabular-nums">{sc.correct}/{sc.total}</span>;
 }

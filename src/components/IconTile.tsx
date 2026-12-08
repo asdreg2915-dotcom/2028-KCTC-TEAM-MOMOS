@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-type Icon = "back" | "calendar" | "user" | "more" | "today";
+type Icon = "back" | "calendar" | "user" | "more" | "today" | "book";
 
 const PATHS: Record<Icon, React.ReactNode> = {
   back: <path d="M14.5 4 7 12l7.5 8" />,
@@ -23,6 +23,12 @@ const PATHS: Record<Icon, React.ReactNode> = {
       <circle cx="18.5" cy="12" r="1.4" fill="currentColor" />
     </>
   ),
+  book: (
+    <>
+      <path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z" />
+      <path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5" />
+    </>
+  ),
   today: (
     <>
       <circle cx="12" cy="12" r="8" />
@@ -32,7 +38,7 @@ const PATHS: Record<Icon, React.ReactNode> = {
 };
 
 const cls =
-  "flex size-12 shrink-0 items-center justify-center rounded-[16px] bg-tile-dark text-frame-ink active:opacity-80";
+  "flex size-12 shrink-0 items-center justify-center rounded-tile bg-tile-dark text-frame-ink active:opacity-80";
 
 /** 진한 회색 사각 타일 버튼 (레퍼런스 화면의 뒤로/더보기 타일) */
 export default function IconTile({

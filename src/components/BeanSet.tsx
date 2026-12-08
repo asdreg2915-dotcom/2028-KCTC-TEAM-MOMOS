@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { circled, field } from "./ui";
+import { circled, field, inkBtn, panel, textBtn } from "./ui";
 
 interface Props {
   beans: string[];
@@ -23,39 +23,39 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
   };
 
   return (
-    <section className="panel flex flex-col gap-4 bg-paper px-5 pb-6 pt-6">
+    <section className={`${panel} gap-4 bg-paper`}>
       <header>
-        <h2 className="text-[26px] font-medium leading-tight tracking-[-0.02em]">Problem Beans</h2>
+        <h2 className="text-title font-bold">Problem Beans</h2>
         <div className="my-2 h-px w-6 bg-ink" />
-        <p className="text-[15px]">문제 원두 {beans.length}종</p>
+        <p className="text-body">문제 원두 {beans.length}종</p>
       </header>
 
       {beans.length > 0 ? (
         <ol className="flex flex-col gap-3">
           {beans.map((b, i) => (
-            <li key={b} className="flex items-start gap-2.5">
-              <span className="text-[15px] leading-6">{circled(i + 1)}</span>
-              <div className="flex-1 border-b border-line pb-2.5">
+            <li key={b} className="flex items-start gap-3">
+              <span className="text-body leading-6">{circled(i + 1)}</span>
+              <div className="flex-1 border-b border-line pb-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[16px] font-bold leading-6">{b}</span>
+                  <span className="text-body font-bold leading-6">{b}</span>
                   {onChange && (
                     <button
                       type="button"
                       onClick={() => onChange(beans.filter((x) => x !== b))}
                       aria-label={`${b} 삭제`}
-                      className="font-mono text-xs text-muted"
+                      className={`${textBtn} -my-2 -mr-3 text-muted`}
                     >
                       [×]
                     </button>
                   )}
                 </div>
-                <div className="font-mono text-[11px] text-muted">BEAN {String(i + 1).padStart(2, "0")}</div>
+                <div className="font-mono text-cap text-muted">POT {String.fromCharCode(65 + i)}</div>
               </div>
             </li>
           ))}
         </ol>
       ) : (
-        !onChange && <p className="text-sm text-muted">적힌 원두가 없어요.</p>
+        !onChange && <p className="text-body text-muted">적힌 원두가 없어요.</p>
       )}
 
       {onChange && (
@@ -82,7 +82,7 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
             aria-label="문제 원두 이름"
             className={`${field} flex-1 bg-fog-in`}
           />
-          <button type="submit" disabled={!draft.trim()} className="rounded-xl bg-ink px-4 font-mono text-sm text-paper disabled:opacity-30">
+          <button type="submit" disabled={!draft.trim()} className={inkBtn}>
             [+]
           </button>
         </form>

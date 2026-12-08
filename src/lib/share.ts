@@ -1,4 +1,5 @@
 import type { Session } from "./types";
+import { clock } from "./rules";
 import { score } from "./score";
 import { normalizeSession } from "./store";
 
@@ -34,13 +35,12 @@ export function decodeShare(data: string): SharedPayload | null {
   }
 }
 
-
 /** 메신저에 붙여넣을 요약 텍스트 */
 export function shareText({ author, session }: SharedPayload) {
   const s = score(session);
   const lines = [
     `[${session.title || "트라이앵귤레이션"}] ${session.date} · ${author}`,
-    `점수 ${s.correct}/${s.total}`,
+    `점수 ${s.correct}/${s.total}${session.timeMs !== null ? ` · ${clock(session.timeMs)}` : ""}`,
     session.sets
       .map((set) => (set.answer === null ? "－" : set.pick === set.answer ? "O" : "X"))
       .join(" "),

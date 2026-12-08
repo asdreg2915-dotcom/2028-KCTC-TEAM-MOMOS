@@ -18,7 +18,7 @@ export function Track({ value }: { value: number }) {
   return (
     <div className="relative h-3" aria-hidden>
       <div className="absolute inset-x-0 top-1/2 h-px bg-ink/40" />
-      <i className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink" style={{ left: `${4 + v * 92}%` }} />
+      <i className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink" style={{ left: `${4 + v * 92}%` }} />
     </div>
   );
 }
@@ -26,7 +26,7 @@ export function Track({ value }: { value: number }) {
 /** 답안지 축소판: 세트×3 커핑볼. O는 채워진 점, 채점되면 초록/빨강 */
 export function MiniSheet({ session, size = 7 }: { session: Session; size?: number }) {
   return (
-    <span className="inline-grid grid-flow-col grid-rows-3 gap-[3px]" aria-hidden>
+    <span className="inline-grid grid-flow-col grid-rows-3 gap-0.5" aria-hidden>
       {session.sets.flatMap((set, si) =>
         [0, 1, 2].map((c) => {
           const isPick = set.pick === c;
@@ -38,7 +38,7 @@ export function MiniSheet({ session, size = 7 }: { session: Session; size?: numb
               : set.answer === c
                 ? "bg-ok"
                 : "bg-bad";
-          const answerRing = graded && set.answer === c && !isPick ? "ring-[1.5px] ring-ok" : "";
+          const answerRing = graded && set.answer === c && !isPick ? "ring-1 ring-ok" : "";
           return (
             <i
               key={`${si}-${c}`}
@@ -56,10 +56,10 @@ export function MiniSheet({ session, size = 7 }: { session: Session; size?: numb
 export function Polaroid({ children, caption, sub }: { children: ReactNode; caption: string; sub?: ReactNode }) {
   return (
     <figure className="flex flex-col items-center gap-2">
-      <div className="w-full bg-paper p-2 shadow-[0_1px_4px_rgba(0,0,0,0.18)]">
+      <div className="w-full bg-paper p-2 shadow-paper">
         <div className="flex aspect-square items-center justify-center bg-fog-in">{children}</div>
       </div>
-      <figcaption className="flex w-full items-baseline justify-between gap-2 font-mono text-[11px] text-ink">
+      <figcaption className="flex w-full items-baseline justify-between gap-2 font-mono text-cap text-ink">
         <span className="truncate">{caption}</span>
         {sub}
       </figcaption>
@@ -70,8 +70,8 @@ export function Polaroid({ children, caption, sub }: { children: ReactNode; capt
 /** 페리윙클 말풍선 (메뉴·안내) */
 export function Bubble({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`relative rounded-[22px] bg-accent px-5 py-4 text-ink shadow-lg ${className}`}>
-      <i className="absolute -top-2 right-6 size-4 rotate-45 rounded-[3px] bg-accent" aria-hidden />
+    <div className={`relative rounded-btn bg-accent px-5 py-3 text-ink shadow-paper ${className}`}>
+      <i className="absolute -top-2 right-6 size-4 rotate-45 rounded-xs bg-accent" aria-hidden />
       {children}
     </div>
   );

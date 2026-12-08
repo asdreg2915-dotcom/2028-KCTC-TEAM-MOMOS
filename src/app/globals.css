@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
-/* 사용자 레퍼런스 사진들이 곧 디자인 기준이다 (CLAUDE.md 참고)
-   FRAME   검은 바탕 위 크게 둥근 패널들, 진한 회색 사각 타일 버튼 (핀 화면)
-   PANELS  크림 무드보드(september) · 회색 스펙 카드 옆구리 홈(Eeios) · 흰 카탈로그/스펙 목록(Rams)
-           · 폴라로이드+파일명 캡션 · 흰 캘린더에 굵은 날짜와 손글씨 동그라미(April)
-   PICTURE 답안지 = 검은 커핑 테이블 위 흰 커핑볼을 위에서 본 모습
-   TYPE    Inter Tight(굵은 그로테스크) + DM Mono/나눔고딕코딩(모노) + 나눔펜(손글씨)
-   COLOUR  고정 팔레트: 검정 프레임, 흰·크림·안개 회색 종이, 잉크 검정, 페리윙클 형광펜 하나, 채점 초록/빨강 */
+/* 디자인 규칙 (CLAUDE.md "디자인" · scripts/design-check.mjs 가 지킨다)
+   기준   사용자 레퍼런스 사진: 검은 프레임 위 크게 둥근 패널, Eeios 스펙 카드, Rams 카탈로그 목록,
+          폴라로이드 기록, April 손글씨 캘린더, 검은 커핑 테이블 위 흰 커핑볼
+   글자   6단계만: cap 13 · body 16 · lead 22 · title 28 · head 48 · display 56 (+ 손글씨 pen)
+   간격   4px 격자. Tailwind 단위 정수만 (0.5 = 2px 예외), 임의 px 금지
+   모서리 panel 28 · btn 20 · tile 16 · field 12 · full
+   그림자 cup · paper · well 세 가지
+   색     아래 토큰만. 작은 글씨는 배경 대비 4.5:1 이상
+   손     누르는 것은 44px 이상 */
 
 :root {
   color-scheme: dark;
@@ -19,7 +21,7 @@
   --fog: #e6e6e3;
   --fog-in: #f1f1ef;
   --ink: #111111;
-  --muted: #7a7a76;
+  --muted: #64645e;
   --line: #d6d6d2;
   --table: #171717;
   --cup: #f6f4ef;
@@ -50,10 +52,38 @@
   --font-sans: var(--font-inter-tight), var(--font-plex), -apple-system, "Apple SD Gothic Neo", sans-serif;
   --font-mono: var(--font-dm-mono), var(--font-coding), ui-monospace, monospace;
   --font-pen: var(--font-nanum-pen), cursive;
+
+  --text-cap: 13px;
+  --text-cap--line-height: 1.5;
+  --text-body: 16px;
+  --text-body--line-height: 1.45;
+  --text-lead: 22px;
+  --text-lead--line-height: 1.1;
+  --text-lead--letter-spacing: -0.02em;
+  --text-title: 28px;
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.03em;
+  --text-head: 48px;
+  --text-head--line-height: 0.95;
+  --text-head--letter-spacing: -0.045em;
+  --text-display: 56px;
+  --text-display--line-height: 0.88;
+  --text-display--letter-spacing: -0.05em;
+
+  --radius-panel: 28px;
+  --radius-btn: 20px;
+  --radius-tile: 16px;
+  --radius-field: 12px;
+
+  --shadow-cup: 0 3px 6px rgb(0 0 0 / 0.55);
+  --shadow-paper: 0 1px 3px rgb(0 0 0 / 0.2);
+  --shadow-well: inset 0 2px 4px rgb(0 0 0 / 0.5);
 }
 
-* {
-  min-width: 0;
+@layer base {
+  * {
+    min-width: 0;
+  }
 }
 
 html,
@@ -75,14 +105,14 @@ textarea {
 
 /* 크게 둥근 패널 */
 .panel {
-  border-radius: 28px;
+  border-radius: var(--radius-panel);
   color: var(--ink);
 }
 
 /* 모노 라벨 [ ... ] */
 .label {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--text-cap);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -95,4 +125,15 @@ textarea {
 /* 페리윙클 형광펜 (April 캘린더의 이벤트 줄) */
 .marker {
   background: linear-gradient(transparent 30%, color-mix(in srgb, var(--accent) 55%, transparent) 30%, color-mix(in srgb, var(--accent) 55%, transparent) 88%, transparent 88%);
+}
+
+/* 줄 노트 (복기 노트) — 줄 간격 = leading-7 */
+.ruled {
+  background: repeating-linear-gradient(transparent, transparent 27px, var(--line) 27px, var(--line) 28px);
+}
+
+/* 답안지 커핑볼 한 잔: 폰 한 화면에 8세트가 들어가는 크기 */
+.cup-size {
+  width: clamp(32px, min(9.6vw, 13vh), 58px);
+  padding: 13%; /* 흰 커핑볼 테두리 */
 }

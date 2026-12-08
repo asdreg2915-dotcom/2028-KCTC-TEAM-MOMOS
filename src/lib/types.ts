@@ -32,6 +32,10 @@ export interface Session {
   note: string;
   createdAt: number;
   submittedAt: number | null;
+  /** 타이머 시작 시각. 시작 안 하고 풀면 null */
+  startedAt: number | null;
+  /** 공식 기록 시간 = "타임"(제출)까지 걸린 시간, 제한 시간에서 멈춘다 */
+  timeMs: number | null;
 }
 
 export interface Profile {

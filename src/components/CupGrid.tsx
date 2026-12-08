@@ -19,7 +19,7 @@ const CUPS: CupIndex[] = [0, 1, 2];
  */
 export default function CupGrid({ sets, mode, onTap }: Props) {
   return (
-    <div className="panel bg-table px-3 pb-3 pt-4 text-frame-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+    <div className="panel bg-table px-3 pb-3 pt-4 text-frame-ink">
       <div className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] snap-x scroll-px-3">
         <div className="mx-auto flex w-max gap-1">
           {sets.map((set, i) => (
@@ -45,8 +45,8 @@ function Column({
   const graded = mode !== "answer" && set.answer !== null;
   const correct = graded && set.pick === set.answer;
   return (
-    <div className="flex snap-start flex-col items-center gap-1.5">
-      <div className="text-[15px] leading-none text-frame-muted">{circled(index + 1)}</div>
+    <div className="flex snap-start flex-col items-center gap-2">
+      <div className="text-body leading-none text-frame-muted">{circled(index + 1)}</div>
       {CUPS.map((cup) => (
         <Cup
           key={cup}
@@ -59,7 +59,7 @@ function Column({
       ))}
       {mode !== "answer" && (
         <div
-          className={`h-4 font-mono text-xs leading-4 ${correct ? "text-ok" : "text-bad"}`}
+          className={`h-4 font-mono text-cap leading-4 ${correct ? "text-ok" : "text-bad"}`}
           aria-label={graded ? (correct ? "정답" : "오답") : undefined}
         >
           {graded ? (correct ? "O" : "X") : ""}
@@ -84,8 +84,8 @@ function ring(set: SetRecord, cup: CupIndex, mode: GridMode): Ring {
 
 const RING: Record<Ring, string> = {
   none: "",
-  right: "ring-[3px] ring-ok",
-  wrong: "ring-[3px] ring-bad",
+  right: "ring-3 ring-ok",
+  wrong: "ring-3 ring-bad",
   answer: "outline-2 outline-dashed outline-offset-2 outline-ok",
 };
 
@@ -108,9 +108,9 @@ function Cup({
       aria-label={`${label}${mark ? ` ${MARK_NAME[mark]}` : ""}`}
       disabled={disabled}
       onClick={onClick}
-      className={`aspect-square w-[clamp(32px,min(9.6vw,13vh),58px)] rounded-full bg-cup p-[13%] shadow-[0_3px_6px_rgba(0,0,0,0.55)] active:scale-95 disabled:active:scale-100 ${RING[ring]}`}
+      className={`cup-size aspect-square rounded-full bg-cup shadow-cup active:scale-95 disabled:active:scale-100 ${RING[ring]}`}
     >
-      <span className="flex size-full items-center justify-center rounded-full bg-coffee text-cup shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)]">
+      <span className="flex size-full items-center justify-center rounded-full bg-coffee text-cup shadow-well">
         <PenMark mark={mark} />
       </span>
     </button>
@@ -123,7 +123,7 @@ const MARK_NAME: Record<NonNullable<Mark>, string> = { o: "O", x: "X", tri: "세
 function PenMark({ mark }: { mark: Mark }) {
   if (!mark) return null;
   return (
-    <svg viewBox="0 0 24 24" className="size-[78%]" fill="none" stroke="currentColor"
+    <svg viewBox="0 0 24 24" className="size-4/5" fill="none" stroke="currentColor"
       strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {mark === "o" && (
         <path d="M12.6 3.7c4.6-.1 8 3.6 7.8 8.3-.2 4.6-3.9 8.2-8.5 8.1-4.6-.1-8-3.8-7.8-8.4.2-3.5 2.5-6.4 5.8-7.4" />

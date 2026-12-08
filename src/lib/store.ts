@@ -30,6 +30,8 @@ export function normalizeSession(s: Session): Session {
     [...new Set(legacy.flatMap((x) => [x.oddBean, x.baseBean]).map((b) => b?.trim()).filter(Boolean))];
   return {
     ...s,
+    startedAt: s.startedAt ?? null,
+    timeMs: s.timeMs ?? null,
     beans: beans as string[],
     sets: legacy.map((x) => ({
       marks: x.marks ?? ([0, 1, 2].map((i) => (x.pick === i ? "o" : null)) as SetRecord["marks"]),
@@ -150,6 +152,8 @@ export function createSession(input: {
     note: "",
     createdAt: Date.now(),
     submittedAt: null,
+    startedAt: null,
+    timeMs: null,
   };
   update((db) => ({ ...db, sessions: [session, ...db.sessions] }));
   return session;
@@ -185,6 +189,22 @@ export function cycleMark(id: string, index: number, cup: CupIndex) {
       const o = marks.indexOf("o");
       return { ...set, marks, pick: o === -1 ? null : (o as CupIndex) };
     }),
+  }));
+}
+
+/** 타이머 시작 (사회자의 "시작") */
+export function startTimer(id: string) {
+  patchSession(id, (s) => (s.startedAt ? s : { ...s, startedAt: Date.now() }));
+}
+
+/** 손 들고 "타임" = 제출. 시간은 제한 시간에서 멈춘다 */
+export function submitSession(id: string, limitMs: number) {
+  const now = Date.now();
+  patchSession(id, (s) => ({
+    ...s,
+    status: "submitted",
+    submittedAt: now,
+    timeMs: s.timeMs ?? (s.startedAt ? Math.min(now - s.startedAt, limitMs) : null),
   }));
 }
 
