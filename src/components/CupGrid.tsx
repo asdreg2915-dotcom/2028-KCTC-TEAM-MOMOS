@@ -14,16 +14,18 @@ interface Props {
 const CUPS: CupIndex[] = [0, 1, 2];
 
 /**
- * 테이블에 깔린 모양 그대로의 답안지. 한 열 = 한 세트(컵 3잔).
- * 칸은 폰 한 화면에 8세트가 다 들어가는 크기, 더 좁으면 좌우로 민다.
+ * 답안지 = 검은 커핑 테이블 위에 깔린 커핑볼을 위에서 본 모습.
+ * 한 열이 한 세트(3잔). 폰 한 화면에 8세트가 다 들어가고, 더 좁으면 좌우로 민다.
  */
 export default function CupGrid({ sets, mode, onTap }: Props) {
   return (
-    <div className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] snap-x scroll-px-3">
-      <div className="mx-auto flex w-max gap-1">
-        {sets.map((set, i) => (
-          <Column key={i} index={i} set={set} mode={mode} onTap={onTap} />
-        ))}
+    <div className="panel bg-table px-3 pb-3 pt-4 text-frame-ink shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+      <div className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] snap-x scroll-px-3">
+        <div className="mx-auto flex w-max gap-1">
+          {sets.map((set, i) => (
+            <Column key={i} index={i} set={set} mode={mode} onTap={onTap} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -42,15 +44,14 @@ function Column({
 }) {
   const graded = mode !== "answer" && set.answer !== null;
   const correct = graded && set.pick === set.answer;
-
   return (
-    <div className="flex snap-start flex-col items-center gap-1">
-      <div className="pb-0.5 text-base leading-none text-muted">{circled(index + 1)}</div>
+    <div className="flex snap-start flex-col items-center gap-1.5">
+      <div className="text-[15px] leading-none text-frame-muted">{circled(index + 1)}</div>
       {CUPS.map((cup) => (
-        <Cell
+        <Cup
           key={cup}
           mark={set.marks[cup]}
-          tone={tone(set, cup, mode)}
+          ring={ring(set, cup, mode)}
           disabled={mode === "view"}
           onClick={() => onTap?.(index, cup)}
           label={`${index + 1}세트 ${cup + 1}번 컵`}
@@ -58,7 +59,7 @@ function Column({
       ))}
       {mode !== "answer" && (
         <div
-          className={`h-5 font-mono text-sm font-medium leading-5 ${correct ? "text-ok" : "text-bad"}`}
+          className={`h-4 font-mono text-xs leading-4 ${correct ? "text-ok" : "text-bad"}`}
           aria-label={graded ? (correct ? "정답" : "오답") : undefined}
         >
           {graded ? (correct ? "O" : "X") : ""}
@@ -68,35 +69,35 @@ function Column({
   );
 }
 
-/** 칸 바탕: 채점 전엔 타일색, 채점 뒤엔 맞힘/틀림/정답 위치 */
-type Tone = "tile" | "right" | "wrong" | "answer";
+/** 채점 뒤 잔 테두리: 맞힘 / 틀린 O / 정답 위치 */
+type Ring = "none" | "right" | "wrong" | "answer";
 
-function tone(set: SetRecord, cup: CupIndex, mode: GridMode): Tone {
-  if (mode === "answer" || set.answer === null) return "tile";
+function ring(set: SetRecord, cup: CupIndex, mode: GridMode): Ring {
+  if (mode === "answer" || set.answer === null) return "none";
   const isPick = set.pick === cup;
   const isAnswer = set.answer === cup;
   if (isPick && isAnswer) return "right";
   if (isAnswer) return "answer";
   if (isPick) return "wrong";
-  return "tile";
+  return "none";
 }
 
-const TONE: Record<Tone, string> = {
-  tile: "bg-tile text-ink",
-  right: "bg-ok text-white dark:text-bg",
-  wrong: "bg-bad text-white dark:text-bg",
-  answer: "bg-ok-soft text-ok outline-2 outline-dashed -outline-offset-2 outline-ok",
+const RING: Record<Ring, string> = {
+  none: "",
+  right: "ring-[3px] ring-ok",
+  wrong: "ring-[3px] ring-bad",
+  answer: "outline-2 outline-dashed outline-offset-2 outline-ok",
 };
 
-function Cell({
+function Cup({
   mark,
-  tone,
+  ring,
   disabled,
   onClick,
   label,
 }: {
   mark: Mark;
-  tone: Tone;
+  ring: Ring;
   disabled: boolean;
   onClick: () => void;
   label: string;
@@ -107,21 +108,23 @@ function Cell({
       aria-label={`${label}${mark ? ` ${MARK_NAME[mark]}` : ""}`}
       disabled={disabled}
       onClick={onClick}
-      className={`flex aspect-square w-[clamp(34px,min(9.4vw,14vh),56px)] items-center justify-center rounded-[10px] active:scale-95 disabled:active:scale-100 ${TONE[tone]}`}
+      className={`aspect-square w-[clamp(32px,min(9.6vw,13vh),58px)] rounded-full bg-cup p-[13%] shadow-[0_3px_6px_rgba(0,0,0,0.55)] active:scale-95 disabled:active:scale-100 ${RING[ring]}`}
     >
-      <PenMark mark={mark} />
+      <span className="flex size-full items-center justify-center rounded-full bg-coffee text-cup shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)]">
+        <PenMark mark={mark} />
+      </span>
     </button>
   );
 }
 
 const MARK_NAME: Record<NonNullable<Mark>, string> = { o: "O", x: "X", tri: "세모" };
 
-/** 펜으로 그은 O / X / △ */
+/** 크레마 위에 그은 듯한 O / X / △ */
 function PenMark({ mark }: { mark: Mark }) {
   if (!mark) return null;
   return (
-    <svg viewBox="0 0 24 24" className="size-[60%]" fill="none" stroke="currentColor"
-      strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className="size-[78%]" fill="none" stroke="currentColor"
+      strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {mark === "o" && (
         <path d="M12.6 3.7c4.6-.1 8 3.6 7.8 8.3-.2 4.6-3.9 8.2-8.5 8.1-4.6-.1-8-3.8-7.8-8.4.2-3.5 2.5-6.4 5.8-7.4" />
       )}

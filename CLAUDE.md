@@ -6,10 +6,15 @@
 - 기능 하나 끝날 때마다 `npm run build`로 확인 후 커밋
 
 ## 디자인
-- 화면을 디자인하거나 바꿀 때는 디자인 가이드(claude-artifacts `guide` topic=design)를 먼저 읽고 따른다
-- 스타일: 카탈로그·스펙 시트 (사용자 레퍼런스: Braun 카탈로그, 모노 스펙 카드, 손글씨 메모 캘린더) — 웜그레이 바탕+흰 카드, `[ 대괄호 ]` 모노 라벨(`.label`), 원문자 ①②(`circled`), 머리카락 괘선, 큰 그로테스크 숫자, 진한 사각 뒤로가기 타일(`Header`), 손글씨 동그라미(`HandCircle`, `.pen`)는 캘린더 일정에만
-- 색·글꼴 토큰은 `src/app/globals.css` 맨 위 계획 주석과 변수(`bg`, `ink`, `muted`, `line`, `tile`, `cell`, `accent`, `ok`, `bad`)만 쓴다. stone/amber 같은 기본 팔레트 직접 사용 금지
-- 공통 클래스는 `src/components/ui.ts`
+- 기준은 사용자가 준 레퍼런스 사진들이다. 이전 디자인(카탈로그 스펙 시트, Balsamiq 손그림 등)은 폐기됐으니 되살리지 않는다
+  - 검은 바탕 + 둥근 큰 패널(`.panel`), 진한 둥근 사각 아이콘 타일(`IconTile`), 연보라 말풍선(`Bubble`)
+  - 홈: 크림 무드보드(소문자 큰 월 이름, 흩어진 답안지 썸네일, 모노 원두 이름 줄) + 회색 제품 카드(`NewSheetCards`: 옆 홈 `Notch`, 큰 모노 코드, 슬라이더 `Track`) + 폴라로이드 기록(`Polaroid`, `MMDD_8SET.jpg` 캡션)
+  - 답안지(`CupGrid`): 검은 커핑 테이블 위 흰 커핑볼을 위에서 본 모습, 표시는 손으로 그은 O/X/△
+  - 문제 원두(`BeanSet`): Braun 카탈로그 목록(원문자, 굵은 이름, 머리카락 괘선)
+  - 캘린더: 흰 종이 달력, 굵은 그로테스크 숫자, 손글씨(`.pen`, `HandCircle`)와 연보라 형광펜(`.marker`)
+- 색·글꼴은 `src/app/globals.css`의 토큰만 쓴다: `frame` `frame-ink` `frame-muted` `tile-dark` `paper` `cream` `fog` `fog-in` `ink` `muted` `line` `table` `cup` `coffee` `accent` `ok` `bad`. Tailwind 기본 팔레트(stone, amber 등) 직접 사용 금지
+- 글꼴: 그로테스크(`font-sans`), 모노 라벨·코드(`font-mono`, `[ 대괄호 ]`), 손글씨(`font-pen`)는 캘린더에만
+- 공통 클래스는 `src/components/ui.ts`, 작은 조각은 `src/components/bits.tsx`
 
 ## 도메인
 - 답안지 = 테이블 배열 그대로: 한 열이 한 세트(컵 3잔), 6세트 또는 8세트

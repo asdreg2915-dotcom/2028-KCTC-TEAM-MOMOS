@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
 import BeanSet from "@/components/BeanSet";
 import CupGrid from "@/components/CupGrid";
-import Header from "@/components/Header";
-import { card, primaryBtn, shell as baseShell } from "@/components/ui";
+import IconTile from "@/components/IconTile";
+import { primaryBtn, shell } from "@/components/ui";
 import { score } from "@/lib/score";
 import { decodeShare } from "@/lib/share";
 import { activeProfile, importSession, useDb } from "@/lib/store";
@@ -24,16 +24,11 @@ export default function SharePage() {
 
   if (hash === null || !db) return null;
 
-  const shell = `${baseShell} gap-5 landscape:max-w-3xl`;
-
   if (!payload) {
     return (
-      <main className={`${shell} text-center`}>
-        <Header back="/" />
-        <p className="text-muted">공유 링크가 올바르지 않아요.</p>
-        <Link href="/" className="font-mono text-sm underline">
-          홈으로
-        </Link>
+      <main className={shell}>
+        <IconTile icon="back" href="/" label="홈으로" />
+        <p className="px-1 font-mono text-sm text-frame-muted">공유 링크가 올바르지 않아요.</p>
       </main>
     );
   }
@@ -50,42 +45,45 @@ export default function SharePage() {
 
   return (
     <main className={shell}>
-      <Header back="/" label={`${author}님의 기록`} />
-      <section className={`${card} flex flex-col gap-4 px-4 pb-4 pt-5`}>
-        <header className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">
-              {session.title || `${session.setCount}세트 트라이앵귤레이션`}
-            </h1>
-            <p className="mt-1.5 font-mono text-xs text-muted">{session.date}</p>
-          </div>
-          <div className="shrink-0 text-5xl font-bold leading-none tracking-tighter tabular-nums">
+      <div className="flex items-center justify-between">
+        <IconTile icon="back" href="/" label="홈으로" />
+        <span className="font-mono text-[13px] text-frame-muted">shared by {author}</span>
+        <span className="size-12" />
+      </div>
+
+      <section className="panel flex flex-col gap-4 bg-fog px-5 pb-5 pt-6">
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="font-mono text-[28px] leading-[1.1] tracking-tight">
+            {session.title || `${session.setCount}SET-${session.date.slice(5).replace("-", "")}`}
+          </h1>
+          <span className="shrink-0 text-[52px] font-bold leading-[0.85] tracking-[-0.05em] tabular-nums">
             {sc.correct}
-            <span className="text-2xl text-muted">/{sc.total}</span>
-          </div>
-        </header>
-        <CupGrid sets={session.sets} mode="view" />
+            <span className="text-[22px] font-medium tracking-normal text-muted">/{sc.total}</span>
+          </span>
+        </div>
+        <div className="flex justify-between font-mono text-[13px]">
+          <span>[ {author}님의 기록 ]</span>
+          <span>{session.date.replaceAll("-", ".")}</span>
+        </div>
       </section>
+
+      <CupGrid sets={session.sets} mode="view" />
 
       <BeanSet beans={session.beans} />
 
-      <section className="flex flex-col gap-2">
-        <span className="label">[ 복기 노트 ]</span>
-        <p className={`${card} whitespace-pre-wrap p-4 text-sm leading-relaxed`}>
+      <section className="panel flex flex-col gap-3 bg-cream px-5 pb-6 pt-6">
+        <h2 className="text-[28px] font-bold leading-none tracking-[-0.03em]">note</h2>
+        <p className="whitespace-pre-wrap font-mono text-[14px] leading-[28px]">
           {session.note.trim() || "작성된 노트가 없어요."}
         </p>
       </section>
 
       {me ? (
-        <button
-          type="button"
-          onClick={save}
-          className={primaryBtn}
-        >
+        <button type="button" onClick={save} className={primaryBtn}>
           {me.name} 프로필에 사본 저장
         </button>
       ) : (
-        <Link href="/" className="text-center font-mono text-sm underline">
+        <Link href="/" className="px-1 text-center font-mono text-sm text-frame-ink underline">
           프로필을 만들면 이 기록을 저장할 수 있어요
         </Link>
       )}

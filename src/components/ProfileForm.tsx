@@ -24,14 +24,10 @@ export default function ProfileForm({ onDone }: { onDone?: () => void }) {
         placeholder="이름"
         maxLength={20}
         aria-label="프로필 이름"
-        className={`${field} flex-1 bg-tile`}
+        className={`${field} flex-1`}
       />
-      <button
-        type="submit"
-        disabled={!name.trim()}
-        className="rounded-xl bg-ink px-5 font-bold text-bg disabled:opacity-30"
-      >
-        만들기
+      <button type="submit" disabled={!name.trim()} className="rounded-xl bg-ink px-5 font-mono text-sm text-paper disabled:opacity-30">
+        [+] 만들기
       </button>
     </form>
   );

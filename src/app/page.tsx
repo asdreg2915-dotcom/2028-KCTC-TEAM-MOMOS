@@ -2,14 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Header, { Tabs } from "@/components/Header";
+import { fileName, MiniSheet, Polaroid } from "@/components/bits";
+import IconTile from "@/components/IconTile";
+import NewSheetCards from "@/components/NewSheetCards";
 import ProfileForm from "@/components/ProfileForm";
-import { card, shell } from "@/components/ui";
-import SessionRow from "@/components/SessionRow";
-import WeekStrip from "@/components/WeekStrip";
+import { EN_MONTHS, shell } from "@/components/ui";
 import { score } from "@/lib/score";
 import { activeProfile, createSession, today, useDb } from "@/lib/store";
-import type { SetCount } from "@/lib/types";
+import type { Session, SetCount } from "@/lib/types";
+
+/** 무드보드에 사진을 흩어 놓을 자리 (left %, top px) */
+const SLOTS: [number, number][] = [
+  [37, 6], [62, 186], [12, 40], [88, 16], [38, 208], [63, 58], [86, 212], [14, 196],
+];
 
 export default function Home() {
   const db = useDb();
@@ -17,15 +22,18 @@ export default function Home() {
   if (!db) return null;
 
   const me = activeProfile(db);
+  const now = new Date();
+  const month = EN_MONTHS[now.getMonth()].toLowerCase();
 
   if (!me) {
     return (
       <main className={shell}>
-        <Header />
-        <Title />
-        <section className={`${card} flex flex-col gap-3 p-5`}>
-          <span className="label">[ 프로필 만들기 ]</span>
-          <p className="text-sm text-muted">답안지와 복기 노트, 일정은 프로필마다 따로 쌓여요.</p>
+        <TopRow />
+        <section className="panel flex flex-col gap-4 bg-cream p-6">
+          <h1 className="text-[44px] font-bold leading-none tracking-[-0.04em]">{month}</h1>
+          <p className="font-mono text-[13px] leading-relaxed">
+            트라이앵귤레이션 훈련 기록. 답안지와 복기 노트, 일정은 프로필마다 따로 쌓여요.
+          </p>
           <ProfileForm />
         </section>
       </main>
@@ -33,7 +41,8 @@ export default function Home() {
   }
 
   const mine = db.sessions.filter((s) => s.profileId === me.id);
-  const myPlans = db.plans.filter((p) => p.profileId === me.id);
+  const monthKey = today().slice(0, 7);
+  const thisMonth = mine.filter((s) => s.date.startsWith(monthKey));
   const totals = mine.reduce(
     (acc, s) => {
       const sc = score(s);
@@ -42,6 +51,7 @@ export default function Home() {
     { correct: 0, graded: 0 },
   );
   const rate = totals.graded ? Math.round((totals.correct / totals.graded) * 100) : null;
+  const beans = [...new Set(thisMonth.flatMap((s) => s.beans))];
 
   const start = (setCount: SetCount) => {
     const s = createSession({ profileId: me.id, title: "", date: today(), setCount });
@@ -50,101 +60,104 @@ export default function Home() {
 
   return (
     <main className={shell}>
-      <Header
-        right={
-          <Link href="/profile" className="font-mono text-sm uppercase tracking-wide">
-            [ {me.name} ]
-          </Link>
-        }
-      />
-      <div className="-mt-4 flex items-end justify-between gap-3">
-        <Title />
-      </div>
-      <Tabs active="home" />
+      <TopRow name={me.name} />
 
-      <section className={`${card} flex flex-col gap-2 px-3 pb-3 pt-4`}>
-        <div className="flex items-center justify-between px-1">
-          <span className="label">[ 이번 주 ]</span>
-          <Link href="/calendar" className="font-mono text-sm uppercase tracking-wide">
-            캘린더 →
-          </Link>
+      <Moodboard month={month} sessions={thisMonth.slice(0, SLOTS.length)} beans={beans} rate={rate} count={thisMonth.length} />
+
+      <NewSheetCards onStart={start} />
+
+      <section className="panel flex flex-col gap-5 bg-paper px-4 pb-6 pt-5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-[28px] font-bold leading-none tracking-[-0.03em]">records</h2>
+          <span className="label">[ {mine.length} files ]</span>
         </div>
-        <WeekStrip sessions={mine} plans={myPlans} />
-      </section>
-
-      <section className="grid grid-cols-2 gap-2">
-        {([8, 6] as SetCount[]).map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => start(n)}
-            className={`${card} flex flex-col gap-3 p-3 text-left active:opacity-80`}
-          >
-            <span className="flex aspect-[4/3] items-center justify-center rounded-xl bg-tile">
-              <TableTiles sets={n} />
-            </span>
-            <span className="px-1">
-              <span className="block text-2xl font-bold leading-none tracking-tight">{n}세트</span>
-              <span className="mt-2 block font-mono text-sm uppercase tracking-wide">[+] 새 답안지</span>
-            </span>
-          </button>
-        ))}
-      </section>
-
-      {rate !== null && (
-        <section className="flex items-end justify-between gap-3 border-y border-line py-4">
-          <div>
-            <span className="label">[ 누적 정답률 ]</span>
-            <div className="mt-1 text-6xl font-bold leading-none tracking-tighter tabular-nums">
-              {rate}
-              <span className="text-3xl">%</span>
-            </div>
-          </div>
-          <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right font-mono text-sm">
-            <dt className="text-muted">훈련</dt>
-            <dd className="tabular-nums">{mine.length}회</dd>
-            <dt className="text-muted">세트</dt>
-            <dd className="tabular-nums">
-              {totals.correct}/{totals.graded}
-            </dd>
-          </dl>
-        </section>
-      )}
-
-      <section className="flex flex-col gap-1">
-        <span className="label">[ 내 기록 ]</span>
         {mine.length === 0 ? (
-          <p className="py-6 text-sm text-muted">위에서 답안지를 열면 여기에 쌓여요.</p>
+          <p className="font-mono text-[13px] text-muted">위 카드로 답안지를 열면 여기에 쌓여요.</p>
         ) : (
-          <ul className="flex flex-col">
-            {mine.map((s, i) => (
-              <li key={s.id}>
-                <SessionRow session={s} index={i + 1} />
-              </li>
+          <div className="grid grid-cols-2 gap-x-5 gap-y-6">
+            {mine.map((s) => (
+              <Link key={s.id} href={`/session/${s.id}`} className="active:opacity-70">
+                <Polaroid caption={fileName(s)} sub={<Score session={s} />}>
+                  <MiniSheet session={s} size={s.setCount === 8 ? 9 : 11} />
+                </Polaroid>
+              </Link>
             ))}
-          </ul>
+          </div>
         )}
       </section>
     </main>
   );
 }
 
-/** 테이블에 깔리는 컵 배열 (세트 × 3행) */
-function TableTiles({ sets }: { sets: number }) {
+function TopRow({ name }: { name?: string }) {
   return (
-    <span className="grid grid-flow-col grid-rows-3 gap-[3px]" aria-hidden>
-      {Array.from({ length: sets * 3 }, (_, i) => (
-        <i key={i} className="block size-2.5 rounded-full border-[1.5px] border-ink/70 bg-cell" />
-      ))}
-    </span>
+    <div className="flex items-center gap-2 px-1">
+      <span className="flex-1 font-mono text-[13px] text-frame-muted">kctc 2028 / momos</span>
+      {name && <IconTile icon="calendar" href="/calendar" label="캘린더" />}
+      {name && <IconTile icon="user" href="/profile" label={`프로필 ${name}`} />}
+    </div>
   );
 }
 
-function Title() {
+function Score({ session }: { session: Session }) {
+  const sc = score(session);
+  if (session.status === "answering") return <span className="shrink-0 text-muted">풀이중</span>;
+  if (!sc.done) return <span className="shrink-0 text-muted">채점중</span>;
+  return <span className="shrink-0 font-medium">{sc.correct}/{sc.total}</span>;
+}
+
+/** september 무드보드: 이번 달 답안지 사진을 흩어 놓고, 원두 이름을 한 줄로 */
+function Moodboard({
+  month,
+  sessions,
+  beans,
+  rate,
+  count,
+}: {
+  month: string;
+  sessions: Session[];
+  beans: string[];
+  rate: number | null;
+  count: number;
+}) {
   return (
-    <header>
-      <span className="label">[ KCTC 2028 · Team Momos ]</span>
-      <h1 className="mt-1 text-[40px] font-bold leading-[1.05] tracking-[-0.03em]">트라이앵귤레이션</h1>
-    </header>
+    <section className="panel relative flex flex-col bg-cream px-5 pb-5 pt-6">
+      <h1 className="text-[44px] font-bold leading-none tracking-[-0.04em]">{month}</h1>
+
+      <div className="relative mt-4 h-[280px]">
+        <p className="absolute inset-x-0 top-[150px] flex flex-wrap justify-between gap-x-3 gap-y-1 font-mono text-[12px] uppercase leading-tight">
+          {beans.length > 0 ? beans.map((b) => <span key={b}>{b}</span>) : <span>채점 후 문제 원두를 적으면 여기에 모여요</span>}
+        </p>
+        {SLOTS.map(([left, top], i) => {
+          const s = sessions[i];
+          const style = { left: `${left}%`, top };
+          return s ? (
+            <Link
+              key={s.id}
+              href={`/session/${s.id}`}
+              style={style}
+              className="absolute flex size-[66px] -translate-x-1/2 items-center justify-center bg-fog-in shadow-[0_1px_3px_rgba(0,0,0,0.2)] active:scale-95"
+              aria-label={`${s.date} 답안지`}
+            >
+              <MiniSheet session={s} size={s.setCount === 8 ? 4 : 5} />
+            </Link>
+          ) : i < 3 && sessions.length === 0 ? (
+            <span key={i} style={style} className="absolute size-[66px] -translate-x-1/2 border border-dashed border-ink/25" />
+          ) : null;
+        })}
+      </div>
+
+      <div className="mt-2 flex items-end justify-between gap-3">
+        <span className="font-mono text-[12px] leading-relaxed">
+          [ this month ]<br />훈련 {count}회
+        </span>
+        {rate !== null && (
+          <span className="text-right">
+            <span className="block text-[56px] font-bold leading-[0.9] tracking-[-0.05em] tabular-nums">{rate}%</span>
+            <span className="font-mono text-[12px]">accuracy, all time</span>
+          </span>
+        )}
+      </div>
+    </section>
   );
 }

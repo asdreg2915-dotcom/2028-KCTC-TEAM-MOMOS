@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import BeanSet from "@/components/BeanSet";
+import { Bubble, Notch, Track } from "@/components/bits";
 import CupGrid from "@/components/CupGrid";
+import IconTile from "@/components/IconTile";
 import ShareButtons from "@/components/ShareButtons";
-import Header from "@/components/Header";
-import { card, field, primaryBtn, shell, textBtn } from "@/components/ui";
+import { field, primaryBtn, shell } from "@/components/ui";
 import { score } from "@/lib/score";
 import { cycleMark, deleteSession, patchSession, patchSet, useDb } from "@/lib/store";
 import type { CupIndex } from "@/lib/types";
@@ -17,6 +18,7 @@ export default function SessionView() {
   const router = useRouter();
   const db = useDb();
   const [editTitle, setEditTitle] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   const session = db?.sessions.find((s) => s.id === id);
   const author = db?.profiles.find((p) => p.id === session?.profileId)?.name ?? "";
@@ -30,9 +32,9 @@ export default function SessionView() {
   if (!db) return null;
   if (!session) {
     return (
-      <main className={`${shell} text-center`}>
-        <Header back="/" />
-        <p className="text-muted">기록을 찾을 수 없습니다.</p>
+      <main className={shell}>
+        <IconTile icon="back" href="/" label="뒤로" />
+        <p className="px-1 font-mono text-sm text-frame-muted">기록을 찾을 수 없습니다.</p>
         <Link href="/" className="font-mono text-sm underline">
           홈으로
         </Link>
@@ -68,89 +70,76 @@ export default function SessionView() {
     router.replace("/");
   };
 
-  return (
-    <main className={`${shell} gap-5 landscape:max-w-3xl landscape:gap-3`}>
-      <Header
-        back="/"
-        label="답안지"
-        right={
-          <span className="font-mono text-xs uppercase text-accent">
-            [ {answering ? "풀이 중" : sc.done ? "채점 완료" : "채점 중"} ]
-          </span>
-        }
-      />
+  const code = `${session.setCount}SET-${session.date.slice(5).replace("-", "")}`;
+  const progress = answering ? picked / session.setCount : sc.graded / sc.total;
+  const stamp = new Date(session.submittedAt ?? session.createdAt);
+  const time = stamp.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 
-      <section className={`${card} flex flex-col gap-3 px-4 pb-4 pt-5`}>
-        <header className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            {editTitle ? (
-              <div className="flex flex-wrap gap-2">
-                <input
-                  autoFocus
-                  defaultValue={session.title}
-                  placeholder="훈련 이름"
-                  onBlur={(e) => {
-                    patchSession(session.id, (s) => ({ ...s, title: e.target.value.trim() }));
-                    setEditTitle(false);
-                  }}
-                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                  className={`${field} flex-1 font-bold`}
-                />
-                <input
-                  type="date"
-                  defaultValue={session.date}
-                  onChange={(e) =>
-                    e.target.value && patchSession(session.id, (s) => ({ ...s, date: e.target.value }))
-                  }
-                  className={field}
-                />
-              </div>
-            ) : (
-              <button type="button" onClick={() => setEditTitle(true)} className="block text-left">
-                <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] landscape:text-xl">
-                  {session.title || `${session.setCount}세트 트라이앵귤레이션`}
-                </h1>
-                <p className="mt-1.5 flex flex-wrap gap-x-3 font-mono text-xs text-muted">
-                  <span>{session.date}</span>
-                  <span>{author}</span>
-                  <span className="text-ink">[ 수정 ]</span>
-                </p>
-              </button>
+  return (
+    <main className={`${shell} landscape:max-w-3xl`}>
+      <div className="relative flex items-center justify-between">
+        <IconTile icon="back" href="/" label="뒤로" />
+        <span className="font-mono text-[13px] text-frame-muted">{author}</span>
+        <IconTile icon="more" onClick={() => setMenu((v) => !v)} label="더보기" />
+        {menu && (
+          <Bubble className="absolute right-0 top-14 z-20 flex w-60 flex-col items-start gap-3 text-[17px]">
+            <button type="button" onClick={() => { setMenu(false); setEditTitle(true); }}>이름·날짜 수정</button>
+            {!answering && <button type="button" onClick={() => { setMenu(false); reopen(); }}>답안 다시 고치기</button>}
+            <button type="button" onClick={() => { setMenu(false); remove(); }} className="text-bad">기록 삭제</button>
+          </Bubble>
+        )}
+      </div>
+
+      <section className="panel flex flex-col gap-4 bg-fog px-5 pb-5 pt-6">
+        {editTitle ? (
+          <div className="flex flex-wrap gap-2">
+            <input
+              autoFocus
+              defaultValue={session.title}
+              placeholder="훈련 이름"
+              onBlur={(e) => {
+                patchSession(session.id, (s) => ({ ...s, title: e.target.value.trim() }));
+                setEditTitle(false);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              className={`${field} flex-1 font-mono`}
+            />
+            <input
+              type="date"
+              defaultValue={session.date}
+              onChange={(e) => e.target.value && patchSession(session.id, (s) => ({ ...s, date: e.target.value }))}
+              className={`${field} font-mono`}
+            />
+          </div>
+        ) : (
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-mono text-[28px] leading-[1.1] tracking-tight">{session.title || code}</h1>
+            {!answering && (
+              <span className="shrink-0 text-[52px] font-bold leading-[0.85] tracking-[-0.05em] tabular-nums">
+                {sc.correct}
+                <span className="text-[22px] font-medium tracking-normal text-muted">/{sc.total}</span>
+              </span>
             )}
           </div>
-          {!answering && (
-            <div className="shrink-0 text-right">
-              <div className="text-5xl font-bold leading-none tracking-tighter tabular-nums">
-                {sc.correct}
-                <span className="text-2xl text-muted">/{sc.total}</span>
-              </div>
-              <div className="mt-1.5 font-mono text-xs text-muted">
-                {sc.done ? "채점 완료" : `채점 ${sc.graded}/${sc.total}`}
-              </div>
-            </div>
-          )}
-        </header>
-
-        <Notch />
-
-        <p className="font-mono text-xs leading-relaxed text-muted">
-          {answering ? (
-            <>
-              칸을 누를 때마다 <b className="text-ink">O → X → △ → 빈칸</b> · O가 내 답
-            </>
-          ) : (
-            "다같이 짚는 정답 컵을 눌러 채점"
-          )}
-        </p>
-        <CupGrid sets={session.sets} mode={answering ? "answer" : "grade"} onTap={onTap} />
-        {!answering && (
-          <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-mono text-xs text-muted">
-            <Legend className="bg-ok">맞힘</Legend>
-            <Legend className="bg-bad">틀린 O</Legend>
-            <Legend className="bg-ok-soft outline-[1.5px] outline-dashed -outline-offset-1 outline-ok">정답 위치</Legend>
-          </p>
         )}
+        <div className="flex justify-between font-mono text-[13px]">
+          <span>[ {answering ? "풀이 중" : sc.done ? "채점 완료" : "채점 중"} ]</span>
+          <span>{session.date.replaceAll("-", ".")} {time}</span>
+        </div>
+        <Track value={progress} />
+        <p className="font-mono text-[13px] leading-relaxed">
+          {answering
+            ? "컵을 누를 때마다 O → X → △ → 빈칸. O가 내 답, 세트마다 하나."
+            : "다같이 정답 컵을 짚을 때 그 컵을 눌러 채점. 초록 테두리 맞힘, 빨강 틀린 O, 점선 정답 위치."}
+        </p>
+        <Notch pad={20} />
+        <div className="flex justify-between font-mono text-[13px]">
+          <span>{answering ? `O ${picked}/${session.setCount}` : `채점 ${sc.graded}/${sc.total}`}</span>
+          <span>{session.setCount * 3} CUPS</span>
+        </div>
       </section>
+
+      <CupGrid sets={session.sets} mode={answering ? "answer" : "grade"} onTap={onTap} />
 
       {answering ? (
         <button type="button" onClick={submit} className={`${primaryBtn} portrait:sticky portrait:bottom-4`}>
@@ -164,53 +153,24 @@ export default function SessionView() {
             onChange={(beans) => patchSession(session.id, (s) => ({ ...s, beans }))}
           />
 
-          <section className="flex flex-col gap-2">
-            <span className="label">[ 복기 노트 ]</span>
+          <section className="panel flex flex-col gap-3 bg-cream px-5 pb-5 pt-6">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[28px] font-bold leading-none tracking-[-0.03em]">note</h2>
+              <span className="label">[ 복기 노트 ]</span>
+            </div>
             <textarea
               value={session.note}
               onChange={(e) => patchSession(session.id, (s) => ({ ...s, note: e.target.value }))}
-              rows={6}
+              rows={7}
               placeholder="헷갈린 세트, 놓친 향미, 다음에 시도할 것"
-              className={`${field} leading-relaxed`}
+              className="w-full resize-none bg-[repeating-linear-gradient(transparent,transparent_27px,var(--line)_27px,var(--line)_28px)] font-mono text-[14px] leading-[28px] text-ink placeholder:text-muted/70 focus:outline-none"
             />
-            <p className="font-mono text-xs text-muted">입력하는 대로 이 기기에 저장</p>
+            <span className="font-mono text-[11px] text-muted">입력하는 대로 이 기기에 저장</span>
           </section>
 
-          <section className="flex flex-col gap-2">
-            <span className="label">[ 팀에 공유 ]</span>
-            <ShareButtons session={session} author={author} />
-          </section>
-
-          <div className="flex justify-between border-t border-line pt-4">
-            <button type="button" onClick={reopen} className={textBtn}>
-              [↺] 답안 다시 고치기
-            </button>
-            <button type="button" onClick={remove} className={`${textBtn} text-bad`}>
-              [×] 기록 삭제
-            </button>
-          </div>
+          <ShareButtons session={session} author={author} />
         </>
       )}
     </main>
-  );
-}
-
-/** 티켓 카드 옆구리 홈 + 점선 */
-function Notch() {
-  return (
-    <div className="relative h-px" aria-hidden>
-      <i className="absolute -left-[27px] top-1/2 size-[22px] -translate-y-1/2 rounded-full bg-bg" />
-      <i className="absolute -right-[27px] top-1/2 size-[22px] -translate-y-1/2 rounded-full bg-bg" />
-      <div className="border-t border-dashed border-line" />
-    </div>
-  );
-}
-
-function Legend({ className, children }: { className: string; children: React.ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <i className={`inline-block size-3 rounded-[4px] ${className}`} />
-      {children}
-    </span>
   );
 }
