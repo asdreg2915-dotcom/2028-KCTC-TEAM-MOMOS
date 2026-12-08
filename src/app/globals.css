@@ -85,6 +85,31 @@
     font-family: var(--font-sans);
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
+    /* 한국어는 어절 단위로 줄바꿈 ("맞/힘" 방지), 긴 문자열만 어디서든 끊는다 */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    caret-color: var(--accent);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* 키보드 초점: 브라우저 기본 대신 한 가지 모양 */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   input,

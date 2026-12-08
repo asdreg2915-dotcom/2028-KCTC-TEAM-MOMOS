@@ -100,7 +100,7 @@ export default function StatsPage() {
           <p className="num-x text-hero">
             {acc.rate === null ? "—" : `${acc.rate}%`}
           </p>
-          <p className="text-cap text-sub">
+          <p className="mt-2 text-cap text-sub">
             채점한 {acc.graded}세트 중 {acc.correct}세트
           </p>
         </div>

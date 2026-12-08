@@ -27,6 +27,7 @@
 - 공통 클래스는 `src/components/ui.ts`(`shell`, `shellPlain`, `card`, `cardBase`, `metrics`, `primaryBtn`, `smallPrimaryBtn`(입력칸 옆), `secondaryBtn`, `textBtn`, `field`, `chip`, `TYPE`), 아이콘은 `Icon.tsx`. 새 화면은 이것부터 조립한다
   - 조각: `ResultCard`(답안지·공유 공용), `Timer`(`ReadyScreen`·`RunningClock`·`SoundToggle`), `MoreMenu`(⋯ 메뉴), `NoteField`(0.5초 멈추면 저장), 타이머 로직은 `src/lib/useCountdown.ts`
   - 카드 밖 소제목은 `text-lead font-bold`, 카드 안 라벨은 `.label`, 설명 글은 `text-cap text-sub`
+  - 브라우저 기본 모양도 디자인이다: 한국어 어절 줄바꿈(`keep-all`), 초점 링·선택 색·캐럿은 accent (globals.css base)
   - 한 파일 250줄 이내. 넘으면 조각으로 나눈다
   - 데이터가 아직 없을 때(첫 그림)도 빈 화면 대신 머리줄·탭 막대는 그린다. 예상 못 한 오류는 `app/error.tsx`(이 Next 버전은 `retry` prop)
 

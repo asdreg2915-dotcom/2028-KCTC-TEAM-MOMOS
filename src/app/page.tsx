@@ -66,7 +66,7 @@ export default function Home() {
           <div>
             <h2 className="label">이번 주 정답률</h2>
             <p className="num-x text-hero">{weekAcc.rate === null ? "—" : `${weekAcc.rate}%`}</p>
-            <p className="text-cap text-sub">{weekAcc.graded ? `${weekAcc.graded}세트 중 ${weekAcc.correct}세트` : "채점한 세트가 아직 없어요"}</p>
+            <p className="mt-2 text-cap text-sub">{weekAcc.graded ? `${weekAcc.graded}세트 중 ${weekAcc.correct}세트` : "채점한 세트가 아직 없어요"}</p>
           </div>
           <div className="flex h-24 items-end gap-1" role="img" aria-label={`요일별 세션 수 ${week.perDay.map((n, i) => `${KO_WEEK[i]} ${n}`).join(", ")}`}>
             {week.perDay.map((n, i) => (
