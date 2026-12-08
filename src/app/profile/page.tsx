@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProfileForm from "@/components/ProfileForm";
+import TopBar from "@/components/TopBar";
 import { shell } from "@/components/ui";
 import { deleteProfile, renameProfile, setActiveProfile, useDb } from "@/lib/store";
 
@@ -13,10 +13,8 @@ export default function ProfilePage() {
 
   return (
     <main className={shell}>
+      <TopBar back={{ href: "/", label: "홈" }} />
       <header>
-        <Link href="/" className="text-sm text-muted">
-          ← 홈
-        </Link>
         <h1 className="font-hand text-[38px] font-bold leading-none">프로필</h1>
         <p className="text-sm text-muted">한 기기에서 여러 명이 번갈아 써도 됩니다.</p>
       </header>
@@ -29,7 +27,7 @@ export default function ProfilePage() {
             <li
               key={p.id}
               className={`sketch flex items-center gap-2 border-2 bg-cell p-3 ${
-                active ? "border-roast marker-shadow" : "border-ink"
+                active ? "border-main marker-shadow" : "border-ink"
               }`}
             >
               <button
@@ -41,7 +39,7 @@ export default function ProfilePage() {
                 className="min-w-0 flex-1 text-left"
               >
                 <div className="truncate font-semibold">
-                  {p.name} {active && <span className="text-xs text-roast">사용 중</span>}
+                  {p.name} {active && <span className="text-xs text-main">사용 중</span>}
                 </div>
                 <div className="text-xs text-muted">기록 {count}개</div>
               </button>

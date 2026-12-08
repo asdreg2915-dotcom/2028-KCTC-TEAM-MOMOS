@@ -26,15 +26,15 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
     <section className="flex flex-col gap-2">
       <h2 className="font-hand text-[26px] font-bold leading-none">
         문제 원두{" "}
-        <span className="text-roast tabular-nums">{beans.length}</span>
-        <span className="text-roast">종</span>
+        <span className="text-main tabular-nums">{beans.length}</span>
+        <span className="text-main">종</span>
       </h2>
 
       {beans.length > 0 ? (
         <ol className="flex flex-col divide-y-2 divide-dashed divide-ink/25">
           {beans.map((b, i) => (
             <li key={b} className="flex items-center gap-3 py-2">
-              <span className="w-6 font-hand text-xl font-bold text-roast">{i + 1}.</span>
+              <span className="w-6 font-hand text-xl font-bold text-main">{i + 1}.</span>
               <span className="flex-1 font-medium">{b}</span>
               {onChange && (
                 <button
@@ -80,7 +80,7 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
           <button
             type="submit"
             disabled={!draft.trim()}
-            className="sketch-c marker-shadow border-2 border-ink bg-roast px-4 font-hand text-xl font-bold text-white disabled:opacity-40 dark:text-bg"
+            className="sketch-c marker-shadow border-2 border-ink bg-main px-4 font-hand text-xl font-bold text-white disabled:opacity-40 dark:text-bg"
           >
             추가
           </button>

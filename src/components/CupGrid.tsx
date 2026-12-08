@@ -85,7 +85,7 @@ function tone(set: SetRecord, cup: CupIndex, mode: GridMode): Tone {
 }
 
 const TONE: Record<Tone, string> = {
-  paper: "border-ink bg-cell text-roast",
+  paper: "border-ink bg-cell text-main",
   right: "border-ink bg-ok text-white dark:text-bg",
   wrong: "border-ink bg-bad text-white dark:text-bg",
   answer: "border-ok border-dashed bg-ok-soft text-ok",

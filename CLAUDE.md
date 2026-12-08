@@ -7,8 +7,8 @@
 
 ## 디자인
 - 화면을 디자인하거나 바꿀 때는 디자인 가이드(claude-artifacts `guide` topic=design)를 먼저 읽고 따른다
-- 스타일: 손그림 UI (Hand-Drawn Vector UI Kit 레퍼런스) — `.sketch*` 손그림 테두리, `.marker-shadow`, `.hl` 형광펜, 제목·버튼·숫자는 `font-hand`(Gaegu)
-- 색·글꼴 토큰은 `src/app/globals.css` 맨 위 계획 주석과 변수(`bg`, `ink`, `roast`, `ok`, `bad` …)만 쓴다. stone/amber 같은 기본 팔레트 직접 사용 금지
+- 스타일: Balsamiq 와이어프레임 — 흑백 손그림 윤곽(`.sketch*`), 진회색 툴바(`TopBar`), 노란 메모(`note`)만 강조색, 제목·버튼·숫자는 `font-hand`(Balsamiq Sans + Gaegu)
+- 색·글꼴 토큰은 `src/app/globals.css` 맨 위 계획 주석과 변수(`bg`, `ink`, `main`, `note`, `chrome`, `ok`, `bad` …)만 쓴다. stone/amber 같은 기본 팔레트 직접 사용 금지
 - 공통 클래스는 `src/components/ui.ts`
 
 ## 도메인

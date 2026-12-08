@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Gaegu, IBM_Plex_Sans_KR } from "next/font/google";
+import { Balsamiq_Sans, Gaegu, IBM_Plex_Sans_KR } from "next/font/google";
 import "./globals.css";
 
 const plex = IBM_Plex_Sans_KR({
@@ -16,6 +16,13 @@ const gaegu = Gaegu({
   display: "swap",
 });
 
+const balsamiq = Balsamiq_Sans({
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  variable: "--font-balsamiq",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "MOMOS 트라이앵귤레이션",
   description: "컵테이스터스 대회 대비 트라이앵귤레이션 훈련 기록·분석",
@@ -26,14 +33,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#160f0b" },
+    { media: "(prefers-color-scheme: light)", color: "#3a3d41" },
+    { media: "(prefers-color-scheme: dark)", color: "#111214" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${plex.variable} ${gaegu.variable} h-full antialiased`}>
+    <html lang="ko" className={`${plex.variable} ${gaegu.variable} ${balsamiq.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

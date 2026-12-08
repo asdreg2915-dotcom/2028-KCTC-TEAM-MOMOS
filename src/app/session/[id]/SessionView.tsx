@@ -6,7 +6,8 @@ import { useMemo, useState } from "react";
 import BeanSet from "@/components/BeanSet";
 import CupGrid from "@/components/CupGrid";
 import ShareButtons from "@/components/ShareButtons";
-import { field, ghostBtn, primaryBtn, shell } from "@/components/ui";
+import TopBar from "@/components/TopBar";
+import { field, ghostBtn, note, primaryBtn, shell } from "@/components/ui";
 import { score } from "@/lib/score";
 import { cycleMark, deleteSession, patchSession, patchSet, useDb } from "@/lib/store";
 import type { CupIndex } from "@/lib/types";
@@ -29,9 +30,10 @@ export default function SessionView() {
   if (!db) return null;
   if (!session) {
     return (
-      <main className={`${shell} items-center justify-center text-center`}>
+      <main className={`${shell} text-center`}>
+        <TopBar back={{ href: "/", label: "목록" }} />
         <p className="text-muted">기록을 찾을 수 없습니다.</p>
-        <Link href="/" className="font-medium text-roast underline">
+        <Link href="/" className="font-medium text-main underline">
           홈으로
         </Link>
       </main>
@@ -67,12 +69,17 @@ export default function SessionView() {
   };
 
   return (
-    <main className={`${shell} gap-5 landscape:max-w-3xl landscape:gap-3 landscape:pt-3`}>
+    <main className={`${shell} gap-5 landscape:max-w-3xl landscape:gap-3`}>
+      <TopBar
+        back={{ href: "/", label: "목록" }}
+        right={
+          <span className="font-hand text-lg opacity-80">
+            {answering ? "풀이 중" : sc.done ? "채점 완료" : "채점 중"}
+          </span>
+        }
+      />
       <header className="flex items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <Link href="/" className="text-sm text-muted">
-            ← 기록 목록
-          </Link>
           {editTitle ? (
             <div className="mt-1 flex flex-wrap gap-2">
               <input
@@ -122,11 +129,11 @@ export default function SessionView() {
       </header>
 
       <section className="flex flex-col gap-2">
-        <p className="text-sm">
+        <p className={`${note} self-start`}>
           {answering ? (
             <>
               칸을 누를 때마다 <b>O</b> → <b>X</b> → <b>△</b> → 빈칸.{" "}
-              <span className="text-muted">O가 내 답이에요.</span>
+              <span>O가 내 답이에요.</span>
             </>
           ) : (
             "다같이 짚는 정답 컵을 눌러 채점하세요."

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProfileForm from "@/components/ProfileForm";
+import TopBar, { barBtn } from "@/components/TopBar";
 import { shell } from "@/components/ui";
 import { score } from "@/lib/score";
 import { activeProfile, createSession, today, useDb } from "@/lib/store";
@@ -18,6 +19,7 @@ export default function Home() {
   if (!me) {
     return (
       <main className={shell}>
+        <TopBar title="모모스 트라이앵귤레이션" />
         <Title />
         <section className="sketch flex flex-col gap-3 border-2 border-ink bg-cell p-5">
           <h2 className="font-hand text-[26px] font-bold leading-none">내 프로필 만들기</h2>
@@ -45,15 +47,15 @@ export default function Home() {
 
   return (
     <main className={shell}>
-      <div className="flex items-start justify-between gap-3">
-        <Title />
-        <Link
-          href="/profile"
-          className="sketch-a mt-1 shrink-0 border-2 border-ink px-3 py-1 font-hand text-lg font-bold"
-        >
-          {me.name} 님 ▾
-        </Link>
-      </div>
+      <TopBar
+        title="모모스 트라이앵귤레이션"
+        right={
+          <Link href="/profile" className={barBtn}>
+            {me.name} 님
+          </Link>
+        }
+      />
+      <Title />
 
       <section className="grid grid-cols-2 gap-2">
         {([8, 6] as SetCount[]).map((n) => (
@@ -61,12 +63,12 @@ export default function Home() {
             key={n}
             type="button"
             onClick={() => start(n)}
-            className="sketch marker-shadow flex flex-col items-start gap-3 border-2 border-ink bg-roast p-4 text-left text-white dark:text-bg"
+            className="sketch marker-shadow flex flex-col items-start gap-3 border-2 border-ink bg-cell p-4 text-left"
           >
             <TableDots sets={n} />
             <span>
               <span className="block font-hand text-4xl font-bold leading-none">{n}세트</span>
-              <span className="mt-1 block font-hand text-lg opacity-90">새 답안지</span>
+              <span className="mt-1 block font-hand text-lg text-muted">+ 새 답안지</span>
             </span>
           </button>
         ))}
@@ -126,7 +128,7 @@ function SessionRow({ session: s }: { session: Session }) {
       </div>
       <ResultStrip session={s} />
       {status ? (
-        <span className="w-14 shrink-0 text-right font-hand text-lg text-roast">{status}</span>
+        <span className="sketch shrink-0 border-[1.5px] border-ink bg-note px-1.5 font-hand text-base text-black">{status}</span>
       ) : (
         <span className="w-14 shrink-0 text-right font-hand text-2xl font-bold">
           {sc.correct}/{sc.total}
@@ -169,8 +171,7 @@ const SHAPES = ["sketch", "sketch-a", "sketch-b", "sketch-c"];
 function Title() {
   return (
     <header>
-      <p className="font-hand text-xl text-roast">KCTC 2028 준비 모모스</p>
-      <h1 className="font-hand text-[40px] font-bold leading-none">트라이앵귤레이션</h1>
+      <h1 className="pt-2 font-hand text-[40px] font-bold leading-none">트라이앵귤레이션</h1>
     </header>
   );
 }
