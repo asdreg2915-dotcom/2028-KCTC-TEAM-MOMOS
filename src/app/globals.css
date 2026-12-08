@@ -2,7 +2,8 @@
 
 /* 디자인 규칙 (CLAUDE.md "디자인" · scripts/design-check.mjs 가 지킨다)
    레퍼런스  앱스토어 상위 러닝/코칭 앱(Strava · Nike Run Club · Runna)의 장르 관례. 로고·이름은 쓰지 않는다
-             - 러닝 기록 화면: 검은 바탕, 화면을 채우는 굵은 기울임 압축체 숫자, 둥근 큰 시작 버튼
+             색은 사용자가 고른 레퍼런스의 모노+코랄 (나이키식 검정+형광 연두는 버림)
+             - 러닝 기록 화면: 화면을 채우는 굵은 기울임 압축체 숫자, 둥근 큰 시작 버튼
              - 활동 피드: 사람·날짜 줄 → 제목 → 세로줄로 나눈 지표 → 지도 자리에 답안지 미니맵 → 배지
              - 코칭 플랜: 주간 요일 띠, "오늘의 훈련" 카드, 훈련 종류마다 색 (8세트 accent · 6세트 alt)
    글자   7단계: cap 12 · body 15 · lead 18 · title 24 · stat 36 · hero 72 · clock 120(타이머 전용)
@@ -14,19 +15,20 @@
    손     누르는 것은 44px 이상 */
 
 :root {
-  color-scheme: dark;
-  --bg: #000000;
-  --surface: #131313;
-  --raised: #222222;
-  --line: #2e2e2e;
-  --text: #ffffff;
-  --sub: #a3a3a3;
-  --accent: #d4ff3a;
-  --on-accent: #000000;
-  --alt: #7cc8ff;
-  --ok: #3ddc84;
-  --bad: #ff5c52;
-  --warn: #ffb547;
+  /* 모노 + 코랄: 연회색 바탕 · 흰 카드 · 푸른 검정 잉크 하나로 강조, 6세트만 코랄 */
+  color-scheme: light;
+  --bg: #f4f4f4;
+  --surface: #ffffff;
+  --raised: #efefef;
+  --line: #e2e2e2;
+  --text: #020410;
+  --sub: #5f5f5f;
+  --accent: #020410;
+  --on-accent: #ffffff;
+  --alt: #ad4a2f;
+  --ok: #1c7a45;
+  --bad: #b3261e;
+  --warn: #8f5600;
 }
 
 @theme inline {
