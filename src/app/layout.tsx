@@ -1,11 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_KR } from "next/font/google";
+import { Gaegu, IBM_Plex_Sans_KR } from "next/font/google";
 import "./globals.css";
 
 const plex = IBM_Plex_Sans_KR({
   weight: ["400", "500", "700"],
   subsets: ["latin"],
   variable: "--font-plex",
+  display: "swap",
+});
+
+const gaegu = Gaegu({
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  variable: "--font-gaegu",
   display: "swap",
 });
 
@@ -26,7 +33,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${plex.variable} h-full antialiased`}>
+    <html lang="ko" className={`${plex.variable} ${gaegu.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

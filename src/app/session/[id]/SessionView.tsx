@@ -97,7 +97,7 @@ export default function SessionView() {
             </div>
           ) : (
             <button type="button" onClick={() => setEditTitle(true)} className="mt-0.5 block text-left">
-              <h1 className="text-[28px] font-bold leading-tight tracking-tight landscape:text-xl">
+              <h1 className="font-hand text-[32px] font-bold leading-none landscape:text-[28px]">
                 {session.title || `${session.setCount}세트 트라이앵귤레이션`}
               </h1>
               <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-muted">
@@ -110,11 +110,11 @@ export default function SessionView() {
         </div>
         {!answering && (
           <div className="shrink-0 text-right">
-            <div className="text-4xl font-bold leading-none tabular-nums">
+            <div className="hl font-hand text-5xl font-bold leading-none">
               {sc.correct}
-              <span className="text-xl text-muted">/{sc.total}</span>
+              <span className="text-2xl text-muted">/{sc.total}</span>
             </div>
-            <div className="mt-1 text-xs text-muted">
+            <div className="mt-1.5 font-hand text-base text-muted">
               {sc.done ? "채점 완료" : `채점 ${sc.graded}/${sc.total}`}
             </div>
           </div>
@@ -155,7 +155,7 @@ export default function SessionView() {
           />
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-bold">복기 노트</h2>
+            <h2 className="font-hand text-[26px] font-bold leading-none">복기 노트</h2>
             <textarea
               value={session.note}
               onChange={(e) => patchSession(session.id, (s) => ({ ...s, note: e.target.value }))}
@@ -167,11 +167,11 @@ export default function SessionView() {
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-bold">팀에 공유</h2>
+            <h2 className="font-hand text-[26px] font-bold leading-none">팀에 공유</h2>
             <ShareButtons session={session} author={author} />
           </section>
 
-          <div className="grid grid-cols-2 gap-2 border-t border-line pt-4">
+          <div className="grid grid-cols-2 gap-3 border-t-2 border-dashed border-ink/30 pt-4">
             <button type="button" onClick={reopen} className={ghostBtn}>
               답안 다시 고치기
             </button>
@@ -188,7 +188,7 @@ export default function SessionView() {
 function Legend({ className, children }: { className: string; children: React.ReactNode }) {
   return (
     <span className="flex items-center gap-1">
-      <i className={`inline-block size-3 rounded-sm ${className}`} />
+      <i className={`sketch inline-block size-3.5 border-[1.5px] border-ink ${className}`} />
       {children}
     </span>
   );

@@ -58,7 +58,7 @@ export default function ShareButtons({ session, author }: { session: Session; au
           요약 텍스트 복사
         </button>
       </div>
-      <p className="h-4 text-center text-xs text-ok">{msg}</p>
+      <p className="h-5 text-center font-hand text-lg text-ok">{msg}</p>
       <p className="text-xs text-muted">
         링크를 연 팀원은 답안지·원두·복기 노트를 보고 자기 기록으로 저장할 수 있어요.
       </p>

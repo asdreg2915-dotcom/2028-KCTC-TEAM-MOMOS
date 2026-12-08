@@ -54,16 +54,16 @@ export default function SharePage() {
             ← 홈
           </Link>
           <p className="mt-1 text-sm font-semibold text-roast">{author}님의 기록</p>
-          <h1 className="text-[28px] font-bold leading-tight tracking-tight">
+          <h1 className="font-hand text-[32px] font-bold leading-none">
             {session.title || `${session.setCount}세트 트라이앵귤레이션`}
           </h1>
           <p className="text-sm text-muted">
             {session.date}
           </p>
         </div>
-        <div className="shrink-0 text-4xl font-bold leading-none tabular-nums">
+        <div className="hl shrink-0 font-hand text-5xl font-bold leading-none">
           {sc.correct}
-          <span className="text-lg text-muted">/{sc.total}</span>
+          <span className="text-2xl text-muted">/{sc.total}</span>
         </div>
       </header>
 
@@ -72,8 +72,8 @@ export default function SharePage() {
       <BeanSet beans={session.beans} />
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold">복기 노트</h2>
-        <p className="whitespace-pre-wrap rounded-xl border border-line bg-surface p-3 text-sm leading-relaxed">
+        <h2 className="font-hand text-[26px] font-bold leading-none">복기 노트</h2>
+        <p className="sketch-a whitespace-pre-wrap border-2 border-ink bg-cell p-4 text-sm leading-relaxed">
           {session.note.trim() || "작성된 노트가 없어요."}
         </p>
       </section>

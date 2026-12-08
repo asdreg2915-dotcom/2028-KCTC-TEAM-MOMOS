@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 /* VOICE  everyday — 커핑 테이블 옆에서 쓰는 훈련 도구
-   IDEA   테이블에 깔린 컵 배열을 그대로 옮긴 종이 답안지
-   PICTURE 세트×3행 네모칸 답안지, 펜으로 체크하듯 로스트 브라운이 채워진다
-   COLOUR 흰 종이 바탕, 진한 커피 잉크, 로스트 브라운 주색, 크레마 보조, 채점 초록/빨강
-   TYPE   IBM Plex Sans KR (굵기 대비로 위계)
+   IDEA   손으로 그린 답안지: 펜으로 그은 칸, 마커 그림자, 형광펜 강조 (Hand-Drawn Vector UI Kit 레퍼런스)
+   PICTURE 세트×3행 손그림 칸 답안지, O/X/△ 펜 표시가 핵심
+   COLOUR 흰 종이, 진한 잉크 선, 로스트 브라운 마커, 크레마 형광펜, 채점 초록/빨강
+   TYPE   Gaegu(손글씨, 제목·버튼·숫자) + IBM Plex Sans KR(본문·입력)
    LAYOUT 폰: 제목 → 답안지 → 조작. 가로: 답안지가 화면 폭 전체 */
 
 :root {
   --bg: #ffffff;
-  --ink: #24160f;
+  --ink: #1f1814;
   --muted: #7d6b5f;
   --line: #e4d8cc;
   --surface: #f6efe7;
@@ -49,6 +49,7 @@
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-bad: var(--bad);
+  --font-hand: var(--font-gaegu), var(--font-plex), sans-serif;
   --font-sans: var(--font-plex), -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
 
@@ -67,4 +68,39 @@ body {
 input,
 textarea {
   font-size: 16px;
+}
+
+/* 손그림 테두리: 비대칭 반경으로 펜으로 그은 듯한 상자. 칸마다 a/b/c를 섞어 같은 모양이 반복되지 않게 */
+.sketch {
+  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+}
+.sketch-a {
+  border-radius: 14px 225px 14px 255px / 255px 14px 225px 14px;
+}
+.sketch-b {
+  border-radius: 225px 18px 255px 12px / 12px 255px 18px 225px;
+}
+.sketch-c {
+  border-radius: 18px 255px 12px 225px / 225px 12px 255px 18px;
+}
+
+/* 마커로 칠한 듯한 딱딱한 그림자 */
+.marker-shadow {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.marker-shadow:active {
+  box-shadow: 1px 1px 0 var(--ink);
+  transform: translate(2px, 2px);
+}
+
+/* 형광펜: 글자 아래쪽 절반만 칠한다 */
+.hl {
+  background: linear-gradient(transparent 55%, var(--roast-soft) 55%, var(--roast-soft) 92%, transparent 92%);
+  padding: 0 0.15em;
+}
+
+/* Gaegu 한글은 자간이 넓어 제목이 어색하게 줄바꿈된다 */
+.font-hand {
+  letter-spacing: -0.05em;
+  word-spacing: -0.1em;
 }

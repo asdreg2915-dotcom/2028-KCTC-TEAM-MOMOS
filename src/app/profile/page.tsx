@@ -17,7 +17,7 @@ export default function ProfilePage() {
         <Link href="/" className="text-sm text-muted">
           ← 홈
         </Link>
-        <h1 className="text-[28px] font-bold tracking-tight">프로필</h1>
+        <h1 className="font-hand text-[38px] font-bold leading-none">프로필</h1>
         <p className="text-sm text-muted">한 기기에서 여러 명이 번갈아 써도 됩니다.</p>
       </header>
 
@@ -28,8 +28,8 @@ export default function ProfilePage() {
           return (
             <li
               key={p.id}
-              className={`flex items-center gap-2 rounded-xl border-2 bg-cell p-3 ${
-                active ? "border-roast" : "border-line"
+              className={`sketch flex items-center gap-2 border-2 bg-cell p-3 ${
+                active ? "border-roast marker-shadow" : "border-ink"
               }`}
             >
               <button
@@ -72,7 +72,7 @@ export default function ProfilePage() {
       </ul>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold">새 프로필</h2>
+        <h2 className="font-hand text-[26px] font-bold leading-none">새 프로필</h2>
         <ProfileForm onDone={() => router.push("/")} />
       </section>
     </main>

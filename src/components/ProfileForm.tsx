@@ -29,7 +29,7 @@ export default function ProfileForm({ onDone }: { onDone?: () => void }) {
       <button
         type="submit"
         disabled={!name.trim()}
-        className="rounded-lg bg-roast px-5 font-bold text-white disabled:opacity-40 dark:text-bg"
+        className="sketch-c marker-shadow border-2 border-ink bg-roast px-5 font-hand text-xl font-bold text-white disabled:opacity-40 dark:text-bg"
       >
         만들기
       </button>
