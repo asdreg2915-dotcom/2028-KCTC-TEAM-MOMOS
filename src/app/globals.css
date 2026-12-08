@@ -29,6 +29,37 @@
   --ok: #1c7a45;
   --bad: #b3261e;
   --warn: #8f5600;
+
+  /* 내 선반 그림 전용 (UI 글자·면에는 쓰지 않는다) */
+  --ivory: #f7f2e7;
+  --ivory-deep: #ece4d2;
+  --board: #fbf8f1;
+  --metal: #9a9da3;
+  --metal-hi: #d4d6da;
+  --pen: #3a2f2a;
+  --blush: #f1a597;
+  --bean-latte: #d8b48f;
+  --bean-mocha: #ad7b57;
+  --bean-cream: #f0dcc0;
+  --beret-oat: #e3d3b4;
+  --beret-berry: #8a3a4c;
+  --ribbon-coral: #e8735a;
+  --ribbon-mint: #86cdb8;
+  --apron-denim: #5d7ea3;
+  --apron-linen: #d9ccb4;
+  --spoon-bronze: #b77a45;
+  --spoon-silver: #b8bec7;
+  --spoon-gold: #d8ab3a;
+  --spoon-diamond: #8fd0ee;
+  --spoon-platinum: #dfe0e3;
+  --porcelain: #fdfbf6;
+  --espresso: #6b4636;
+  --butter: #f5d977;
+  --butter-deep: #dfb94a;
+  --sky: #9fcdf2;
+  --sky-deep: #6fa9d8;
+  --cherry: #c62a3d;
+  --mint-glass: #a8e6d3;
 }
 
 @theme inline {
@@ -44,6 +75,11 @@
   --color-ok: var(--ok);
   --color-bad: var(--bad);
   --color-warn: var(--warn);
+  --color-ivory: var(--ivory);
+  --color-ivory-deep: var(--ivory-deep);
+  --color-board: var(--board);
+  --color-metal: var(--metal);
+  --color-metal-hi: var(--metal-hi);
   --font-sans: var(--font-barlow), var(--font-noto-kr), -apple-system, "Apple SD Gothic Neo", sans-serif;
   --font-num: var(--font-barlow-condensed), var(--font-noto-kr), sans-serif;
 
@@ -158,12 +194,28 @@
   animation: splash-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
 }
 
+.splash-mid {
+  animation-delay: 450ms;
+}
+
 .splash-late {
-  animation-delay: 550ms;
+  animation-delay: 700ms;
 }
 
 .splash-line {
-  animation: splash-line 600ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both;
+  animation: splash-line 600ms cubic-bezier(0.16, 1, 0.3, 1) 500ms both;
+}
+
+/* 스플래시 다음 프로필 고르기: 스플래시가 사라지는 동안 아래에서 드러난다 */
+.gate-in {
+  animation: gate-in 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes gate-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 @keyframes splash-in {
@@ -189,7 +241,35 @@
 
 @media (prefers-reduced-motion: reduce) {
   .splash-in,
-  .splash-line {
+  .splash-line,
+  .gate-in {
+    animation: none;
+  }
+}
+
+/* 내 선반: 컵 · 선반 판만 부드러운 그림자 (사용자 요청, 나머지 UI는 여전히 그림자 없음) */
+.soft-drop {
+  filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--pen) 16%, transparent));
+}
+
+.board-drop {
+  box-shadow: 0 10px 14px -10px color-mix(in srgb, var(--pen) 30%, transparent);
+}
+
+/* 컵이 선반에 새로 올라올 때 */
+.cup-pop {
+  animation: cup-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes cup-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cup-pop {
     animation: none;
   }
 }

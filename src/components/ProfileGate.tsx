@@ -1,0 +1,61 @@
+"use client";
+
+import Mascot from "@/components/shelf/Mascot";
+import { loadLook } from "@/lib/shelf/store";
+import { setActiveProfile, useDb } from "@/lib/store";
+import ProfileForm from "./ProfileForm";
+import { cardBase, chip } from "./ui";
+
+/**
+ * 스플래시 다음: 누가 커핑하나요? 한 기기를 팀이 번갈아 쓰니 시작할 때 사람을 고른다.
+ * 프로필이 없으면 만들기만 보인다. 고르거나 만들면 닫히고 그 사람의 기록 화면이 보인다.
+ */
+export default function ProfileGate({ onDone }: { onDone: () => void }) {
+  const db = useDb();
+  if (!db) return null;
+  const none = db.profiles.length === 0;
+
+  return (
+    <div className="gate-in fixed inset-0 z-40 overflow-y-auto bg-bg" role="dialog" aria-modal aria-labelledby="gate-title">
+      <div className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center gap-6 px-4 py-12">
+        <header className="flex flex-col gap-2">
+          <h1 id="gate-title" className="text-title font-bold">
+            {none ? "프로필을 만들어 시작해요" : "누가 커핑하나요?"}
+          </h1>
+          <p className="text-body text-sub">
+            {none ? "답안지, 채점, 복기 노트가 이름별로 쌓여요." : "한 기기를 팀이 번갈아 써요. 이름을 누르면 그 사람의 기록으로 들어가요."}
+          </p>
+        </header>
+
+        {!none && (
+          <ul className="grid grid-cols-2 gap-2">
+            {db.profiles.map((p) => {
+              const active = p.id === db.activeProfileId;
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveProfile(p.id);
+                      onDone();
+                    }}
+                    className={`${cardBase} w-full items-center gap-2 active:opacity-80 ${active ? "ring-2 ring-accent" : ""}`}
+                  >
+                    <Mascot look={loadLook(p.id)} className="size-20" />
+                    <span className="text-lead font-bold">{p.name}</span>
+                    {active && <span className={`${chip} text-accent`}>지난번 사용</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <section className={`${cardBase} gap-3`}>
+          <h2 className="label">{none ? "이름" : "새 프로필"}</h2>
+          <ProfileForm onDone={onDone} />
+        </section>
+      </div>
+    </div>
+  );
+}
