@@ -1,5 +1,6 @@
 import type { Session } from "./types";
 import { score } from "./score";
+import { normalizeSession } from "./store";
 
 export interface SharedPayload {
   author: string;
@@ -27,12 +28,7 @@ export function decodeShare(data: string): SharedPayload | null {
   try {
     const parsed = JSON.parse(fromBase64Url(data)) as SharedPayload;
     if (!parsed?.session?.sets) return null;
-    parsed.session.sets = parsed.session.sets.map((set) =>
-      set.marks
-        ? set
-        : { ...set, marks: [0, 1, 2].map((i) => (set.pick === i ? "o" : null)) as typeof set.marks },
-    );
-    return parsed;
+    return { ...parsed, session: normalizeSession(parsed.session) };
   } catch {
     return null;
   }
@@ -45,16 +41,13 @@ export function shareText({ author, session }: SharedPayload) {
   const lines = [
     `[${session.title || "트라이앵귤레이션"}] ${session.date} · ${author}`,
     `점수 ${s.correct}/${s.total}`,
-    "",
-    ...session.sets.map((set, i) => {
-      const mark = set.answer === null ? "－" : set.pick === set.answer ? "O" : "X";
-      const beans =
-        set.oddBean || set.baseBean
-          ? ` · ${set.oddBean || "?"} / ${set.baseBean || "?"}`
-          : "";
-      return `${i + 1}세트 ${mark}${beans}`;
-    }),
+    session.sets
+      .map((set) => (set.answer === null ? "－" : set.pick === set.answer ? "O" : "X"))
+      .join(" "),
   ];
+  if (session.beans.length) {
+    lines.push("", `문제 원두 ${session.beans.length}종`, ...session.beans.map((b) => `- ${b}`));
+  }
   if (session.note.trim()) lines.push("", "복기 노트", session.note.trim());
   return lines.join("\n");
 }

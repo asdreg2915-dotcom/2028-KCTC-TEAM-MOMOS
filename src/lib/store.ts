@@ -20,22 +20,27 @@ function load(): Db {
   return cache;
 }
 
-/** 표시(marks) 도입 전 기록 보정 */
-function normalize(db: Db): Db {
+type LegacySet = SetRecord & { oddBean?: string; baseBean?: string };
+
+/** 예전 형식 기록 보정: 세트별 원두 → 세션 원두 목록, pick → marks */
+export function normalizeSession(s: Session): Session {
+  const legacy = s.sets as LegacySet[];
+  const beans =
+    s.beans ??
+    [...new Set(legacy.flatMap((x) => [x.oddBean, x.baseBean]).map((b) => b?.trim()).filter(Boolean))];
   return {
-    ...db,
-    sessions: db.sessions.map((s) => ({
-      ...s,
-      sets: s.sets.map((set) =>
-        set.marks
-          ? set
-          : {
-              ...set,
-              marks: [0, 1, 2].map((i) => (set.pick === i ? "o" : null)) as SetRecord["marks"],
-            },
-      ),
+    ...s,
+    beans: beans as string[],
+    sets: legacy.map((x) => ({
+      marks: x.marks ?? ([0, 1, 2].map((i) => (x.pick === i ? "o" : null)) as SetRecord["marks"]),
+      pick: x.pick,
+      answer: x.answer,
     })),
   };
+}
+
+function normalize(db: Db): Db {
+  return { ...db, sessions: db.sessions.map(normalizeSession) };
 }
 
 function save(next: Db) {
@@ -75,8 +80,6 @@ export const emptySet = (): SetRecord => ({
   marks: [null, null, null],
   pick: null,
   answer: null,
-  oddBean: "",
-  baseBean: "",
 });
 
 export function today() {
@@ -134,6 +137,7 @@ export function createSession(input: {
     ...input,
     status: "answering",
     sets: Array.from({ length: input.setCount }, emptySet),
+    beans: [],
     note: "",
     createdAt: Date.now(),
     submittedAt: null,

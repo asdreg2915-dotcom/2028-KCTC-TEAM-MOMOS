@@ -13,10 +13,6 @@ export interface SetRecord {
   pick: CupIndex | null;
   /** 채점 때 짚은 정답 컵 */
   answer: CupIndex | null;
-  /** 문제 원두: 다른 컵 1잔 */
-  oddBean: string;
-  /** 문제 원두: 같은 컵 2잔 */
-  baseBean: string;
 }
 
 export type SessionStatus = "answering" | "submitted";
@@ -30,6 +26,8 @@ export interface Session {
   setCount: SetCount;
   status: SessionStatus;
   sets: SetRecord[];
+  /** 이번 세션 전체에 쓰인 문제 원두 (예: 8세트 통틀어 4종) */
+  beans: string[];
   /** 복기 노트 */
   note: string;
   createdAt: number;

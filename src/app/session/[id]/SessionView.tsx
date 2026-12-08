@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import BeanList from "@/components/BeanList";
+import BeanSet from "@/components/BeanSet";
 import CupGrid from "@/components/CupGrid";
 import ShareButtons from "@/components/ShareButtons";
 import { field, ghostBtn, primaryBtn, shell } from "@/components/ui";
@@ -22,12 +22,7 @@ export default function SessionView() {
 
   const beanNames = useMemo(() => {
     const names = new Set<string>();
-    db?.sessions.forEach((s) =>
-      s.sets.forEach((set) => {
-        if (set.oddBean.trim()) names.add(set.oddBean.trim());
-        if (set.baseBean.trim()) names.add(set.baseBean.trim());
-      }),
-    );
+    db?.sessions.forEach((s) => s.beans.forEach((b) => names.add(b)));
     return [...names].sort();
   }, [db]);
 
@@ -153,14 +148,11 @@ export default function SessionView() {
         </button>
       ) : (
         <>
-          <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-bold">문제 원두</h2>
-            <BeanList
-              sets={session.sets}
-              suggestions={beanNames}
-              onChange={(i, patch) => patchSet(session.id, i, patch)}
-            />
-          </section>
+          <BeanSet
+            beans={session.beans}
+            suggestions={beanNames}
+            onChange={(beans) => patchSession(session.id, (s) => ({ ...s, beans }))}
+          />
 
           <section className="flex flex-col gap-2">
             <h2 className="text-lg font-bold">복기 노트</h2>

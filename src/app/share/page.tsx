@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
-import BeanList from "@/components/BeanList";
+import BeanSet from "@/components/BeanSet";
 import CupGrid from "@/components/CupGrid";
 import { primaryBtn, shell as baseShell } from "@/components/ui";
 import { score } from "@/lib/score";
@@ -69,10 +69,7 @@ export default function SharePage() {
 
       <CupGrid sets={session.sets} mode="view" />
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold">문제 원두</h2>
-        <BeanList sets={session.sets} />
-      </section>
+      <BeanSet beans={session.beans} />
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-bold">복기 노트</h2>
