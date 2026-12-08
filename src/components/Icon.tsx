@@ -1,4 +1,4 @@
-export type IconName = "home" | "calendar" | "stats" | "book" | "back" | "more" | "plus" | "check" | "x" | "share" | "trophy" | "flame" | "sound" | "mute";
+export type IconName = "home" | "calendar" | "stats" | "book" | "back" | "more" | "plus" | "check" | "x" | "share" | "trophy" | "flame" | "sound" | "mute" | "next";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z" />,
@@ -16,6 +16,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   back: <path d="M14.5 5 7.5 12l7 7" />,
+  next: <path d="M9.5 5l7 7-7 7" />,
   more: (
     <>
       <circle cx="5.5" cy="12" r="1.3" fill="currentColor" />

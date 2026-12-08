@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
@@ -17,6 +18,16 @@ export default function ProfilePage() {
     <main className={shellPlain}>
       <TopBar back="/" title="팀 모모스" />
       <p className="-mt-2 text-body text-sub">한 기기에서 여러 명이 번갈아 써도 돼요. 이름을 누르면 그 사람으로 바뀌어요.</p>
+
+      {db.activeProfileId && (
+        <Link href="/shelf" className={`${cardBase} min-h-16 flex-row items-center justify-between gap-3 bg-ivory active:opacity-80`}>
+          <span className="flex flex-col">
+            <span className="text-lead font-bold">내 선반</span>
+            <span className="text-cap text-sub">캐릭터 · 스푼 등급 · 모은 컵</span>
+          </span>
+          <Icon name="next" className="size-5" />
+        </Link>
+      )}
 
       <ul className="flex flex-col gap-2">
         {db.profiles.map((p) => {
