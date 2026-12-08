@@ -18,11 +18,7 @@ export default function Avatar({ id, name }: { id: string; name: string }) {
   return (
     <Link href="/profile" aria-label={`프로필 ${name}${label}`} className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-ivory active:opacity-80">
       {sdb && <Mascot look={loadLook(id)} className="size-14" />}
-      {grade && (
-        <span className="absolute -right-1 -bottom-1 flex size-7 items-center justify-center rounded-full bg-surface ring-2 ring-bg">
-          <SpoonArt grade={grade.grade} muted={!ranked} className="h-6 w-3 rotate-12" />
-        </span>
-      )}
+      {grade && <SpoonArt grade={grade.grade} muted={!ranked} className="absolute -right-1 -bottom-1 h-8 w-3 rotate-12" />}
     </Link>
   );
 }
