@@ -23,6 +23,9 @@ export interface Answer {
   /** 채점이 끝났는지 */
   graded: boolean;
   correct: boolean;
+  /** 같은 답안지(세션) 묶음과 그 세트 수 — '세션 만점' 목표에만 쓴다 */
+  session?: string;
+  sessionSize?: number;
 }
 
 export interface Facts {
@@ -67,7 +70,17 @@ export interface GradeState {
   reason: string;
 }
 
-export type CupId = "check-espresso" | "petal-mug" | "star-teacup" | "cherry-cup" | "mint-glass";
+export type CupId =
+  | "check-espresso"
+  | "petal-mug"
+  | "star-teacup"
+  | "brass-cup"
+  | "stripe-bowl"
+  | "rattan-glass"
+  | "indigo-yunomi"
+  | "cherry-cup"
+  | "mint-glass"
+  | "black-bowl";
 
 export interface GoalProgress {
   id: CupId;

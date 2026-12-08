@@ -49,6 +49,9 @@ export function demoFacts(s: Scenario, now: number): Facts {
     answeredAt: point - DAY - (i % 25) * DAY,
     graded: true,
     correct: i < s.c,
+    // 답안지 하나 = 6세트
+    session: `${s.id}-s${Math.floor(i / 6)}`,
+    sessionSize: 6,
   }));
   // 같은 문제를 나중에 다시 맞힌 답 (처음 답만 세므로 무시된다)
   if (s.q > s.c) answers.push({ questionId: `${s.id}-q${s.q - 1}`, answeredAt: now - 3_600_000, graded: true, correct: true });

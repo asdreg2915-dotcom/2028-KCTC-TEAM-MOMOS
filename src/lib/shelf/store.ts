@@ -2,7 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_SETTINGS } from "./grade.ts";
+import { DEFAULT_LOOK, toLook, type Look } from "./look.ts";
 import type { CupId, GradeState, Settings } from "./types.ts";
+
+export { DEFAULT_LOOK, type Look };
 
 /**
  * 내 선반 저장 (기기 localStorage, 기존 기록 저장과 따로). 프로필별로:
@@ -11,13 +14,6 @@ import type { CupId, GradeState, Settings } from "./types.ts";
  * 등급과 새 컵은 서버 판정 결과(applyResult)로만 바뀐다. 컵은 한 번 들어오면 빠지지 않는다.
  */
 
-export interface Look {
-  body: "latte" | "mocha" | "cream";
-  beret: null | "oat" | "berry";
-  ribbon: null | "coral" | "mint";
-  glasses: null | "round" | "square";
-  apron: null | "denim" | "linen";
-}
 
 export interface ShelfState {
   owned: { id: CupId; at: number }[];
@@ -34,7 +30,6 @@ interface ShelfDb {
 }
 
 const KEY = "kctc-momos:shelf:v1";
-export const DEFAULT_LOOK: Look = { body: "latte", beret: null, ribbon: null, glasses: null, apron: null };
 export const EMPTY_SHELF: ShelfState = { owned: [], slots: [null, null, null, null, null, null], grade: null };
 const EMPTY: ShelfDb = { version: 1, looks: {}, scopes: {}, settings: DEFAULT_SETTINGS };
 
@@ -73,7 +68,7 @@ export function useShelfDb(): ShelfDb | null {
   );
 }
 
-export const loadLook = (profileId: string): Look => ({ ...DEFAULT_LOOK, ...load().looks[profileId] });
+export const loadLook = (profileId: string): Look => toLook(load().looks[profileId]);
 export const scopeOf = (db: ShelfDb, scope: string): ShelfState => db.scopes[scope] ?? EMPTY_SHELF;
 
 export function saveLook(profileId: string, look: Look) {

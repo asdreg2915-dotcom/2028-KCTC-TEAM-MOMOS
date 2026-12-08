@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, scheduled } from "@/lib/shelf/grade.ts";
-import { newAwards, progress } from "@/lib/shelf/goals.ts";
+import { GOALS, newAwards, progress } from "@/lib/shelf/goals.ts";
 import type { CupId, EvaluateRequest, EvaluateResponse, Facts, Settings } from "@/lib/shelf/types.ts";
 
 /**
@@ -7,7 +7,7 @@ import type { CupId, EvaluateRequest, EvaluateResponse, Facts, Settings } from "
  * 시각은 서버 시계로만 정한다. 이미 가진 컵(owned)은 다시 주지 않는다.
  * 이 앱은 아직 서버 저장소가 없어 기록은 기기에 있다: 판정은 여기서, 보관은 기기에서.
  */
-const CUPS: CupId[] = ["check-espresso", "petal-mug", "star-teacup", "cherry-cup", "mint-glass"];
+const CUPS: CupId[] = GOALS.map((g) => g.id);
 
 function validSettings(s: Settings | undefined): Settings {
   if (!s || !Array.isArray(s.thresholds) || s.thresholds.length !== 4) return DEFAULT_SETTINGS;

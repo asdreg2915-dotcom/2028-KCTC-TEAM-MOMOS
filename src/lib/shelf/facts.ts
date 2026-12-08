@@ -18,6 +18,8 @@ export function recordFacts(sessions: Session[]): Facts {
           answeredAt: s.submittedAt as number,
           graded: set.answer !== null,
           correct: set.answer !== null && set.pick === set.answer,
+          session: s.id,
+          sessionSize: s.sets.length,
         })),
       ),
   };

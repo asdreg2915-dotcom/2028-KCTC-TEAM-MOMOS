@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_SETTINGS as S, evaluate, firstValidAnswers, lastBoundary, scheduled } from "../src/lib/shelf/grade.ts";
-import { newAwards, progress } from "../src/lib/shelf/goals.ts";
+import { bestWeekStreak, GOALS, newAwards, progress } from "../src/lib/shelf/goals.ts";
 import type { Facts, GradeState } from "../src/lib/shelf/types.ts";
 
 const DAY = 86_400_000;
@@ -94,7 +94,8 @@ test("참석 데이터가 없으면 등급을 계산하지 않는다", () => {
 test("컵: 달성 시 한 번만, 가진 컵은 다시 주지 않고 강등과 무관", () => {
   const goals = progress(facts(20, 19, 20, 19), AT);
   const first = newAwards(goals, []);
-  assert.deepEqual(first.sort(), ["check-espresso", "cherry-cup", "mint-glass", "petal-mug", "star-teacup"]);
+  assert.deepEqual(first.sort(), goals.filter((g) => g.done).map((g) => g.id).sort());
+  for (const id of ["check-espresso", "petal-mug", "star-teacup", "stripe-bowl", "cherry-cup", "mint-glass"]) assert.ok(first.includes(id as never), id);
   assert.deepEqual(newAwards(goals, first), []);
   // 참석률이 떨어져 강등돼도 이미 가진 컵 목록은 판정이 건드리지 않는다 (회수 없음)
   const later = progress(facts(20, 5, 20, 19), AT);
@@ -105,4 +106,34 @@ test("한 달 목표는 최소 표본을 채운 달만", () => {
   const few = progress(facts(4, 4, 9, 9), AT);
   assert.equal(few.find((g) => g.id === "cherry-cup")?.done, false);
   assert.equal(few.find((g) => g.id === "mint-glass")?.done, false);
+});
+
+test("목표 10개, 컵 10종은 모두 다르다", () => {
+  assert.equal(GOALS.length, 10);
+  assert.equal(new Set(GOALS.map((g) => g.id)).size, 10);
+  assert.equal(new Set(GOALS.map((g) => g.cup)).size, 10);
+  assert.equal(progress(facts(0, 0, 0, 0), AT).length, 10);
+});
+
+test("4주 연속: 월요일 시작 주가 끊기지 않아야", () => {
+  const w = 7 * DAY;
+  assert.equal(bestWeekStreak([AT, AT - w, AT - 2 * w, AT - 3 * w]), 4);
+  assert.equal(bestWeekStreak([AT, AT - w, AT - 3 * w, AT - 4 * w]), 2);
+  assert.equal(bestWeekStreak([AT, AT - DAY / 2]), 1); // 같은 주 두 번은 한 주
+});
+
+test("첫 만점: 6세트 이상 답안지가 전부 채점 · 정답일 때만", () => {
+  const sheet = (id: string, size: number, correct: number, graded = size) =>
+    Array.from({ length: graded }, (_, i) => ({ questionId: `${id}:${i}`, answeredAt: AT - DAY, graded: true, correct: i < correct, session: id, sessionSize: size }));
+  const brass = (answers: Facts["answers"]) => progress({ ...facts(0, 0, 0, 0), answers }, AT).find((g) => g.id === "brass-cup");
+  assert.equal(brass(sheet("a", 8, 8))?.done, true);
+  assert.equal(brass(sheet("b", 8, 7))?.done, false);
+  assert.equal(brass(sheet("c", 8, 7, 7))?.done, false); // 한 세트 채점 안 함
+  assert.equal(brass(sheet("d", 4, 4))?.done, false); // 6세트 미만
+});
+
+test("누적 정답 30 · 100문제", () => {
+  const g = progress(facts(0, 0, 40, 30), AT);
+  assert.equal(g.find((x) => x.id === "indigo-yunomi")?.done, true);
+  assert.equal(g.find((x) => x.id === "black-bowl")?.text, "30 / 100문제");
 });

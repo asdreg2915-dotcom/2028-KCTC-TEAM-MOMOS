@@ -1,5 +1,5 @@
-import { firstValidAnswers } from "./grade.ts";
-import type { CupId, Facts, GoalProgress } from "./types.ts";
+import { firstValidAnswers, lastBoundary } from "./grade.ts";
+import type { Answer, CupId, Facts, GoalProgress } from "./types.ts";
 
 /**
  * 목표 달성 컵: 스푼과 따로, 목표마다 한 번만 준다. 등급이 내려가도 회수하지 않는다.
@@ -17,12 +17,18 @@ export interface Goal {
   needsAttendance: boolean;
 }
 
+/** 쉬운 것부터. 참석 목표 5개 · 채점 목표 5개 */
 export const GOALS: Goal[] = [
   { id: "check-espresso", title: "첫 참석", rule: "연습에 처음 1회 참석", cup: "작은 체크 에스프레소 잔", about: "낮고 작은 데미타스 · 고리 손잡이 · 갈색 깅엄 체크 · 백자", needsAttendance: true },
   { id: "petal-mug", title: "꾸준히 다섯 번", rule: "누적 5회 참석", cup: "버터 옐로 꽃잎 머그", about: "꽃잎처럼 물결진 몸통 · 두툼한 D 손잡이 · 꽃잎 결 · 유약 도자기", needsAttendance: true },
   { id: "star-teacup", title: "열 문제 정답", rule: "서로 다른 문제 10개 정답", cup: "하늘색 별무늬 찻잔과 받침", about: "넓고 얕은 찻잔 · 말린 손잡이 · 흰 별무늬 · 받침 접시 세트", needsAttendance: false },
+  { id: "brass-cup", title: "첫 만점", rule: "답안지 하나 만점 (6세트 이상 전부 채점 · 정답)", cup: "황동 홀더 튤립 잔", about: "튤립 모양 작은 유리잔 · 황동 홀더의 고리 손잡이 · 구멍 무늬 · 금속과 유리", needsAttendance: false },
+  { id: "stripe-bowl", title: "열 번째 테이블", rule: "누적 10회 참석", cup: "줄무늬 라떼 볼", about: "손잡이 없는 넓은 볼 · 가로 줄무늬 · 하트 라떼아트 · 무광 도기", needsAttendance: true },
+  { id: "rattan-glass", title: "4주 연속", rule: "4주 연속 매주 1회 이상 참석", cup: "라탄 손잡이 아이스 잔", about: "길쭉한 원통 유리 · 라탄 감은 손잡이 · 얼음과 커피 층 · 유리와 등나무", needsAttendance: true },
+  { id: "indigo-yunomi", title: "서른 문제 정답", rule: "서로 다른 문제 30개 정답", cup: "남색 붓무늬 유노미", about: "손잡이 없는 높은 원통 · 굽 · 남색 붓 자국과 흘러내린 유약 · 석기", needsAttendance: false },
   { id: "cherry-cup", title: "한 달 개근에 가깝게", rule: "한 달 참석률 90% 이상 (참여 기회 최소 5회)", cup: "체리 레드 손잡이 컵", about: "곧은 원통 · 크고 빨간 고리 손잡이 · 체리 한 쌍 · 법랑", needsAttendance: true },
   { id: "mint-glass", title: "한 달 정답률 90%", rule: "한 달 정답률 90% 이상 (채점된 문제 최소 10개)", cup: "투명 민트 유리컵", about: "손잡이 없는 텀블러 · 두꺼운 바닥 · 세로 면 · 투명 유리", needsAttendance: false },
+  { id: "black-bowl", title: "백 문제 정답", rule: "서로 다른 문제 100개 정답", cup: "흑유 커핑 볼", about: "낮고 넓은 커핑 볼 · 은색 테 · 굽 · 검은 유약에 맺힌 갈색 빛", needsAttendance: false },
 ];
 
 /** 한국 시간 기준 'YYYY-MM' */
@@ -38,6 +44,32 @@ function byMonth<T>(items: T[], at: (x: T) => number) {
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
+const WEEK = 7 * 86_400_000;
+
+/** 참석한 주(월요일 시작, 한국 시간)가 끊기지 않고 이어진 가장 긴 길이 */
+export function bestWeekStreak(attendedAt: number[]): number {
+  const weeks = [...new Set(attendedAt.map(lastBoundary))].sort((a, b) => a - b);
+  let best = 0;
+  let run = 0;
+  weeks.forEach((w, i) => {
+    run = i > 0 && w - weeks[i - 1] === WEEK ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  return best;
+}
+
+/** 답안지별 [맞힌 수, 세트 수]. 세트가 다 채점됐을 때만 만점이 될 수 있다 */
+function sessionScores(answers: Answer[]) {
+  const m = new Map<string, { size: number; graded: number; correct: number }>();
+  for (const a of answers) {
+    if (!a.session || !a.sessionSize) continue;
+    const x = m.get(a.session) ?? { size: a.sessionSize, graded: 0, correct: 0 };
+    x.graded += 1;
+    if (a.correct) x.correct += 1;
+    m.set(a.session, x);
+  }
+  return [...m.values()].filter((x) => x.size >= 6);
+}
 
 export function progress(facts: Facts, now: number): GoalProgress[] {
   const linked = facts.attendanceLinked;
@@ -53,6 +85,10 @@ export function progress(facts: Facts, now: number): GoalProgress[] {
   const accMonths = byMonth(answers, (a) => a.answeredAt).map((list) => ({ n: list.length, rate: (list.filter((a) => a.correct).length / list.length) * 100 }));
   const bestAcc = accMonths.filter((x) => x.n >= 10).sort((a, b) => b.rate - a.rate)[0];
   const maxAnswers = Math.max(0, ...accMonths.map((x) => x.n));
+  const streak = bestWeekStreak(opps.filter((o) => o.attended).map((o) => o.endsAt));
+  const sessions = sessionScores(answers);
+  const perfect = sessions.some((x) => x.graded === x.size && x.correct === x.size);
+  const bestSession = sessions.sort((a, b) => b.correct / b.size - a.correct / a.size)[0];
 
   const row = (id: CupId, needsAttendance: boolean, done: boolean, ratio: number, text: string): GoalProgress => {
     if (needsAttendance && !linked) return { id, done: false, ratio: 0, text: "참석 데이터 연결 전", needsAttendance };
@@ -63,6 +99,16 @@ export function progress(facts: Facts, now: number): GoalProgress[] {
     row("check-espresso", true, attended >= 1, attended, `${Math.min(attended, 1)} / 1회`),
     row("petal-mug", true, attended >= 5, attended / 5, `${Math.min(attended, 5)} / 5회`),
     row("star-teacup", false, correctQuestions >= 10, correctQuestions / 10, `${Math.min(correctQuestions, 10)} / 10문제`),
+    row(
+      "brass-cup",
+      false,
+      perfect,
+      bestSession ? bestSession.correct / bestSession.size : 0,
+      bestSession ? `가장 좋은 답안지 ${bestSession.correct} / ${bestSession.size}세트` : "채점한 답안지 없음",
+    ),
+    row("stripe-bowl", true, attended >= 10, attended / 10, `${Math.min(attended, 10)} / 10회`),
+    row("rattan-glass", true, streak >= 4, streak / 4, `${Math.min(streak, 4)} / 4주 연속`),
+    row("indigo-yunomi", false, correctQuestions >= 30, correctQuestions / 30, `${Math.min(correctQuestions, 30)} / 30문제`),
     row(
       "cherry-cup",
       true,
@@ -77,6 +123,7 @@ export function progress(facts: Facts, now: number): GoalProgress[] {
       bestAcc ? bestAcc.rate / 90 : maxAnswers / 10 / 2,
       bestAcc ? `가장 좋은 달 ${Math.floor(bestAcc.rate)}% / 90%` : `한 달 채점 ${maxAnswers} / 10문제`,
     ),
+    row("black-bowl", false, correctQuestions >= 100, correctQuestions / 100, `${Math.min(correctQuestions, 100)} / 100문제`),
   ];
 }
 

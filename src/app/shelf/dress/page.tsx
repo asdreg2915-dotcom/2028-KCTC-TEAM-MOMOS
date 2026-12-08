@@ -6,17 +6,11 @@ import Mascot from "@/components/shelf/Mascot";
 import { SpoonBadge } from "@/components/shelf/Spoon";
 import TopBar from "@/components/TopBar";
 import { cardBase, choice, primaryBtn, shellPlain } from "@/components/ui";
+import { LOOK_OPTIONS } from "@/lib/shelf/look.ts";
 import { loadLook, saveLook, scopeOf, useShelfDb, type Look } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 
 /** 캐릭터 꾸미기: 고르는 즉시 미리보기, 저장하면 이 프로필에 남는다 */
-const OPTIONS: { key: keyof Look; label: string; items: [Look[keyof Look], string][] }[] = [
-  { key: "body", label: "원두 색", items: [["latte", "라테"], ["mocha", "모카"], ["cream", "크림"]] },
-  { key: "beret", label: "작은 베레모", items: [[null, "없음"], ["oat", "오트"], ["berry", "베리"]] },
-  { key: "ribbon", label: "리본", items: [[null, "없음"], ["coral", "코랄"], ["mint", "민트"]] },
-  { key: "glasses", label: "안경", items: [[null, "없음"], ["round", "동그란"], ["square", "네모난"]] },
-  { key: "apron", label: "앞치마", items: [[null, "없음"], ["denim", "데님"], ["linen", "리넨"]] },
-];
 
 export default function DressPage() {
   const db = useDb();
@@ -44,13 +38,13 @@ function Dresser({ id, grade }: { id: string; grade: ReturnType<typeof scopeOf>[
         <SpoonBadge state={grade} />
       </section>
 
-      {OPTIONS.map((o) => (
+      {LOOK_OPTIONS.map((o) => (
         <section key={o.key} role="group" aria-labelledby={`opt-${o.key}`} className={`${cardBase} gap-3`}>
           <h2 id={`opt-${o.key}`} className="label">
             {o.label}
           </h2>
-          <div className="grid grid-cols-3 gap-2">
-            {o.items.map(([value, name]) => {
+          <div className={`grid gap-2 ${o.items.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {(o.items as [Look[keyof Look], string][]).map(([value, name]) => {
               const on = look[o.key] === value;
               return (
                 <button

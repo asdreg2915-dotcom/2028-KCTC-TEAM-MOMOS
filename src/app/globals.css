@@ -38,9 +38,9 @@
   --metal-hi: #d4d6da;
   --pen: #3a2f2a;
   --blush: #f1a597;
-  --bean-latte: #d8b48f;
-  --bean-mocha: #ad7b57;
-  --bean-cream: #f0dcc0;
+  --roast-light: #d9ae7e;
+  --roast-medium: #a96f45;
+  --roast-dark: #6a4029;
   --beret-oat: #e3d3b4;
   --beret-berry: #8a3a4c;
   --ribbon-coral: #e8735a;
@@ -60,6 +60,18 @@
   --sky-deep: #6fa9d8;
   --cherry: #c62a3d;
   --mint-glass: #a8e6d3;
+  --brass: #d3aa4e;
+  --brass-deep: #9b7228;
+  --rattan: #cf9f5e;
+  --rattan-deep: #9c6c32;
+  --indigo: #34507f;
+  --stone: #ece4d4;
+  --glaze-black: #2b211e;
+  --glaze-brown: #8c5634;
+  --straw: #ebd394;
+  --knit: #d6a34a;
+  --sage: #8aa585;
+  --leaf: #5f9460;
 }
 
 @theme inline {
