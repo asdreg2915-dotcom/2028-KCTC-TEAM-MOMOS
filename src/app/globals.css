@@ -143,3 +143,53 @@
   font-style: italic;
   font-variant-numeric: tabular-nums;
 }
+
+/* 첫 로딩 스플래시 (Splash.tsx): 로고가 차례로 올라오고 → 잠깐 머문 뒤 → 화면째 사라진다.
+   지수형 감속(ease-out-expo), 총 2.3초. 이미 본 탭은 data-splash=off 로 첫 그림부터 숨김 */
+[data-splash="off"] .splash {
+  display: none;
+}
+
+.splash {
+  animation: splash-out 450ms cubic-bezier(0.16, 1, 0.3, 1) 1850ms both;
+}
+
+.splash-in {
+  animation: splash-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+}
+
+.splash-late {
+  animation-delay: 550ms;
+}
+
+.splash-line {
+  animation: splash-line 600ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both;
+}
+
+@keyframes splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(6px);
+  }
+}
+
+@keyframes splash-line {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-in,
+  .splash-line {
+    animation: none;
+  }
+}

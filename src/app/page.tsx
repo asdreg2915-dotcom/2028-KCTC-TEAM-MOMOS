@@ -1,6 +1,5 @@
 "use client";
 
-import BrandBar from "@/components/BrandBar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
@@ -26,7 +25,6 @@ export default function Home() {
   if (!me) {
     return (
       <main className={shell}>
-        <BrandBar />
         <section className={card}>
           <h1 className="text-title font-bold">트라이앵귤레이션 훈련 기록</h1>
           <p className="text-body text-sub">답안지, 채점, 문제 원두, 복기 노트가 프로필마다 쌓여요. 이름으로 시작하세요.</p>
@@ -52,7 +50,6 @@ export default function Home() {
 
   return (
     <main className={shell}>
-      <BrandBar />
       <header className="flex items-center gap-3">
         <div className="flex-1">
           <h1 className="text-title font-bold">{me.name}님의 훈련</h1>
