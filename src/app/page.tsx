@@ -1,19 +1,174 @@
-export default function Home() {
-  return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 pt-[max(env(safe-area-inset-top),2rem)] pb-[max(env(safe-area-inset-bottom),2rem)]">
-      <header>
-        <p className="text-sm font-medium text-amber-700 dark:text-amber-500">
-          KCTC 2028 · TEAM MOMOS
-        </p>
-        <h1 className="mt-1 text-2xl font-bold">트라이앵귤레이션 훈련</h1>
-        <p className="mt-2 text-sm text-stone-500">
-          세트마다 고른 컵을 기록하고, 정답률과 약점을 분석합니다.
-        </p>
-      </header>
+"use client";
 
-      <section className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500 dark:border-stone-700">
-        아직 기록된 훈련이 없습니다.
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import ProfileForm from "@/components/ProfileForm";
+import { shell } from "@/components/ui";
+import { score } from "@/lib/score";
+import { activeProfile, createSession, today, useDb } from "@/lib/store";
+import type { Session, SetCount } from "@/lib/types";
+
+export default function Home() {
+  const db = useDb();
+  const router = useRouter();
+  if (!db) return null;
+
+  const me = activeProfile(db);
+
+  if (!me) {
+    return (
+      <main className={shell}>
+        <Title />
+        <section className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4">
+          <h2 className="text-lg font-bold">내 프로필 만들기</h2>
+          <p className="text-sm text-muted">답안지와 복기 노트는 프로필마다 따로 쌓여요.</p>
+          <ProfileForm />
+        </section>
+      </main>
+    );
+  }
+
+  const mine = db.sessions.filter((s) => s.profileId === me.id);
+  const totals = mine.reduce(
+    (acc, s) => {
+      const sc = score(s);
+      return { correct: acc.correct + sc.correct, graded: acc.graded + sc.graded };
+    },
+    { correct: 0, graded: 0 },
+  );
+  const rate = totals.graded ? Math.round((totals.correct / totals.graded) * 100) : null;
+
+  const start = (setCount: SetCount) => {
+    const s = createSession({ profileId: me.id, title: "", date: today(), setCount });
+    router.push(`/session/${s.id}`);
+  };
+
+  return (
+    <main className={shell}>
+      <div className="flex items-start justify-between gap-3">
+        <Title />
+        <Link
+          href="/profile"
+          className="mt-1 shrink-0 rounded-full border border-line px-3 py-1.5 text-sm font-medium"
+        >
+          {me.name} 님 ▾
+        </Link>
+      </div>
+
+      <section className="grid grid-cols-2 gap-2">
+        {([8, 6] as SetCount[]).map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => start(n)}
+            className="flex flex-col items-start gap-3 rounded-xl bg-roast p-4 text-left text-white active:brightness-90 dark:text-bg"
+          >
+            <TableDots sets={n} />
+            <span>
+              <span className="block text-2xl font-bold leading-none">{n}세트</span>
+              <span className="mt-1 block text-sm opacity-80">새 답안지</span>
+            </span>
+          </button>
+        ))}
+      </section>
+
+      {rate !== null && (
+        <section className="flex items-end justify-between border-y border-line py-3">
+          <div>
+            <div className="text-sm text-muted">누적 정답률</div>
+            <div className="text-4xl font-bold leading-none tabular-nums">
+              {rate}
+              <span className="text-xl">%</span>
+            </div>
+          </div>
+          <div className="text-right text-sm text-muted">
+            <div>
+              훈련 <b className="text-ink tabular-nums">{mine.length}</b>회
+            </div>
+            <div>
+              세트 <b className="text-ink tabular-nums">{totals.correct}</b>/{totals.graded} 맞힘
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-bold">내 기록</h2>
+        {mine.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">
+            위에서 답안지를 열면 여기에 쌓여요.
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line border-y border-line">
+            {mine.map((s) => (
+              <li key={s.id}>
+                <SessionRow session={s} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </main>
+  );
+}
+
+function SessionRow({ session: s }: { session: Session }) {
+  const sc = score(s);
+  const status = s.status === "answering" ? "풀이 중" : sc.done ? null : "채점 중";
+  return (
+    <Link href={`/session/${s.id}`} className="flex items-center gap-3 py-3 active:bg-surface">
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{s.title || `${s.setCount}세트 트라이앵귤레이션`}</div>
+        <div className="mt-1 flex items-center gap-2 text-xs text-muted">
+          <span className="tabular-nums">{s.date}</span>
+          {s.note.trim() && <span>노트 있음</span>}
+        </div>
+      </div>
+      <ResultStrip session={s} />
+      {status ? (
+        <span className="w-14 shrink-0 text-right text-xs font-medium text-roast">{status}</span>
+      ) : (
+        <span className="w-14 shrink-0 text-right text-lg font-bold tabular-nums">
+          {sc.correct}/{sc.total}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** 세트별 맞힘/틀림을 한 줄로 */
+function ResultStrip({ session }: { session: Session }) {
+  if (session.status === "answering") return null;
+  return (
+    <div className="flex gap-0.5" aria-hidden>
+      {session.sets.map((set, i) => (
+        <i
+          key={i}
+          className={`block h-4 w-1.5 rounded-[2px] ${
+            set.answer === null ? "bg-line" : set.pick === set.answer ? "bg-ok" : "bg-bad"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** 테이블에 깔리는 컵 배열 미리보기 (세트 × 3행) */
+function TableDots({ sets }: { sets: number }) {
+  return (
+    <span className="grid grid-flow-col grid-rows-3 gap-[3px]" aria-hidden>
+      {Array.from({ length: sets * 3 }, (_, i) => (
+        <i key={i} className="block size-2.5 rounded-full border border-current opacity-80" />
+      ))}
+    </span>
+  );
+}
+
+function Title() {
+  return (
+    <header>
+      <p className="text-sm font-medium text-roast">KCTC 2028 준비 모모스</p>
+      <h1 className="text-[32px] font-bold leading-tight tracking-tight">트라이앵귤레이션</h1>
+    </header>
   );
 }

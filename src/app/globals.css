@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
-:root {
-  --background: #fafaf9;
-  --foreground: #1c1917;
-}
+/* VOICE  everyday — 커핑 테이블 옆에서 쓰는 훈련 도구
+   IDEA   테이블에 깔린 컵 배열을 그대로 옮긴 종이 답안지
+   PICTURE 세트×3행 네모칸 답안지, 펜으로 체크하듯 로스트 브라운이 채워진다
+   COLOUR 흰 종이 바탕, 진한 커피 잉크, 로스트 브라운 주색, 크레마 보조, 채점 초록/빨강
+   TYPE   IBM Plex Sans KR (굵기 대비로 위계)
+   LAYOUT 폰: 제목 → 답안지 → 조작. 가로: 답안지가 화면 폭 전체 */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+:root {
+  --bg: #ffffff;
+  --ink: #24160f;
+  --muted: #7d6b5f;
+  --line: #e4d8cc;
+  --surface: #f6efe7;
+  --cell: #ffffff;
+  --roast: #6e3515;
+  --roast-soft: #f1e2d3;
+  --ok: #138a48;
+  --ok-soft: #e3f4ea;
+  --bad: #d33a2c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0c0a09;
-    --foreground: #e7e5e4;
+    --bg: #160f0b;
+    --ink: #f3e9df;
+    --muted: #a8968a;
+    --line: #3a2b22;
+    --surface: #21170f;
+    --cell: #1c130e;
+    --roast: #d0834c;
+    --roast-soft: #3a2416;
+    --ok: #3fc27e;
+    --ok-soft: #12301f;
+    --bad: #ff6a5c;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-cell: var(--cell);
+  --color-roast: var(--roast);
+  --color-roast-soft: var(--roast-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-plex), -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+}
+
+* {
+  min-width: 0;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-    "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea {
+  font-size: 16px;
 }

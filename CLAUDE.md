@@ -5,4 +5,14 @@
 - 모바일 우선 (커핑 테이블에서 폰으로 사용)
 - 기능 하나 끝날 때마다 `npm run build`로 확인 후 커밋
 
+## 디자인
+- 화면을 디자인하거나 바꿀 때는 디자인 가이드(claude-artifacts `guide` topic=design)를 먼저 읽고 따른다
+- 색·글꼴 토큰은 `src/app/globals.css` 맨 위 계획 주석과 변수(`bg`, `ink`, `roast`, `ok`, `bad` …)만 쓴다. stone/amber 같은 기본 팔레트 직접 사용 금지
+- 공통 클래스는 `src/components/ui.ts`
+
+## 도메인
+- 답안지 = 테이블 배열 그대로: 한 열이 한 세트(컵 3잔), 6세트 또는 8세트
+- 칸 표시는 누를 때마다 O → X → △ → 빈칸. O가 내 답이고 세트당 하나만
+- 제출 후 다같이 정답 컵을 짚으며 각자 채점. 데이터는 기기 localStorage, 공유는 링크(#해시에 기록 인코딩)
+
 @AGENTS.md

@@ -1,8 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans_KR } from "next/font/google";
 import "./globals.css";
 
+const plex = IBM_Plex_Sans_KR({
+  weight: ["400", "500", "700"],
+  subsets: ["latin"],
+  variable: "--font-plex",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "KCTC 2028 · 트라이앵귤레이션 훈련",
+  title: "MOMOS 트라이앵귤레이션",
   description: "컵테이스터스 대회 대비 트라이앵귤레이션 훈련 기록·분석",
 };
 
@@ -10,12 +18,15 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#1c1917",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#160f0b" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang="ko" className={`${plex.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
