@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
-import { circled, field, inkBtn, panel, textBtn } from "./ui";
+import Icon from "./Icon";
+import { card, field, textBtn } from "./ui";
 
 interface Props {
   beans: string[];
@@ -10,7 +11,7 @@ interface Props {
   onChange?: (beans: string[]) => void;
 }
 
-/** Rams 카탈로그 스펙 목록: 제목 — 원문자 번호, 굵은 이름, 가는 괘선 */
+/** 문제 원두: 세션 전체 목록 (8세트 통틀어 N종) = POT A, B, C … */
 export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
   const listId = useId();
   const [draft, setDraft] = useState("");
@@ -23,39 +24,32 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
   };
 
   return (
-    <section className={`${panel} gap-4 bg-paper`}>
-      <header>
-        <h2 className="text-title font-bold">Problem Beans</h2>
-        <div className="my-2 h-px w-6 bg-ink" />
-        <p className="text-body">문제 원두 {beans.length}종</p>
-      </header>
+    <section className={card}>
+      <div className="flex items-baseline justify-between">
+        <h2 className="label">문제 원두</h2>
+        <span className="text-body text-sub">
+          <b className="num text-lead text-text">{beans.length}</b>종
+        </span>
+      </div>
 
       {beans.length > 0 ? (
-        <ol className="flex flex-col gap-3">
+        <ul className="flex flex-col">
           {beans.map((b, i) => (
-            <li key={b} className="flex items-start gap-3">
-              <span className="text-body leading-6">{circled(i + 1)}</span>
-              <div className="flex-1 border-b border-line pb-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-body font-bold leading-6">{b}</span>
-                  {onChange && (
-                    <button
-                      type="button"
-                      onClick={() => onChange(beans.filter((x) => x !== b))}
-                      aria-label={`${b} 삭제`}
-                      className={`${textBtn} -my-2 -mr-3 text-muted`}
-                    >
-                      [×]
-                    </button>
-                  )}
-                </div>
-                <div className="font-mono text-cap text-muted">POT {String.fromCharCode(65 + i)}</div>
-              </div>
+            <li key={b} className="flex min-h-12 items-center gap-3 border-t border-line first:border-0">
+              <span className="num flex size-8 items-center justify-center rounded-cell bg-raised text-lead">
+                {String.fromCharCode(65 + i)}
+              </span>
+              <span className="flex-1 text-body font-semibold">{b}</span>
+              {onChange && (
+                <button type="button" onClick={() => onChange(beans.filter((x) => x !== b))} aria-label={`${b} 삭제`} className={`${textBtn} -mr-3 text-sub`}>
+                  <Icon name="x" className="size-5" />
+                </button>
+              )}
             </li>
           ))}
-        </ol>
+        </ul>
       ) : (
-        !onChange && <p className="text-body text-muted">적힌 원두가 없어요.</p>
+        !onChange && <p className="text-body text-sub">적힌 원두가 없어요.</p>
       )}
 
       {onChange && (
@@ -80,10 +74,10 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
             onChange={(e) => setDraft(e.target.value)}
             placeholder="원두 이름 (예: 에티오피아 구지)"
             aria-label="문제 원두 이름"
-            className={`${field} flex-1 bg-fog-in`}
+            className={`${field} flex-1`}
           />
-          <button type="submit" disabled={!draft.trim()} className={inkBtn}>
-            [+]
+          <button type="submit" disabled={!draft.trim()} aria-label="원두 추가" className="flex size-12 items-center justify-center rounded-btn bg-accent text-on-accent disabled:opacity-30">
+            <Icon name="plus" />
           </button>
         </form>
       )}

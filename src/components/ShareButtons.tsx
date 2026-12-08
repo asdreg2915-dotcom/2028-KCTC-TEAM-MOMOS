@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { encodeShare, shareText } from "@/lib/share";
 import type { Session } from "@/lib/types";
-import { darkBtn, primaryBtn } from "./ui";
+import Icon from "./Icon";
+import { primaryBtn, secondaryBtn } from "./ui";
 
 export default function ShareButtons({ session, author }: { session: Session; author: string }) {
   const [msg, setMsg] = useState("");
@@ -42,20 +43,20 @@ export default function ShareButtons({ session, author }: { session: Session; au
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={share} className={primaryBtn}>
-        팀에 공유하기
+        <Icon name="share" /> 팀에 공유하기
       </button>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={copyLink} className={darkBtn}>
-          [↗] 링크 복사
+        <button type="button" onClick={copyLink} className={secondaryBtn}>
+          링크 복사
         </button>
-        <button type="button" onClick={copyText} className={darkBtn}>
-          [≡] 요약 복사
+        <button type="button" onClick={copyText} className={secondaryBtn}>
+          요약 복사
         </button>
       </div>
-      <p className="h-5 text-center font-mono text-cap text-accent">{msg}</p>
-      <p className="px-1 font-mono text-cap text-frame-muted">
-        링크를 연 팀원은 답안지·원두·복기 노트를 보고 자기 기록으로 저장할 수 있어요.
+      <p className="min-h-5 text-center text-cap text-accent" aria-live="polite">
+        {msg}
       </p>
+      <p className="text-cap text-sub">링크를 연 팀원은 답안지·원두·복기 노트를 보고 자기 기록으로 저장할 수 있어요.</p>
     </div>
   );
 }

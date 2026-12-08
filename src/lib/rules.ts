@@ -1,18 +1,20 @@
 import type { SetCount } from "./types";
 
-/** KCTC: 6세트는 6분(예선·본선), 8세트는 8분(준결선·결선) */
+/** KCTC 제한 시간: 6세트 6분(예선·본선), 8세트 8분(준결선·결선) */
 export const limitMs = (n: SetCount) => n * 60_000;
-
-/** 타임키퍼 알림 (남은 초). 8분: 4·3·2·1분·30초 / 6분: 3·2·1분·30초 */
-export const timeCalls = (n: SetCount) => (n === 8 ? [240, 180, 120, 60, 30] : [180, 120, 60, 30]);
 
 export function clock(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-export function callText(sec: number) {
-  return sec >= 60 ? `${sec / 60}분 남았습니다` : `${sec}초 남았습니다`;
+/** "3:12" · "312" · "3.12" → ms. 못 읽으면 null */
+export function parseClock(text: string): number | null {
+  const t = text.trim();
+  const m = t.match(/^(\d{1,2})[:.](\d{2})$/) ?? t.match(/^(\d)(\d{2})$/);
+  if (!m) return null;
+  const sec = Number(m[1]) * 60 + Number(m[2]);
+  return Number(m[2]) < 60 && sec > 0 ? sec * 1000 : null;
 }
 
 /**

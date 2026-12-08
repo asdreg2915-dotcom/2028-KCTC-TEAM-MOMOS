@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import IconTile from "@/components/IconTile";
-import { circled, panel, shell, topLabel } from "@/components/ui";
+import TabBar from "@/components/TabBar";
+import TopBar from "@/components/TopBar";
+import { card, shell } from "@/components/ui";
 import { entries, fmtSec, KCTC_2027 } from "@/lib/rules";
 
 export const metadata = { title: "규정집 · MOMOS 트라이앵귤레이션" };
@@ -30,29 +31,24 @@ const POTS = [
 export default function RulesPage() {
   return (
     <main className={shell}>
-      <div className="flex items-center justify-between">
-        <IconTile icon="back" href="/" label="홈으로" />
-        <span className={topLabel}>rulebook</span>
-        <span className="size-12" />
-      </div>
+      <TopBar title="규정집" />
 
-      <section className={`${panel} gap-4 bg-cream`}>
-        <h1 className="text-head font-bold">rulebook</h1>
-        <p className="font-mono text-cap">
+      <section className={card}>
+        <p className="text-body text-sub">
           KCTC 2028 준비용. 공식 규정에서 경기에 필요한 조항만 추리고, 2027 대회 기록과 우리 팀 연습 방식을 붙였어요.
         </p>
         <nav className="flex flex-col">
           {SECTIONS.map((s, i) => (
-            <a key={s.id} href={`#${s.id}`} className="flex min-h-11 items-center gap-3 border-b border-ink/15 text-body">
-              <span>{circled(i + 1)}</span>
+            <a key={s.id} href={`#${s.id}`} className="flex min-h-12 items-center gap-3 border-t border-line text-body font-semibold first:border-0">
+              <span className="num w-6 text-lead text-accent">{String(i + 1).padStart(2, "0")}</span>
               <span className="flex-1">{s.name}</span>
-              <span className="font-mono text-cap text-muted">→</span>
+              <span className="text-sub">›</span>
             </a>
           ))}
         </nav>
       </section>
 
-      <Section n={1} id="format" title="Format" sub="세 잔 중 다른 한 잔 찾기">
+      <Section n={1} id="format" title="경기" sub="세 잔 중 다른 한 잔 찾기">
         <dl className="flex flex-col">
           <Spec k="구성">트라이앵귤레이션 8세트. 한 세트 = 3잔, 그중 2잔은 같고 1잔이 다르다.</Spec>
           <Spec k="겨루는 것">미각·후각으로 다른 한 잔을 구별하는 능력. 품질·가공·산지를 맞히는 게 아니다.</Spec>
@@ -60,7 +56,7 @@ export default function RulesPage() {
         </dl>
       </Section>
 
-      <Section n={2} id="rounds" title="Rounds" sub="KCTC는 6세트 → 8세트">
+      <Section n={2} id="rounds" title="라운드" sub="KCTC는 6세트 → 8세트">
         <dl className="flex flex-col">
           <Spec k="예선 · 본선">6세트 · 6분</Spec>
           <Spec k="준결선 · 결선">8세트 · 8분 (월드 대회와 같은 규격)</Spec>
@@ -69,7 +65,7 @@ export default function RulesPage() {
         </dl>
       </Section>
 
-      <Section n={3} id="ranking" title="Ranking" sub="개수 → 시간 → 공동">
+      <Section n={3} id="ranking" title="순위" sub="개수 → 시간 → 공동">
         <dl className="flex flex-col">
           <Spec k="1순위">맞힌 세트 수가 많은 선수.</Spec>
           <Spec k="2순위">개수가 같으면 더 짧은 시간에 끝낸 선수.</Spec>
@@ -78,7 +74,7 @@ export default function RulesPage() {
         </dl>
       </Section>
 
-      <Section n={4} id="stage" title="On Stage" sub="실수하면 실격까지">
+      <Section n={4} id="stage" title="무대 위 규칙" sub="실수하면 실격까지">
         <dl className="flex flex-col">
           <Spec k="시작 전">테이블에서 1m 이상 뒤에. 사회자 시작 신호 전에는 다가가지 않는다.</Spec>
           <Spec k="맛보기">한 세트에서 최소 2잔은 맛봐야 한다.</Spec>
@@ -92,7 +88,7 @@ export default function RulesPage() {
         </dl>
       </Section>
 
-      <Section n={5} id="spec" title="Coffee Spec" sub="대회 커피는 이렇게 준비된다">
+      <Section n={5} id="spec" title="커피·장비 규격" sub="대회 커피는 이렇게 준비된다">
         <dl className="flex flex-col">
           <Spec k="로스팅">대회일 14일 이내. 미디엄~라이트, 모두 같은 배전도·같은 분쇄.</Spec>
           <Spec k="추출">1.8L 드립 브루어 · 물 1L당 커피 60g · 92–96℃ · 4–6분</Spec>
@@ -102,58 +98,59 @@ export default function RulesPage() {
         </dl>
       </Section>
 
-      <Section n={6} id="pot" title="Pot Combinations" sub="8세트 24잔을 원두(POT) 수로 나누면">
+      <Section n={6} id="pot" title="컵의 경우의 수" sub="8세트 24잔을 원두(POT) 수로 나누면">
         <div className="flex flex-col gap-5">
           {POTS.map((p) => (
             <figure key={p.pots} className="flex flex-col gap-2">
-              <figcaption className="flex justify-between font-mono text-cap">
-                <span>POT {p.pots}개</span>
-                <span className="text-muted">{p.note}</span>
+              <figcaption className="flex justify-between text-cap">
+                <span className="font-bold">POT {p.pots}개</span>
+                <span className="text-sub">{p.note}</span>
               </figcaption>
               <PotGrid odd={p.odd} pair={p.pair} />
             </figure>
           ))}
         </div>
-        <p className="text-body">
+        <p className="text-body text-sub">
           윗줄이 다른 컵, 아래 두 줄이 같은 컵. 원두 수가 정해지면 원두마다 잔 수가 똑같이 나뉜 그림이에요. 채점 후 문제 원두를 POT A·B·C로 적어 두면 우리 테이블도 이렇게 맞아떨어졌는지 복기할 수 있어요.
         </p>
-        <p className="font-mono text-cap text-muted">월간커피 「[그림 2] 컵의 경우의 수」 참고. 공식 규정 조항은 아니고, 실제 컵 위치는 세트 안에서 무작위.</p>
+        <p className="text-cap text-sub">월간커피 「[그림 2] 컵의 경우의 수」 참고. 공식 규정 조항은 아니고, 실제 컵 위치는 세트 안에서 무작위.</p>
       </Section>
 
-      <Section n={7} id="cut" title="KCTC 2027" sub="만점은 기본, 시간이 순위를 가른다">
+      <Section n={7} id="cut" title="2027 컷라인" sub="만점은 기본, 시간이 순위를 가른다">
         <CutTable />
-        <p className="text-body">
+        <p className="text-body text-sub">
           예선 만점자만 {count("prelim", 6)}명. 본선에서 준결선 막차는 5/6 · 3:10, 결선 4명은 모두 8/8 · 3:00 안이었어요. 답안지를 채점하면 이 표에 넣어 본 순위를 보여줘요.
         </p>
       </Section>
 
-      <Section n={8} id="team" title="Team Momos" sub="우리 테이블에서는">
+      <Section n={8} id="team" title="모모스 연습 규칙" sub="우리 테이블에서는">
         <dl className="flex flex-col">
           <Spec k="배열">8열×3행(8세트) 또는 6열×3행(6세트)으로 깔고 여럿이 같은 테이블을 푼다. 대회와 달리 모두 같은 배치.</Spec>
           <Spec k="답안지">컵을 밀지 않고 폰 답안지에 표시. 누를 때마다 O → X → △ → 빈칸. O가 내 답, 세트마다 하나.</Spec>
-          <Spec k="시간">시작을 누르면 6세트 6분, 8세트 8분 타이머. 알림은 대회와 같다. 다 고르면 &quot;타임&quot; = 제출.</Spec>
+          <Spec k="시간">실물 타이머로 6세트 6분, 8세트 8분. 끝나면 기록 시간을 결과 화면에 적어 2027 순위와 비교.</Spec>
           <Spec k="채점">제출 후 다 같이 정답 컵을 짚으며 각자 그 컵을 눌러 채점.</Spec>
           <Spec k="복기">문제 원두(세션 전체 목록), 복기 노트를 적고 팀에 링크로 공유.</Spec>
         </dl>
       </Section>
 
-      <p className="px-1 font-mono text-cap text-frame-muted">
+      <p className="text-cap text-sub">
         출처: 2026 월드 컵 테이스터스 챔피언십 규정 및 규칙 한국어 번역본(비플, 2026.8.28 배포) · 2027 KCTC 스코어 기록(예선·본선·준결선·결선) · 월간커피. 규정이 바뀌면 해당 연도 KCTC 선수 공지가 우선이에요.
       </p>
+
+      <TabBar />
     </main>
   );
 }
 
 function Section({ n, id, title, sub, children }: { n: number; id: string; title: string; sub: string; children: ReactNode }) {
   return (
-    <section id={id} className={`${panel} scroll-mt-3 gap-4 bg-paper`}>
-      <header>
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-title font-bold">{title}</h2>
-          <span className="text-lead">{circled(n)}</span>
+    <section id={id} className={`${card} scroll-mt-4`}>
+      <header className="flex items-start gap-3">
+        <span className="num text-stat text-accent">{String(n).padStart(2, "0")}</span>
+        <div>
+          <h2 className="text-lead font-bold">{title}</h2>
+          <p className="text-cap text-sub">{sub}</p>
         </div>
-        <div className="my-2 h-px w-6 bg-ink" />
-        <p className="text-body">{sub}</p>
       </header>
       {children}
     </section>
@@ -162,8 +159,8 @@ function Section({ n, id, title, sub, children }: { n: number; id: string; title
 
 function Spec({ k, children }: { k: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[6.5rem_1fr] gap-3 border-b border-line py-3 first:pt-0 last:border-0">
-      <dt className="font-mono text-cap text-muted">{k}</dt>
+    <div className="grid grid-cols-[6rem_1fr] gap-3 border-t border-line py-3 first:border-0 first:pt-0">
+      <dt className="text-cap font-semibold text-sub">{k}</dt>
       <dd className="text-body">{children}</dd>
     </div>
   );
@@ -172,12 +169,12 @@ function Spec({ k, children }: { k: string; children: ReactNode }) {
 function PotGrid({ odd, pair }: { odd: string; pair: string }) {
   const rows = [odd, pair, pair];
   return (
-    <div className="grid grid-cols-8 gap-0.5 rounded-field bg-line p-0.5" aria-hidden>
+    <div className="grid grid-cols-8 gap-0.5" aria-hidden>
       {rows.flatMap((row, r) =>
         [...row].map((c, i) => (
           <span
             key={`${r}-${i}`}
-            className={`flex h-8 items-center justify-center font-mono text-cap ${r === 0 ? "bg-accent text-ink" : "bg-fog-in text-muted"}`}
+            className={`num flex h-8 items-center justify-center rounded-mark text-body ${r === 0 ? "bg-accent text-on-accent" : "bg-raised text-sub"}`}
           >
             {c}
           </span>
@@ -198,16 +195,16 @@ function CutTable() {
         const top = list[0];
         const cut = r.advance ? list[r.advance - 1] : null;
         return (
-          <li key={r.key} className="flex items-start justify-between gap-3 border-b border-line py-3 tabular-nums first:pt-0">
+          <li key={r.key} className="flex items-start justify-between gap-3 border-t border-line py-3 first:border-0 first:pt-0">
             <span className="text-body font-bold">
               {r.name}
-              <span className="block font-mono text-cap font-normal text-muted">
+              <span className="block text-cap font-normal text-sub">
                 {r.sets}세트 · {list.length}명
               </span>
             </span>
-            <span className="text-right font-mono text-cap">
+            <span className="text-right text-cap">
               1위 {top.correct}/{r.sets} · {fmtSec(top.sec)}
-              <span className="block text-muted">
+              <span className="block text-sub">
                 {cut ? `${r.next} 컷 ${cut.correct}/${r.sets} · ${fmtSec(cut.sec)} (${r.advance}위)` : "우승 기록"}
               </span>
             </span>

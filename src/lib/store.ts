@@ -192,20 +192,14 @@ export function cycleMark(id: string, index: number, cup: CupIndex) {
   }));
 }
 
-/** 타이머 시작 (사회자의 "시작") */
-export function startTimer(id: string) {
-  patchSession(id, (s) => (s.startedAt ? s : { ...s, startedAt: Date.now() }));
+/** 제출. 이후 채점 단계로 */
+export function submitSession(id: string) {
+  patchSession(id, (s) => ({ ...s, status: "submitted", submittedAt: Date.now() }));
 }
 
-/** 손 들고 "타임" = 제출. 시간은 제한 시간에서 멈춘다 */
-export function submitSession(id: string, limitMs: number) {
-  const now = Date.now();
-  patchSession(id, (s) => ({
-    ...s,
-    status: "submitted",
-    submittedAt: now,
-    timeMs: s.timeMs ?? (s.startedAt ? Math.min(now - s.startedAt, limitMs) : null),
-  }));
+/** 실물 타이머로 잰 기록 시간 (비우면 null) */
+export function setTime(id: string, timeMs: number | null) {
+  patchSession(id, (s) => ({ ...s, timeMs }));
 }
 
 export function deleteSession(id: string) {

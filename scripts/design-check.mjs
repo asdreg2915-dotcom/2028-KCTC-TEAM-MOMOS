@@ -9,11 +9,11 @@ const SRC = join(ROOT, "src");
 
 /** [이름, 정규식, 설명] — 클래스 문자열이 있는 tsx/ts 파일에 적용 */
 const RULES = [
-  ["글자 크기", /\btext-\[\d/, "text-cap · body · lead · title · head · display 중 하나"],
+  ["글자 크기", /\btext-\[\d/, "text-cap · body · lead · title · stat · hero 중 하나"],
   ["기본 글자 크기", /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b/, "Tailwind 기본 크기 대신 6단계 토큰"],
-  ["자간·행간", /\b(tracking|leading)-\[/, "글자 토큰에 들어 있음 (leading-none/tight/6/7만)"],
-  ["모서리", /\brounded-(\[|sm\b|md\b|lg\b|xl\b|2xl\b|3xl\b)/, "rounded-panel · btn · tile · field · full · xs"],
-  ["그림자", /\bshadow-(\[|sm\b|md\b|lg\b|xl\b|2xl\b)/, "shadow-cup · paper · well"],
+  ["자간·행간", /\b(tracking|leading)-\[/, "글자 토큰에 들어 있음"],
+  ["모서리", /\brounded(-[tblr]{1,2})?-(\[|xs\b|sm\b|md\b|lg\b|xl\b|2xl\b|3xl\b)/, "rounded-card · btn · cell · mark · full"],
+  ["그림자", /\bshadow-(?!none\b)[a-z0-9[]/, "그림자 없음: 면 색(bg · surface · raised)으로 구분"],
   ["임의 간격·크기", /\b-?(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|size|w|h|min-h|min-w|top|left|right|bottom|inset|inset-x|inset-y)-\[(?!max\(env)/, "Tailwind 정수 단위 (4px 격자)"],
   ["반 칸 간격", /\b-?(p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|size|w|h)-(1|2|3|4|5|6|7|8)\.5\b/, "4px 격자: 0.5(2px) 말고 반 칸 금지"],
   ["기본 팔레트", /\b(bg|text|border|ring|outline|fill|stroke|from|to|via|decoration|divide)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)\b/, "globals.css 색 토큰만"],
@@ -57,17 +57,18 @@ const ratio = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 const PAIRS = [
-  ["ink", ["paper", "cream", "fog", "fog-in", "accent"]],
-  ["muted", ["paper", "cream", "fog", "fog-in"]],
-  ["frame-ink", ["frame", "tile-dark", "table"]],
-  ["frame-muted", ["frame", "table"]],
-  ["ok", ["paper", "table"]],
-  ["bad", ["paper", "table"]],
+  ["text", ["bg", "surface", "raised"]],
+  ["sub", ["bg", "surface", "raised"]],
+  ["accent", ["bg", "surface", "raised"]],
+  ["on-accent", ["accent", "ok", "bad"]],
+  ["ok", ["surface", "raised"]],
+  ["bad", ["surface", "raised"]],
+  ["warn", ["surface", "raised"]],
 ];
 for (const [fg, bgs] of PAIRS) {
   for (const bg of bgs) {
     const r = ratio(fg, bg);
-    const need = fg === "ok" || fg === "bad" ? 3 : 4.5; // 채점 색은 굵은 기호·테두리용
+    const need = 4.5;
     if (r < need) problems.push(`globals.css  대비: ${fg} on ${bg} = ${r.toFixed(2)} (< ${need})`);
   }
 }

@@ -1,18 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { fileName, MiniSheet } from "@/components/bits";
-import HandCircle from "@/components/HandCircle";
-import IconTile from "@/components/IconTile";
-import { EN_MONTHS, EN_WEEKDAYS, field, inkBtn, panel, shell, textBtn, topLabel } from "@/components/ui";
-import { monthWeeks } from "@/lib/calendar";
-import { score } from "@/lib/score";
+import Icon from "@/components/Icon";
+import SessionCard from "@/components/SessionCard";
+import TabBar from "@/components/TabBar";
+import TopBar from "@/components/TopBar";
+import { card, field, KO_WEEK, secondaryBtn, shell, textBtn } from "@/components/ui";
+import { koDate, monthWeeks } from "@/lib/calendar";
+import { accuracy } from "@/lib/stats";
 import { activeProfile, addPlan, createSession, deletePlan, parseYmd, today, useDb, ymd } from "@/lib/store";
-import type { Session, SetCount } from "@/lib/types";
+import type { SetCount } from "@/lib/types";
 
-const EN_DAY = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+/** 하루 세션 수 → 칸 색 (한 색, 많을수록 진하게) */
+const HEAT = ["", "bg-accent/30", "bg-accent/60", "bg-accent text-on-accent"];
 
 export default function CalendarView() {
   const db = useDb();
@@ -33,16 +34,15 @@ export default function CalendarView() {
   if (!me) {
     return (
       <main className={shell}>
-        <IconTile icon="back" href="/" label="뒤로" />
-        <p className="px-1 font-mono text-cap text-frame-muted">홈에서 프로필을 먼저 만들어 주세요.</p>
+        <TopBar title="캘린더" />
+        <p className="text-body text-sub">홈에서 프로필을 먼저 만들어 주세요.</p>
+        <TabBar />
       </main>
     );
   }
 
   const sessions = db.sessions.filter((s) => s.profileId === me.id);
-  const plans = db.plans
-    .filter((p) => p.profileId === me.id)
-    .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  const plans = db.plans.filter((p) => p.profileId === me.id).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
   const t = today();
 
   const move = (delta: number) =>
@@ -58,17 +58,11 @@ export default function CalendarView() {
 
   const monthKey = `${view.y}-${String(view.m + 1).padStart(2, "0")}`;
   const monthSessions = sessions.filter((s) => s.date.startsWith(monthKey));
-  const mt = monthSessions.reduce(
-    (a, s) => {
-      const sc = score(s);
-      return { c: a.c + sc.correct, g: a.g + sc.graded };
-    },
-    { c: 0, g: 0 },
-  );
+  const monthAcc = accuracy(monthSessions);
+  const trainedDays = new Set(monthSessions.map((s) => s.date)).size;
 
   const daySessions = sessions.filter((s) => s.date === selected);
   const dayPlans = plans.filter((p) => p.date === selected);
-  const sel = parseYmd(selected);
 
   const start = (n: SetCount) => {
     const s = createSession({ profileId: me.id, title: "", date: selected, setCount: n });
@@ -85,171 +79,138 @@ export default function CalendarView() {
 
   return (
     <main className={shell}>
-      <div className="flex items-center justify-between">
-        <IconTile icon="back" href="/" label="홈으로" />
-        <span className={topLabel}>calendar</span>
-        <IconTile icon="today" onClick={goToday} label="오늘로" />
-      </div>
+      <TopBar
+        title="캘린더"
+        right={
+          <button type="button" onClick={goToday} className={`${textBtn} -mr-2 px-2 text-accent`}>
+            오늘
+          </button>
+        }
+      />
 
-      <section className="panel overflow-hidden bg-paper pb-2 pt-6">
-        <header className="flex items-start justify-between gap-2 px-5">
-          <div>
-            <h1 className="text-head font-bold">{EN_MONTHS[view.m]}</h1>
-            <div className="mt-1 -ml-3 flex items-center font-mono text-cap">
-              <button type="button" onClick={() => move(-1)} aria-label="이전 달" className={textBtn}>←</button>
-              <span>{view.y}</span>
-              <button type="button" onClick={() => move(1)} aria-label="다음 달" className={textBtn}>→</button>
-            </div>
-          </div>
-          {monthSessions.length > 0 && (
-            <HandCircle className="mt-1 shrink-0 -rotate-3 !px-4 !py-2 text-ink">
-              <span className="block text-center text-lead">
-                훈련 {monthSessions.length}회
-                {mt.g > 0 && (
-                  <>
-                    <br />
-                    정답률 {Math.round((mt.c / mt.g) * 100)}%
-                  </>
-                )}
-              </span>
-            </HandCircle>
-          )}
-        </header>
-
-        <div className="mt-4 grid grid-cols-7 border-b border-ink/25 px-1 pb-2">
-          {EN_WEEKDAYS.map((w) => (
-            <span key={w} className="text-center text-cap font-medium">{w}</span>
-          ))}
+      <section className={card}>
+        <div className="flex items-center justify-between">
+          <button type="button" onClick={() => move(-1)} aria-label="이전 달" className={`${textBtn} -ml-3`}>
+            <Icon name="back" />
+          </button>
+          <h2 className="num text-stat">
+            {view.y}. {view.m + 1}
+          </h2>
+          <button type="button" onClick={() => move(1)} aria-label="다음 달" className={`${textBtn} -mr-3`}>
+            <Icon name="back" className="size-6 rotate-180" />
+          </button>
         </div>
 
-        {monthWeeks(view.y, view.m).map((week, wi) => (
-          <div key={wi} className="grid grid-cols-7 border-b border-ink/20 px-1 last:border-0">
-            {week.map((d, di) => {
-              if (!d) return <span key={di} />;
-              const key = ymd(d);
-              const ds = sessions.filter((s) => s.date === key);
-              const dp = plans.filter((p) => p.date === key);
-              const isSel = key === selected;
-              const num = (
-                <span className="font-sans text-lead font-bold leading-none tabular-nums">{d.getDate()}</span>
-              );
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setSelected(key)}
-                  aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일 기록 ${ds.length}개 일정 ${dp.length}개`}
-                  aria-pressed={isSel}
-                  className="flex min-h-23 flex-col items-center gap-1 pb-2 pt-3"
-                >
-                  {isSel ? (
-                    <HandCircle className="-my-1 !px-2 !py-1 text-ink">{num}</HandCircle>
-                  ) : (
-                    <span className={key === t ? "marker px-1" : "px-1"}>{num}</span>
-                  )}
-                  {ds.length > 0 && <DayScores sessions={ds} />}
-                  {dp.length > 0 && (
-                    <span className="pen line-clamp-2 w-full break-all px-0.5 text-center text-body text-ink">
-                      <span className="marker">{dp[0].title}</span>
-                    </span>
-                  )}
-                </button>
-              );
-            })}
+        <dl className="grid grid-cols-3 border-y border-line py-3 text-center">
+          <div>
+            <dt className="label">훈련일</dt>
+            <dd className="num text-stat">{trainedDays}</dd>
           </div>
-        ))}
-      </section>
+          <div>
+            <dt className="label">세션</dt>
+            <dd className="num text-stat">{monthSessions.length}</dd>
+          </div>
+          <div>
+            <dt className="label">정답률</dt>
+            <dd className="num text-stat">{monthAcc.rate === null ? "—" : `${monthAcc.rate}%`}</dd>
+          </div>
+        </dl>
 
-      <section className={`${panel} bg-cream`}>
-        <header className="flex items-end justify-between">
-          <h2 className="font-mono text-title">
-            {String(sel.getMonth() + 1).padStart(2, "0")}.{String(sel.getDate()).padStart(2, "0")}
-          </h2>
-          <span className="font-mono text-cap">[ {EN_DAY[sel.getDay()]} ]</span>
-        </header>
-
-        <div className="flex flex-col gap-2">
-          <span className="label">[ records ]</span>
-          {daySessions.length === 0 ? (
-            <p className="font-mono text-cap text-muted">이 날 기록이 없어요.</p>
-          ) : (
-            <ul className="flex flex-col">
-              {daySessions.map((s) => (
-                <li key={s.id}>
-                  <Link href={`/session/${s.id}`} className="flex items-center gap-3 border-b border-ink/15 py-2 active:opacity-60">
-                    <span className="flex size-14 shrink-0 items-center justify-center bg-paper shadow-paper">
-                      <MiniSheet session={s} size={4} />
-                    </span>
-                    <span className="flex-1 font-mono text-cap">{s.title || fileName(s)}</span>
-                    <DayScoreText session={s} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="-ml-1 flex gap-4">
-            {([8, 6] as SetCount[]).map((n) => (
-              <button key={n} type="button" onClick={() => start(n)} className={`${textBtn} px-1`}>
-                [+] {n}SET 답안지
-              </button>
+        <div>
+          <div className="grid grid-cols-7 pb-1">
+            {KO_WEEK.map((w) => (
+              <span key={w} className="text-center text-cap text-sub">
+                {w}
+              </span>
             ))}
           </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <span className="label">[ plans ]</span>
-          {dayPlans.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 border-b border-ink/15 py-2">
-              <span className="w-12 shrink-0 font-mono text-cap tabular-nums">{p.time || "종일"}</span>
-              <span className="pen flex-1 text-lead">
-                <span className="marker">{p.title}</span>
-              </span>
-              <button type="button" onClick={() => deletePlan(p.id)} aria-label={`${p.title} 일정 삭제`} className={`${textBtn} -my-2 -mr-3 text-muted`}>
-                [×]
-              </button>
+          {monthWeeks(view.y, view.m).map((week, wi) => (
+            <div key={wi} className="grid grid-cols-7 gap-1 py-0.5">
+              {week.map((d, di) => {
+                if (!d) return <span key={di} />;
+                const key = ymd(d);
+                const n = sessions.filter((s) => s.date === key).length;
+                const hasPlan = plans.some((p) => p.date === key);
+                const isSel = key === selected;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSelected(key)}
+                    aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일 기록 ${n}개${hasPlan ? " 일정 있음" : ""}`}
+                    aria-pressed={isSel}
+                    className={`relative flex aspect-square min-h-11 flex-col items-center justify-center rounded-cell ${HEAT[Math.min(n, 3)] || "bg-raised"} ${isSel ? "ring-2 ring-text" : ""}`}
+                  >
+                    <span className={`num text-lead ${key === t ? "underline decoration-2 underline-offset-4" : ""}`}>{d.getDate()}</span>
+                    {hasPlan && <span className="absolute bottom-1 size-1 rounded-full bg-current" aria-hidden />}
+                  </button>
+                );
+              })}
             </div>
           ))}
-          <form onSubmit={submitPlan} className="flex flex-wrap gap-2 pt-1">
-            <input
-              id="plan-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="예: 모의대회, 팀 커핑"
-              aria-label="일정 이름"
-              maxLength={40}
-              className={`${field} min-w-40 flex-1`}
-            />
-            <input id="plan-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간 (선택)" className={`${field} w-28 font-mono`} />
-            <button type="submit" disabled={!title.trim()} className={inkBtn}>
-              [+] 일정
-            </button>
-          </form>
+        </div>
+
+        <div className="flex items-center gap-3 text-cap text-sub" aria-hidden>
+          <span>세션 수</span>
+          {[1, 2, 3].map((n) => (
+            <span key={n} className="flex items-center gap-1">
+              <i className={`block size-3 rounded-mark ${HEAT[n].split(" ")[0]}`} />
+              {n === 3 ? "3+" : n}
+            </span>
+          ))}
+          <span className="flex items-center gap-1">
+            <i className="block size-1 rounded-full bg-sub" /> 일정
+          </span>
         </div>
       </section>
+
+      <h2 className="mt-2 text-lead font-bold">{koDate(selected)}</h2>
+
+      {daySessions.map((s) => (
+        <SessionCard key={s.id} session={s} />
+      ))}
+      <div className="grid grid-cols-2 gap-2">
+        {([8, 6] as SetCount[]).map((n) => (
+          <button key={n} type="button" onClick={() => start(n)} className={secondaryBtn}>
+            <Icon name="plus" className="size-5" /> {n}세트 답안지
+          </button>
+        ))}
+      </div>
+
+      <section className={card} aria-label="일정">
+        <h3 className="label">일정</h3>
+        {dayPlans.length === 0 && <p className="text-body text-sub">이 날 일정이 없어요.</p>}
+        {dayPlans.length > 0 && (
+          <ul className="flex flex-col">
+            {dayPlans.map((p) => (
+              <li key={p.id} className="flex min-h-12 items-center gap-3 border-t border-line first:border-0">
+                <span className="num w-14 shrink-0 text-lead text-accent">{p.time || "종일"}</span>
+                <span className="flex-1 text-body font-semibold">{p.title}</span>
+                <button type="button" onClick={() => deletePlan(p.id)} aria-label={`${p.title} 일정 삭제`} className={`${textBtn} -mr-3 text-sub`}>
+                  <Icon name="x" className="size-5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form onSubmit={submitPlan} className="flex flex-wrap gap-2">
+          <input
+            id="plan-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="예: 모의대회, 팀 커핑"
+            aria-label="일정 이름"
+            maxLength={40}
+            className={`${field} min-w-40 flex-1`}
+          />
+          <input id="plan-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간 (선택)" className={`${field} w-28`} />
+          <button type="submit" disabled={!title.trim()} className="min-h-12 rounded-btn bg-accent px-4 text-body font-bold text-on-accent disabled:opacity-30">
+            추가
+          </button>
+        </form>
+      </section>
+
+      <TabBar />
     </main>
   );
-}
-
-/** 날짜 칸 안: 손글씨 점수 */
-function DayScores({ sessions }: { sessions: Session[] }) {
-  return (
-    <span className="flex flex-col items-center">
-      {sessions.slice(0, 2).map((s) => {
-        const sc = score(s);
-        const text = s.status === "answering" || sc.graded === 0 ? "풀이중" : `${sc.correct}/${sc.total}`;
-        return (
-          <span key={s.id} className="pen text-body leading-none">
-            {text}
-          </span>
-        );
-      })}
-      {sessions.length > 2 && <span className="pen text-body text-muted">+{sessions.length - 2}</span>}
-    </span>
-  );
-}
-
-function DayScoreText({ session }: { session: Session }) {
-  const sc = score(session);
-  if (session.status === "answering") return <span className="font-mono text-cap text-muted">풀이 중</span>;
-  return <span className="text-lead font-bold tabular-nums">{sc.correct}/{sc.total}</span>;
 }

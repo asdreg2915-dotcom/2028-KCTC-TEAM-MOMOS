@@ -2,20 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { fileName, MiniSheet, Polaroid } from "@/components/bits";
-import IconTile from "@/components/IconTile";
-import NewSheetCards from "@/components/NewSheetCards";
+import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
-import { EN_MONTHS, panel, shell, titleText, topLabel } from "@/components/ui";
-import { clock } from "@/lib/rules";
-import { score } from "@/lib/score";
+import SessionCard from "@/components/SessionCard";
+import TabBar from "@/components/TabBar";
+import { card, KO_WEEK, shell } from "@/components/ui";
+import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
 import { activeProfile, createSession, today, useDb } from "@/lib/store";
-import type { Session, SetCount } from "@/lib/types";
-
-/** 무드보드에 사진을 흩어 놓을 자리 (left %, top px) */
-const SLOTS: [number, number][] = [
-  [37, 4], [62, 192], [12, 40], [88, 16], [38, 212], [63, 64], [86, 212], [14, 196],
-];
+import type { SetCount } from "@/lib/types";
 
 export default function Home() {
   const db = useDb();
@@ -23,36 +17,27 @@ export default function Home() {
   if (!db) return null;
 
   const me = activeProfile(db);
-  const now = new Date();
-  const month = EN_MONTHS[now.getMonth()].toLowerCase();
-
   if (!me) {
     return (
       <main className={shell}>
-        <TopRow />
-        <section className={`${panel} gap-4 bg-cream`}>
-          <h1 className="text-head font-bold">{month}</h1>
-          <p className="font-mono text-cap">
-            트라이앵귤레이션 훈련 기록. 답안지와 복기 노트, 일정은 프로필마다 따로 쌓여요.
-          </p>
+        <p className="label">MOMOS · KCTC 2028</p>
+        <section className={card}>
+          <h1 className="text-title font-bold">트라이앵귤레이션 훈련 기록</h1>
+          <p className="text-body text-sub">답안지, 채점, 문제 원두, 복기 노트가 프로필마다 쌓여요. 이름으로 시작하세요.</p>
           <ProfileForm />
         </section>
       </main>
     );
   }
 
-  const mine = db.sessions.filter((s) => s.profileId === me.id);
-  const monthKey = today().slice(0, 7);
-  const thisMonth = mine.filter((s) => s.date.startsWith(monthKey));
-  const totals = mine.reduce(
-    (acc, s) => {
-      const sc = score(s);
-      return { correct: acc.correct + sc.correct, graded: acc.graded + sc.graded };
-    },
-    { correct: 0, graded: 0 },
-  );
-  const rate = totals.graded ? Math.round((totals.correct / totals.graded) * 100) : null;
-  const beans = [...new Set(thisMonth.flatMap((s) => s.beans))];
+  const mine = db.sessions
+    .filter((s) => s.profileId === me.id)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const week = thisWeek(mine);
+  const weekAcc = accuracy(week.sessions);
+  const days = streak(mine);
+  const todayIdx = week.days.indexOf(today());
+  const maxDay = Math.max(1, ...week.perDay);
 
   const start = (setCount: SetCount) => {
     const s = createSession({ profileId: me.id, title: "", date: today(), setCount });
@@ -61,110 +46,91 @@ export default function Home() {
 
   return (
     <main className={shell}>
-      <TopRow name={me.name} />
-
-      <Moodboard month={month} sessions={thisMonth.slice(0, SLOTS.length)} beans={beans} rate={rate} count={thisMonth.length} />
-
-      <NewSheetCards onStart={start} />
-
-      <section className={`${panel} bg-paper`}>
-        <div className="flex items-baseline justify-between">
-          <h2 className={titleText}>records</h2>
-          <span className="label">[ {mine.length} files ]</span>
+      <header className="flex items-center gap-3">
+        <div className="flex-1">
+          <p className="label">MOMOS · KCTC 2028</p>
+          <h1 className="text-title font-bold">{me.name}님의 훈련</h1>
         </div>
-        {mine.length === 0 ? (
-          <p className="font-mono text-cap text-muted">위 카드로 답안지를 열면 여기에 쌓여요.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-x-5 gap-y-6">
-            {mine.map((s) => (
-              <Link key={s.id} href={`/session/${s.id}`} className="active:opacity-70">
-                <Polaroid caption={fileName(s)} sub={<Score session={s} />}>
-                  <MiniSheet session={s} size={s.setCount === 8 ? 9 : 11} />
-                </Polaroid>
-              </Link>
+        <Link href="/profile" aria-label={`프로필 ${me.name}`} className="flex size-12 items-center justify-center rounded-full bg-raised text-lead font-bold">
+          {me.name.slice(0, 1)}
+        </Link>
+      </header>
+
+      <section className={card} aria-label="이번 주">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="label">이번 주 정답률</h2>
+            <p className="num text-hero">{weekAcc.rate === null ? "—" : `${weekAcc.rate}%`}</p>
+            <p className="text-cap text-sub">{weekAcc.graded ? `${weekAcc.graded}세트 중 ${weekAcc.correct}세트` : "채점한 세트가 아직 없어요"}</p>
+          </div>
+          <div className="flex h-20 items-end gap-1" aria-label={`요일별 세션 수 ${week.perDay.join(", ")}`}>
+            {week.perDay.map((n, i) => (
+              <div key={i} className="flex h-full w-4 flex-col items-center justify-end gap-1">
+                <span
+                  className={`w-full rounded-t-mark ${i === todayIdx ? "bg-accent" : n ? "bg-sub" : "bg-raised"}`}
+                  style={{ height: `${n ? (n / maxDay) * 70 : 6}%` }}
+                />
+                <span className={`text-cap ${i === todayIdx ? "text-accent" : "text-sub"}`}>{KO_WEEK[i]}</span>
+              </div>
             ))}
           </div>
-        )}
+        </div>
+        <dl className="grid grid-cols-3 border-t border-line pt-4">
+          <Kpi label="세션" value={week.sessions.length} />
+          <Kpi label="만점" value={perfects(week.sessions)} />
+          <Kpi label="연속" value={days} unit="일" icon />
+        </dl>
       </section>
+
+      <section className="grid grid-cols-2 gap-3" aria-label="새 훈련">
+        <StartButton n={8} sub="24잔 · 준결선·결선" onClick={() => start(8)} primary />
+        <StartButton n={6} sub="18잔 · 예선·본선" onClick={() => start(6)} />
+      </section>
+
+      <div className="mt-2 flex items-center justify-between">
+        <h2 className="label">최근 기록</h2>
+        {mine.length > 0 && (
+          <Link href="/stats" className="flex min-h-11 items-center text-body font-semibold text-accent">
+            통계 보기
+          </Link>
+        )}
+      </div>
+      {mine.length === 0 ? (
+        <p className={`${card} text-body text-sub`}>위에서 세트 수를 골라 첫 답안지를 열어 보세요.</p>
+      ) : (
+        mine.map((s) => <SessionCard key={s.id} session={s} />)
+      )}
+
+      <TabBar />
     </main>
   );
 }
 
-function TopRow({ name }: { name?: string }) {
+function Kpi({ label, value, unit, icon }: { label: string; value: number; unit?: string; icon?: boolean }) {
   return (
-    <div className="flex items-center gap-2 px-1">
-      <span className={`flex-1 ${topLabel}`}>kctc 2028 / momos</span>
-      <IconTile icon="book" href="/rules" label="규정집" />
-      {name && <IconTile icon="calendar" href="/calendar" label="캘린더" />}
-      {name && <IconTile icon="user" href="/profile" label={`프로필 ${name}`} />}
+    <div>
+      <dt className="label">{label}</dt>
+      <dd className="flex items-center gap-1">
+        {icon && value > 0 && <Icon name="flame" className="size-5 text-accent" />}
+        <span className="num text-stat">{value}</span>
+        {unit && <span className="text-body text-sub">{unit}</span>}
+      </dd>
     </div>
   );
 }
 
-function Score({ session }: { session: Session }) {
-  const sc = score(session);
-  if (session.status === "answering") return <span className="shrink-0 text-muted">풀이중</span>;
-  if (!sc.done) return <span className="shrink-0 text-muted">채점중</span>;
+function StartButton({ n, sub, onClick, primary }: { n: SetCount; sub: string; onClick: () => void; primary?: boolean }) {
   return (
-    <span className="shrink-0 font-medium">
-      {sc.correct}/{sc.total}
-      {session.timeMs !== null && ` · ${clock(session.timeMs)}`}
-    </span>
-  );
-}
-
-/** september 무드보드: 이번 달 답안지 사진을 흩어 놓고, 원두 이름을 한 줄로 */
-function Moodboard({
-  month,
-  sessions,
-  beans,
-  rate,
-  count,
-}: {
-  month: string;
-  sessions: Session[];
-  beans: string[];
-  rate: number | null;
-  count: number;
-}) {
-  return (
-    <section className="panel relative flex flex-col bg-cream px-5 py-6">
-      <h1 className="text-head font-bold">{month}</h1>
-
-      <div className="relative mt-4 h-70">
-        <p className="absolute inset-x-0 top-38 flex flex-wrap justify-between gap-x-3 gap-y-1 font-mono text-cap uppercase">
-          {beans.length > 0 ? beans.map((b) => <span key={b}>{b}</span>) : <span>채점 후 문제 원두를 적으면 여기에 모여요</span>}
-        </p>
-        {SLOTS.map(([left, top], i) => {
-          const s = sessions[i];
-          const style = { left: `${left}%`, top };
-          return s ? (
-            <Link
-              key={s.id}
-              href={`/session/${s.id}`}
-              style={style}
-              className="absolute flex size-16 -translate-x-1/2 items-center justify-center bg-fog-in shadow-paper active:scale-95"
-              aria-label={`${s.date} 답안지`}
-            >
-              <MiniSheet session={s} size={s.setCount === 8 ? 4 : 5} />
-            </Link>
-          ) : i < 3 && sessions.length === 0 ? (
-            <span key={i} style={style} className="absolute size-16 -translate-x-1/2 border border-dashed border-ink/25" />
-          ) : null;
-        })}
-      </div>
-
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <span className="font-mono text-cap">
-          [ this month ]<br />훈련 {count}회
-        </span>
-        {rate !== null && (
-          <span className="text-right">
-            <span className="block text-display font-bold tabular-nums">{rate}%</span>
-            <span className="font-mono text-cap">accuracy, all time</span>
-          </span>
-        )}
-      </div>
-    </section>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex flex-col items-start gap-1 rounded-card p-4 text-left active:opacity-80 ${primary ? "bg-accent text-on-accent" : "bg-surface text-text"}`}
+    >
+      <span className="flex w-full items-center justify-between text-cap font-bold uppercase">
+        새 답안지 <Icon name="plus" className="size-5" />
+      </span>
+      <span className="num text-stat">{n}세트</span>
+      <span className={`text-cap ${primary ? "" : "text-sub"}`}>{sub}</span>
+    </button>
   );
 }

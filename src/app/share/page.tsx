@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
+import AnswerGrid from "@/components/AnswerGrid";
 import BeanSet from "@/components/BeanSet";
-import CupGrid from "@/components/CupGrid";
-import IconTile from "@/components/IconTile";
 import Placement from "@/components/Placement";
-import { panel, primaryBtn, shell, titleText, topLabel } from "@/components/ui";
+import SetStrip from "@/components/SetStrip";
+import TopBar from "@/components/TopBar";
+import { card, primaryBtn, shellPlain } from "@/components/ui";
+import { koDate } from "@/lib/calendar";
 import { clock } from "@/lib/rules";
 import { score } from "@/lib/score";
 import { decodeShare } from "@/lib/share";
+import { pct } from "@/lib/stats";
 import { activeProfile, importSession, useDb } from "@/lib/store";
 
 function subscribeHash(cb: () => void) {
@@ -28,9 +31,9 @@ export default function SharePage() {
 
   if (!payload) {
     return (
-      <main className={shell}>
-        <IconTile icon="back" href="/" label="홈으로" />
-        <p className="px-1 font-mono text-cap text-frame-muted">공유 링크가 올바르지 않아요.</p>
+      <main className={shellPlain}>
+        <TopBar back="/" title="공유 기록" />
+        <p className="text-body text-sub">공유 링크가 올바르지 않아요.</p>
       </main>
     );
   }
@@ -46,51 +49,57 @@ export default function SharePage() {
   };
 
   return (
-    <main className={shell}>
-      <div className="flex items-center justify-between">
-        <IconTile icon="back" href="/" label="홈으로" />
-        <span className={topLabel}>shared by {author}</span>
-        <span className="size-12" />
-      </div>
+    <main className={shellPlain}>
+      <TopBar back="/" title={session.title || `${session.setCount}세트`} />
+      <p className="-mt-2 text-cap text-sub">
+        {author}님의 기록 · {koDate(session.date)}
+      </p>
 
-      <section className={`${panel} gap-4 bg-fog`}>
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="font-mono text-title">
-            {session.title || `${session.setCount}SET-${session.date.slice(5).replace("-", "")}`}
-          </h1>
-          <span className="shrink-0 text-display font-bold tabular-nums">
-            {sc.correct}
-            <span className="text-lead font-medium text-muted">/{sc.total}</span>
-          </span>
+      <section className={card} aria-label="결과">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <h2 className="label">점수</h2>
+            <p className="num text-hero">
+              {sc.correct}
+              <span className="text-stat text-sub">/{sc.total}</span>
+            </p>
+          </div>
+          <dl className="flex gap-5 text-right">
+            <div>
+              <dt className="label">정답률</dt>
+              <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
+            </div>
+            {session.timeMs !== null && (
+              <div>
+                <dt className="label">시간</dt>
+                <dd className="num text-stat">{clock(session.timeMs)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
-        <div className="flex justify-between font-mono text-cap">
-          <span>[ {author}님의 기록 ]</span>
-          <span>
-            {session.date.replaceAll("-", ".")}
-            {session.timeMs !== null && ` · ${clock(session.timeMs)}`}
-          </span>
-        </div>
+        <SetStrip session={session} />
       </section>
 
-      <CupGrid sets={session.sets} mode="view" />
+      <section className={`${card} gap-3`} aria-label="답안지">
+        <h2 className="label">답안지</h2>
+        <AnswerGrid sets={session.sets} mode="view" />
+      </section>
 
       {sc.done && <Placement session={session} correct={sc.correct} />}
 
       <BeanSet beans={session.beans} />
 
-      <section className={`${panel} gap-3 bg-cream`}>
-        <h2 className={titleText}>note</h2>
-        <p className="ruled whitespace-pre-wrap font-mono text-cap leading-7">
-          {session.note.trim() || "작성된 노트가 없어요."}
-        </p>
+      <section className={`${card} gap-2`}>
+        <h2 className="label">복기 노트</h2>
+        <p className="whitespace-pre-wrap text-body">{session.note.trim() || "작성된 노트가 없어요."}</p>
       </section>
 
       {me ? (
         <button type="button" onClick={save} className={primaryBtn}>
-          {me.name} 프로필에 사본 저장
+          {me.name} 기록으로 저장
         </button>
       ) : (
-        <Link href="/" className="flex min-h-11 items-center justify-center px-1 font-mono text-cap text-frame-ink underline">
+        <Link href="/" className="flex min-h-11 items-center justify-center text-body font-semibold text-accent">
           프로필을 만들면 이 기록을 저장할 수 있어요
         </Link>
       )}
