@@ -14,7 +14,7 @@ import { card, chip, field, primaryBtn, shellPlain, textBtn, TYPE } from "@/comp
 import { koDate } from "@/lib/calendar";
 import { callText, clock, limitMs, parseClock, timeCalls } from "@/lib/rules";
 import { score } from "@/lib/score";
-import { BADGE_NAME, badges, pct } from "@/lib/stats";
+import { pct } from "@/lib/stats";
 import { cycleMark, deleteSession, patchSession, patchSet, setTime, skipTimer, startTimer, submitSession, useDb } from "@/lib/store";
 import type { CupIndex, Session } from "@/lib/types";
 
@@ -186,7 +186,7 @@ export default function SessionView() {
         </section>
       )}
 
-      {!answering && <Result session={session} all={db.sessions} limit={limit} />}
+      {!answering && <Result session={session} />}
 
       {!ready && (
       <section className={`${card} gap-3`} aria-label="답안지">
@@ -324,43 +324,27 @@ function SoundToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => 
   );
 }
 
-/** 결과 요약 (러닝 앱 활동 상세 관례): 큰 기울임 점수 → 세로줄 지표 → 배지 → 세트 띠 */
-function Result({ session, all, limit }: { session: Session; all: Session[]; limit: number }) {
+/** 결과 카드: 점수 · 정답률 · 기록 시간 → 세트 띠 */
+function Result({ session }: { session: Session }) {
   const sc = score(session);
-  const type = TYPE[session.setCount];
-  const earned = badges(session, all);
   return (
-    <section className="flex flex-col gap-4 py-2" aria-label="결과">
-      <div className="flex items-end gap-3">
-        <p className="num-x text-hero">
-          {sc.correct}
-          <span className="text-sub">/{sc.total}</span>
-        </p>
-        <p className="pb-1 text-body text-sub">
-          세트 맞힘
-          <span className={`block text-cap font-bold ${type.text}`}>{type.name} 규격</span>
-        </p>
+    <section className={card} aria-label="결과">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="label">점수</h2>
+          <p className="num-x text-hero">
+            {sc.correct}
+            <span className="text-stat text-sub">/{sc.total}</span>
+          </p>
+        </div>
+        <dl className="flex gap-5 text-right">
+          <div>
+            <dt className="label">정답률</dt>
+            <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
+          </div>
+          <TimeField key={session.timeMs ?? "none"} timeMs={session.timeMs} onSave={(ms) => setTime(session.id, ms)} />
+        </dl>
       </div>
-      <dl className="grid grid-cols-3 divide-x divide-line">
-        <div className="pr-3">
-          <dt className="text-cap text-sub">정답률</dt>
-          <dd className="num flex h-11 items-center text-title">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
-        </div>
-        <TimeField key={session.timeMs ?? "none"} timeMs={session.timeMs} onSave={(ms) => setTime(session.id, ms)} />
-        <div className="px-3">
-          <dt className="text-cap text-sub">남긴 시간</dt>
-          <dd className="num flex h-11 items-center text-title">{session.timeMs === null ? "—" : clock(Math.max(0, limit - session.timeMs))}</dd>
-        </div>
-      </dl>
-      {earned.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
-          {earned.map((b) => (
-            <li key={b} className={`${chip} text-accent`}>
-              <Icon name={b === "perfect" ? "medal" : "trophy"} className="size-4" /> {BADGE_NAME[b]}
-            </li>
-          ))}
-        </ul>
-      )}
       <SetStrip session={session} />
     </section>
   );
@@ -371,8 +355,8 @@ function TimeField({ timeMs, onSave }: { timeMs: number | null; onSave: (ms: num
   const [text, setText] = useState(timeMs === null ? "" : clock(timeMs));
   const [bad, setBad] = useState(false);
   return (
-    <div className="px-3">
-      <dt className="text-cap text-sub">
+    <div>
+      <dt className="label">
         <label htmlFor="time-input">시간</label>
       </dt>
       <dd>
@@ -394,7 +378,7 @@ function TimeField({ timeMs, onSave }: { timeMs: number | null; onSave: (ms: num
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           aria-invalid={bad}
           aria-describedby="time-help"
-          className={`num -ml-1 h-11 w-full rounded-cell border bg-transparent px-1 text-title text-text placeholder:text-sub focus:bg-raised focus:outline-none ${bad ? "border-bad" : "border-transparent focus:border-accent"}`}
+          className={`num h-11 w-20 rounded-cell border bg-raised text-right text-stat text-text placeholder:text-sub focus:outline-none ${bad ? "border-bad" : "border-line focus:border-accent"}`}
         />
         <span id="time-help" className={`block text-cap ${bad ? "text-bad" : "text-sub"}`}>
           {bad ? "예: 3:12" : "눌러서 고치기"}

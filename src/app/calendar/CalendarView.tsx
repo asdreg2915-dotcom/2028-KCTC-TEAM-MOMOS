@@ -8,7 +8,7 @@ import TabBar from "@/components/TabBar";
 import TopBar from "@/components/TopBar";
 import { card, field, KO_WEEK, secondaryBtn, shell, textBtn } from "@/components/ui";
 import { koDate, monthWeeks } from "@/lib/calendar";
-import { accuracy, badges } from "@/lib/stats";
+import { accuracy } from "@/lib/stats";
 import { activeProfile, addPlan, createSession, deletePlan, parseYmd, today, useDb, ymd } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
 
@@ -167,7 +167,7 @@ export default function CalendarView() {
       <h2 className="mt-2 text-lead font-bold">{koDate(selected)}</h2>
 
       {daySessions.map((s) => (
-        <SessionCard key={s.id} session={s} author={me.name} badges={badges(s, sessions)} />
+        <SessionCard key={s.id} session={s} />
       ))}
       <div className="grid grid-cols-2 gap-2">
         {([8, 6] as SetCount[]).map((n) => (

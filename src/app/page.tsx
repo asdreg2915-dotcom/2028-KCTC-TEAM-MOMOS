@@ -6,10 +6,8 @@ import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
 import SessionCard from "@/components/SessionCard";
 import TabBar from "@/components/TabBar";
-import { card, KO_DAY, shell } from "@/components/ui";
-import WeekStrip from "@/components/WeekStrip";
-import WorkoutCard from "@/components/WorkoutCard";
-import { accuracy, badges, perfects, streak, thisWeek } from "@/lib/stats";
+import { card, KO_WEEK, shell } from "@/components/ui";
+import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
 import { activeProfile, createSession, today, useDb } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
 
@@ -38,13 +36,11 @@ export default function Home() {
   const week = thisWeek(mine);
   const weekAcc = accuracy(week.sessions);
   const days = streak(mine);
-  const t = today();
-  const myPlans = db.plans.filter((p) => p.profileId === me.id);
-  const todayPlans = myPlans.filter((p) => p.date === t).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
-  const now = new Date();
+  const todayIdx = week.days.indexOf(today());
+  const maxDay = Math.max(1, ...week.perDay);
 
   const start = (setCount: SetCount) => {
-    const s = createSession({ profileId: me.id, title: todayPlans[0]?.title ?? "", date: t, setCount });
+    const s = createSession({ profileId: me.id, title: "", date: today(), setCount });
     router.push(`/session/${s.id}`);
   };
 
@@ -52,9 +48,7 @@ export default function Home() {
     <main className={shell}>
       <header className="flex items-center gap-3">
         <div className="flex-1">
-          <p className="text-cap text-sub">
-            {now.getMonth() + 1}월 {now.getDate()}일 {KO_DAY[now.getDay()]}요일
-          </p>
+          <p className="label">MOMOS · KCTC 2028</p>
           <h1 className="text-title font-bold">{me.name}님의 훈련</h1>
         </div>
         <Link href="/profile" aria-label={`프로필 ${me.name}`} className="flex size-12 items-center justify-center rounded-full bg-raised text-lead font-bold">
@@ -62,52 +56,39 @@ export default function Home() {
         </Link>
       </header>
 
-      <WeekStrip days={week.days} trained={new Set(mine.map((s) => s.date))} planned={new Set(myPlans.map((p) => p.date))} today={t} />
-
-      <section className="mt-2 flex flex-col gap-3" aria-labelledby="today-h">
-        <div className="flex items-baseline justify-between">
-          <h2 id="today-h" className="text-lead font-bold">
-            오늘의 훈련
-          </h2>
-          <Link href={`/calendar?d=${t}`} className="-mr-2 flex min-h-11 min-w-11 items-center justify-center px-2 text-body font-semibold text-sub">
-            일정
-          </Link>
-        </div>
-        {todayPlans.length > 0 && (
-          <ul className="flex flex-col gap-1">
-            {todayPlans.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 text-body">
-                <span className="num w-12 text-accent">{p.time || "종일"}</span>
-                <span className="font-semibold">{p.title}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <WorkoutCard n={8} onStart={() => start(8)} />
-        <WorkoutCard n={6} onStart={() => start(6)} />
-      </section>
-
-      <section className={`${card} mt-2`} aria-label="이번 주">
-        <div className="flex items-end justify-between gap-4">
+      <section className={card} aria-label="이번 주">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-body font-bold">이번 주</h2>
-            <p className="text-cap text-sub">{weekAcc.graded ? `채점한 ${weekAcc.graded}세트 중 ${weekAcc.correct}세트` : "채점한 세트가 아직 없어요"}</p>
+            <h2 className="label">이번 주 정답률</h2>
+            <p className="num-x text-hero">{weekAcc.rate === null ? "—" : `${weekAcc.rate}%`}</p>
+            <p className="text-cap text-sub">{weekAcc.graded ? `${weekAcc.graded}세트 중 ${weekAcc.correct}세트` : "채점한 세트가 아직 없어요"}</p>
           </div>
-          <p className="text-right">
-            <span className="num-x text-hero">{weekAcc.rate === null ? "—" : weekAcc.rate}</span>
-            {weekAcc.rate !== null && <span className="num-x text-stat">%</span>}
-            <span className="block text-cap text-sub">정답률</span>
-          </p>
+          <div className="flex h-20 items-end gap-1" aria-label={`요일별 세션 수 ${week.perDay.join(", ")}`}>
+            {week.perDay.map((n, i) => (
+              <div key={i} className="flex h-full w-4 flex-col items-center justify-end gap-1">
+                <span
+                  className={`w-full rounded-t-mark ${i === todayIdx ? "bg-accent" : n ? "bg-sub" : "bg-raised"}`}
+                  style={{ height: `${n ? (n / maxDay) * 70 : 6}%` }}
+                />
+                <span className={`text-cap ${i === todayIdx ? "text-accent" : "text-sub"}`}>{KO_WEEK[i]}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        <dl className="grid grid-cols-3 divide-x divide-line border-t border-line pt-4">
+        <dl className="grid grid-cols-3 border-t border-line pt-4">
           <Kpi label="세션" value={week.sessions.length} />
           <Kpi label="만점" value={perfects(week.sessions)} />
-          <Kpi label="연속 훈련" value={days} unit="일" icon />
+          <Kpi label="연속" value={days} unit="일" icon />
         </dl>
       </section>
 
+      <section className="grid grid-cols-2 gap-3" aria-label="새 훈련">
+        <StartButton n={8} sub="24잔 · 준결선·결선" onClick={() => start(8)} primary />
+        <StartButton n={6} sub="18잔 · 예선·본선" onClick={() => start(6)} />
+      </section>
+
       <div className="mt-2 flex items-center justify-between">
-        <h2 className="text-lead font-bold">활동</h2>
+        <h2 className="label">최근 기록</h2>
         {mine.length > 0 && (
           <Link href="/stats" className="flex min-h-11 items-center text-body font-semibold text-accent">
             통계 보기
@@ -115,9 +96,9 @@ export default function Home() {
         )}
       </div>
       {mine.length === 0 ? (
-        <p className={`${card} text-body text-sub`}>위에서 훈련을 골라 첫 답안지를 열어 보세요.</p>
+        <p className={`${card} text-body text-sub`}>위에서 세트 수를 골라 첫 답안지를 열어 보세요.</p>
       ) : (
-        mine.map((s) => <SessionCard key={s.id} session={s} author={me.name} badges={badges(s, mine)} />)
+        mine.map((s) => <SessionCard key={s.id} session={s} />)
       )}
 
       <TabBar />
@@ -127,13 +108,29 @@ export default function Home() {
 
 function Kpi({ label, value, unit, icon }: { label: string; value: number; unit?: string; icon?: boolean }) {
   return (
-    <div className="px-3 first:pl-0">
-      <dt className="text-cap text-sub">{label}</dt>
+    <div>
+      <dt className="label">{label}</dt>
       <dd className="flex items-center gap-1">
         {icon && value > 0 && <Icon name="flame" className="size-5 text-accent" />}
         <span className="num text-stat">{value}</span>
         {unit && <span className="text-body text-sub">{unit}</span>}
       </dd>
     </div>
+  );
+}
+
+function StartButton({ n, sub, onClick, primary }: { n: SetCount; sub: string; onClick: () => void; primary?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex flex-col items-start gap-1 rounded-card p-4 text-left active:opacity-80 ${primary ? "bg-accent text-on-accent" : "bg-surface text-text"}`}
+    >
+      <span className="flex w-full items-center justify-between text-cap font-bold uppercase">
+        새 답안지 <Icon name="plus" className="size-5" />
+      </span>
+      <span className="num text-stat">{n}세트</span>
+      <span className={`text-cap ${primary ? "" : "text-sub"}`}>{sub}</span>
+    </button>
   );
 }
