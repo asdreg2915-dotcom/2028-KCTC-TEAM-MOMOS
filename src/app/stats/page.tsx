@@ -64,7 +64,7 @@ export default function StatsPage() {
       <section className={card} aria-label="요약">
         <div>
           <h2 className="label">전체 정답률</h2>
-          <p className="num text-hero">{acc.rate === null ? "—" : `${acc.rate}%`}</p>
+          <p className="num-x text-hero">{acc.rate === null ? "—" : `${acc.rate}%`}</p>
           <p className="text-cap text-sub">채점한 {acc.graded}세트 중 {acc.correct}세트</p>
         </div>
         <dl className="grid grid-cols-3 border-t border-line pt-4">

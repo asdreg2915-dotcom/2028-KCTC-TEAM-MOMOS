@@ -16,7 +16,7 @@ export const card = "flex flex-col gap-4 rounded-card bg-surface p-4";
 
 /** 주 버튼: 지금 할 일 하나 */
 export const primaryBtn =
-  "flex min-h-14 items-center justify-center gap-2 rounded-btn bg-accent px-5 text-lead font-bold text-on-accent active:opacity-80 disabled:opacity-30";
+  "flex min-h-14 items-center justify-center gap-2 rounded-full bg-accent px-5 text-lead font-bold text-on-accent active:opacity-80 disabled:opacity-30";
 
 /** 보조 버튼 */
 export const secondaryBtn =
@@ -32,6 +32,12 @@ export const field =
 
 /** 상태 칩 */
 export const chip = "inline-flex items-center gap-1 rounded-full bg-raised px-2 py-1 text-cap font-semibold uppercase";
+
+/** 훈련 종류 색 (코칭 앱처럼 종류마다 한 색): 8세트 = accent, 6세트 = alt */
+export const TYPE = {
+  8: { name: "준결선·결선", text: "text-accent", bg: "bg-accent", border: "border-accent" },
+  6: { name: "예선·본선", text: "text-alt", bg: "bg-alt", border: "border-alt" },
+} as const;
 
 export const KO_DAY = ["일", "월", "화", "수", "목", "금", "토"];
 export const KO_WEEK = ["월", "화", "수", "목", "금", "토", "일"];

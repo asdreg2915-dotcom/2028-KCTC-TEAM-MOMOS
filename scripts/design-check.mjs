@@ -9,8 +9,8 @@ const SRC = join(ROOT, "src");
 
 /** [이름, 정규식, 설명] — 클래스 문자열이 있는 tsx/ts 파일에 적용 */
 const RULES = [
-  ["글자 크기", /\btext-\[\d/, "text-cap · body · lead · title · stat · hero 중 하나"],
-  ["기본 글자 크기", /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b/, "Tailwind 기본 크기 대신 6단계 토큰"],
+  ["글자 크기", /\btext-\[\d/, "text-cap · body · lead · title · stat · hero · clock 중 하나"],
+  ["기본 글자 크기", /\btext-(xs|sm|base|lg|xl|[2-9]xl)\b/, "Tailwind 기본 크기 대신 7단계 토큰"],
   ["자간·행간", /\b(tracking|leading)-\[/, "글자 토큰에 들어 있음"],
   ["모서리", /\brounded(-[tblr]{1,2})?-(\[|xs\b|sm\b|md\b|lg\b|xl\b|2xl\b|3xl\b)/, "rounded-card · btn · cell · mark · full"],
   ["그림자", /\bshadow-(?!none\b)[a-z0-9[]/, "그림자 없음: 면 색(bg · surface · raised)으로 구분"],
@@ -60,7 +60,8 @@ const PAIRS = [
   ["text", ["bg", "surface", "raised"]],
   ["sub", ["bg", "surface", "raised"]],
   ["accent", ["bg", "surface", "raised"]],
-  ["on-accent", ["accent", "ok", "bad"]],
+  ["alt", ["bg", "surface", "raised"]],
+  ["on-accent", ["accent", "alt", "ok", "bad", "warn"]],
   ["ok", ["surface", "raised"]],
   ["bad", ["surface", "raised"]],
   ["warn", ["surface", "raised"]],

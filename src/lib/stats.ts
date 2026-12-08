@@ -121,3 +121,28 @@ export const shortDate = (s: string) => {
   const d = parseYmd(s);
   return `${d.getMonth() + 1}/${d.getDate()}`;
 };
+
+/** 활동 배지 (러닝 앱의 "최고 기록" 배지처럼): 같은 사람·같은 세트 수 안에서 비교 */
+export type Badge = "pb" | "perfect" | "fastest";
+
+export const BADGE_NAME: Record<Badge, string> = {
+  pb: "개인 최고",
+  perfect: "만점",
+  fastest: "만점 최단 시간",
+};
+
+export function badges(session: Session, all: Session[]): Badge[] {
+  const sc = score(session);
+  if (!sc.done) return [];
+  const out: Badge[] = [];
+  const peers = all.filter((s) => s.profileId === session.profileId && s.setCount === session.setCount);
+  if (personalBests(peers)[0]?.session.id === session.id && peers.length > 1) out.push("pb");
+  if (sc.correct === sc.total) {
+    out.push("perfect");
+    const perfectTimes = peers
+      .filter((s) => s.timeMs !== null && score(s).done && score(s).correct === score(s).total)
+      .sort((a, b) => a.timeMs! - b.timeMs!);
+    if (session.timeMs !== null && perfectTimes.length > 1 && perfectTimes[0].id === session.id) out.push("fastest");
+  }
+  return out;
+}

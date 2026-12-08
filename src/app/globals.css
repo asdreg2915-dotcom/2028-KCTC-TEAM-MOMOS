@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
 /* 디자인 규칙 (CLAUDE.md "디자인" · scripts/design-check.mjs 가 지킨다)
-   컨셉   선수가 훈련 기록을 남기는 스포츠 기록 앱: 어두운 바탕, 숫자가 주인공,
-          활동 카드 + 지표 줄, 세트 결과 띠, 통계 타일, 기록(PR), 아래 탭 막대
-   글자   6단계: cap 12(대문자 라벨) · body 15 · lead 18 · title 24 · stat 36 · hero 64
-          숫자는 Barlow Condensed(font-num), 글은 Barlow + Noto Sans KR
+   레퍼런스  앱스토어 상위 러닝/코칭 앱(Strava · Nike Run Club · Runna)의 장르 관례. 로고·이름은 쓰지 않는다
+             - 러닝 기록 화면: 검은 바탕, 화면을 채우는 굵은 기울임 압축체 숫자, 둥근 큰 시작 버튼
+             - 활동 피드: 사람·날짜 줄 → 제목 → 세로줄로 나눈 지표 → 지도 자리에 답안지 미니맵 → 배지
+             - 코칭 플랜: 주간 요일 띠, "오늘의 훈련" 카드, 훈련 종류마다 색 (8세트 accent · 6세트 alt)
+   글자   7단계: cap 12 · body 15 · lead 18 · title 24 · stat 36 · hero 72 · clock 120(타이머 전용)
+          숫자는 Barlow Condensed: .num(굵게) · .num-x(아주 굵게 + 기울임, 히어로 숫자·타이머)
    간격   4px 격자. Tailwind 정수 단위 (0.5 = 2px 예외), 임의 px 금지
-   모서리 card 20 · btn 14 · cell 10 · mark 4(차트 막대 끝) · full. 그림자 없음 (면 색 단계로 구분)
-   색     아래 토큰만. accent 하나가 "지금 할 일·내 기록", ok/bad/warn 은 채점 상태 전용
+   모서리 card 24 · btn 16 · cell 10 · mark 4(차트 막대 끝) · full(주 버튼·알약). 그림자 없음
+   색     아래 토큰만. accent = 지금 할 일·8세트, alt = 6세트, ok/bad/warn = 채점 상태 전용
           (상태색은 언제나 ✓ ✕ △ 같은 기호와 함께). 작은 글씨 대비 4.5:1 이상
    손     누르는 것은 44px 이상 */
 
 :root {
   color-scheme: dark;
-  --bg: #0b0c0e;
-  --surface: #16181c;
-  --raised: #1f2227;
-  --line: #2b2f35;
-  --text: #f3f4f6;
-  --sub: #9aa0a9;
-  --accent: #c6f432;
-  --on-accent: #0b0c0e;
+  --bg: #000000;
+  --surface: #131313;
+  --raised: #222222;
+  --line: #2e2e2e;
+  --text: #ffffff;
+  --sub: #a3a3a3;
+  --accent: #d4ff3a;
+  --on-accent: #000000;
+  --alt: #7cc8ff;
   --ok: #3ddc84;
   --bad: #ff5c52;
   --warn: #ffb547;
@@ -35,6 +38,7 @@
   --color-sub: var(--sub);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
+  --color-alt: var(--alt);
   --color-ok: var(--ok);
   --color-bad: var(--bad);
   --color-warn: var(--warn);
@@ -43,7 +47,7 @@
 
   --text-cap: 12px;
   --text-cap--line-height: 1.4;
-  --text-cap--letter-spacing: 0.08em;
+  --text-cap--letter-spacing: 0.06em;
   --text-body: 15px;
   --text-body--line-height: 1.5;
   --text-lead: 18px;
@@ -53,11 +57,15 @@
   --text-title--letter-spacing: -0.01em;
   --text-stat: 36px;
   --text-stat--line-height: 1;
-  --text-hero: 64px;
-  --text-hero--line-height: 0.9;
+  --text-hero: 72px;
+  --text-hero--line-height: 0.88;
+  --text-hero--letter-spacing: -0.02em;
+  --text-clock: 120px;
+  --text-clock--line-height: 0.85;
+  --text-clock--letter-spacing: -0.03em;
 
-  --radius-card: 20px;
-  --radius-btn: 14px;
+  --radius-card: 24px;
+  --radius-btn: 16px;
   --radius-cell: 10px;
   --radius-mark: 4px;
 }
@@ -94,10 +102,19 @@
   color: var(--sub);
 }
 
-/* 큰 숫자 (점수·정답률) */
+/* 숫자 (지표 값) */
 .num {
   font-family: var(--font-num);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 히어로 숫자·타이머: 러닝 앱처럼 아주 굵은 기울임 압축체 */
+.num-x {
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
 }
 
 /* 답안지 한 칸: 폰 한 화면에 8세트가 들어가는 크기 */

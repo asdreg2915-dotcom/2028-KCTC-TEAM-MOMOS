@@ -3,7 +3,7 @@ import { Barlow, Barlow_Condensed, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 
 const barlow = Barlow({ weight: ["400", "500", "600", "700"], subsets: ["latin"], variable: "--font-barlow", display: "swap" });
-const condensed = Barlow_Condensed({ weight: ["600", "700"], subsets: ["latin"], variable: "--font-barlow-condensed", display: "swap" });
+const condensed = Barlow_Condensed({ weight: ["600", "700", "800"], style: ["normal", "italic"], subsets: ["latin"], variable: "--font-barlow-condensed", display: "swap" });
 const noto = Noto_Sans_KR({ weight: ["400", "500", "700"], subsets: ["latin"], variable: "--font-noto-kr", display: "swap" });
 
 export const metadata: Metadata = {
@@ -15,7 +15,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0c0e",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

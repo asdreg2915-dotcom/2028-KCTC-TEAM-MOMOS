@@ -32,6 +32,7 @@ export function normalizeSession(s: Session): Session {
     ...s,
     startedAt: s.startedAt ?? null,
     timeMs: s.timeMs ?? null,
+    untimed: s.untimed ?? false,
     beans: beans as string[],
     sets: legacy.map((x) => ({
       marks: x.marks ?? ([0, 1, 2].map((i) => (x.pick === i ? "o" : null)) as SetRecord["marks"]),
@@ -154,6 +155,7 @@ export function createSession(input: {
     submittedAt: null,
     startedAt: null,
     timeMs: null,
+    untimed: false,
   };
   update((db) => ({ ...db, sessions: [session, ...db.sessions] }));
   return session;
@@ -192,12 +194,32 @@ export function cycleMark(id: string, index: number, cup: CupIndex) {
   }));
 }
 
-/** 제출. 이후 채점 단계로 */
-export function submitSession(id: string) {
-  patchSession(id, (s) => ({ ...s, status: "submitted", submittedAt: Date.now() }));
+/** 타이머 시작 (이미 시작했으면 그대로) */
+export function startTimer(id: string) {
+  patchSession(id, (s) => (s.startedAt ? s : { ...s, startedAt: Date.now(), untimed: false }));
 }
 
-/** 실물 타이머로 잰 기록 시간 (비우면 null) */
+/** 타이머 없이 기록 */
+export function skipTimer(id: string) {
+  patchSession(id, (s) => ({ ...s, untimed: true }));
+}
+
+/**
+ * 제출 = 손 들고 "타임". 타이머가 돌고 있었으면 그 순간 시간이 멈추고 기록된다.
+ * 시간은 제한 시간을 넘지 않는다. 다시 고친 뒤 제출하면 처음 기록을 지킨다.
+ */
+export function submitSession(id: string, limitMs: number) {
+  const now = Date.now();
+  patchSession(id, (s) => ({
+    ...s,
+    status: "submitted",
+    submittedAt: s.submittedAt ?? now,
+    // 대회 기록처럼 초 단위로 (버림)
+    timeMs: s.timeMs ?? (s.startedAt ? Math.min(Math.floor((now - s.startedAt) / 1000) * 1000, limitMs) : null),
+  }));
+}
+
+/** 기록 시간 손으로 고치기 (비우면 null) */
 export function setTime(id: string, timeMs: number | null) {
   patchSession(id, (s) => ({ ...s, timeMs }));
 }

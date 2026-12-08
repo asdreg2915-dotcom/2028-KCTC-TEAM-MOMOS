@@ -59,7 +59,7 @@ export default function SharePage() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="label">점수</h2>
-            <p className="num text-hero">
+            <p className="num-x text-hero">
               {sc.correct}
               <span className="text-stat text-sub">/{sc.total}</span>
             </p>

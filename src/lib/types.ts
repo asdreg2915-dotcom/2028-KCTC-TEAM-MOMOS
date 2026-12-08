@@ -32,9 +32,11 @@ export interface Session {
   note: string;
   createdAt: number;
   submittedAt: number | null;
-  /** 예전 앱 타이머 시작 시각 (지금은 쓰지 않음, 옛 기록 호환) */
+  /** 타이머 시작 시각. 시작 전이면 null */
   startedAt: number | null;
-  /** 실물 타이머로 잰 기록 시간. 입력 안 하면 null */
+  /** 타이머 없이 기록하기로 했으면 true (지난 연습 옮겨 적기 등) */
+  untimed: boolean;
+  /** 기록 시간: 시작 → 제출("타임"), 제한 시간에서 멈춤. 손으로 고칠 수 있다 */
   timeMs: number | null;
 }
 

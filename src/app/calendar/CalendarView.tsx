@@ -8,7 +8,7 @@ import TabBar from "@/components/TabBar";
 import TopBar from "@/components/TopBar";
 import { card, field, KO_WEEK, secondaryBtn, shell, textBtn } from "@/components/ui";
 import { koDate, monthWeeks } from "@/lib/calendar";
-import { accuracy } from "@/lib/stats";
+import { accuracy, badges } from "@/lib/stats";
 import { activeProfile, addPlan, createSession, deletePlan, parseYmd, today, useDb, ymd } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
 
@@ -93,7 +93,7 @@ export default function CalendarView() {
           <button type="button" onClick={() => move(-1)} aria-label="이전 달" className={`${textBtn} -ml-3`}>
             <Icon name="back" />
           </button>
-          <h2 className="num text-stat">
+          <h2 className="num-x text-stat">
             {view.y}. {view.m + 1}
           </h2>
           <button type="button" onClick={() => move(1)} aria-label="다음 달" className={`${textBtn} -mr-3`}>
@@ -167,7 +167,7 @@ export default function CalendarView() {
       <h2 className="mt-2 text-lead font-bold">{koDate(selected)}</h2>
 
       {daySessions.map((s) => (
-        <SessionCard key={s.id} session={s} />
+        <SessionCard key={s.id} session={s} author={me.name} badges={badges(s, sessions)} />
       ))}
       <div className="grid grid-cols-2 gap-2">
         {([8, 6] as SetCount[]).map((n) => (
