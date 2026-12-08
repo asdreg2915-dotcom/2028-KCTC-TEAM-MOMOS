@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import SessionCard from "@/components/SessionCard";
 import TabBar from "@/components/TabBar";
 import TopBar from "@/components/TopBar";
-import { card, field, KO_WEEK, metrics, secondaryBtn, shell, textBtn } from "@/components/ui";
+import { card, field, KO_WEEK, metrics, secondaryBtn, shell, smallPrimaryBtn, textBtn, TYPE } from "@/components/ui";
 import { koDate, monthWeeks } from "@/lib/calendar";
 import { accuracy } from "@/lib/stats";
 import { activeProfile, addPlan, createSession, deletePlan, parseYmd, today, useDb, ymd } from "@/lib/store";
@@ -35,7 +35,13 @@ function CalendarBody() {
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
 
-  if (!db) return null;
+  if (!db)
+    return (
+      <main className={shell} aria-busy>
+        <TopBar title="캘린더" />
+        <TabBar />
+      </main>
+    );
   const me = activeProfile(db);
   if (!me) {
     return (
@@ -178,7 +184,7 @@ function CalendarBody() {
       <div className="grid grid-cols-2 gap-2">
         {([8, 6] as SetCount[]).map((n) => (
           <button key={n} type="button" onClick={() => start(n)} className={secondaryBtn}>
-            <Icon name="plus" className="size-5" /> {n}세트 답안지
+            <Icon name="plus" className={`size-5 ${TYPE[n].text}`} /> {n}세트 답안지
           </button>
         ))}
       </div>
@@ -210,7 +216,7 @@ function CalendarBody() {
             className={`${field} min-w-40 flex-1`}
           />
           <input id="plan-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간 (선택)" className={`${field} w-28`} />
-          <button type="submit" disabled={!title.trim()} className="min-h-12 rounded-btn bg-accent px-4 text-body font-bold text-on-accent disabled:opacity-30">
+          <button type="submit" disabled={!title.trim()} className={smallPrimaryBtn}>
             추가
           </button>
         </form>

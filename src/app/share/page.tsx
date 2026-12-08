@@ -6,14 +6,12 @@ import { useMemo, useSyncExternalStore } from "react";
 import AnswerGrid from "@/components/AnswerGrid";
 import BeanSet from "@/components/BeanSet";
 import Placement from "@/components/Placement";
-import SetStrip from "@/components/SetStrip";
+import ResultCard from "@/components/ResultCard";
 import TopBar from "@/components/TopBar";
-import { card, cardBase, metrics, primaryBtn, shellPlain } from "@/components/ui";
+import { cardBase, primaryBtn, shellPlain } from "@/components/ui";
 import { koDate } from "@/lib/calendar";
-import { clock } from "@/lib/rules";
 import { score } from "@/lib/score";
 import { decodeShare } from "@/lib/share";
-import { pct } from "@/lib/stats";
 import { activeProfile, importSession, useDb } from "@/lib/store";
 
 function subscribeHash(cb: () => void) {
@@ -27,7 +25,7 @@ export default function SharePage() {
   const db = useDb();
   const router = useRouter();
 
-  if (hash === null || !db) return null;
+  if (hash === null || !db) return <main className={shellPlain} aria-busy />;
 
   if (!payload) {
     return (
@@ -39,7 +37,6 @@ export default function SharePage() {
   }
 
   const { author, session } = payload;
-  const sc = score(session);
   const me = activeProfile(db);
 
   const save = () => {
@@ -56,33 +53,14 @@ export default function SharePage() {
         {koDate(session.date)}
       </p>
 
-      <section className={card} aria-label="결과">
-        <dl className={`${metrics} items-end`}>
-          <div>
-            <dt className="label">점수</dt>
-            <dd className="num-x text-hero">
-              {sc.correct}
-              <span className="text-stat text-sub">/{sc.total}</span>
-            </dd>
-          </div>
-          <div>
-            <dt className="label">정답률</dt>
-            <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
-          </div>
-          <div>
-            <dt className="label">시간</dt>
-            <dd className="num text-stat">{session.timeMs !== null ? clock(session.timeMs) : "—"}</dd>
-          </div>
-        </dl>
-        <SetStrip session={session} />
-      </section>
+      <ResultCard session={session} />
 
       <section className={`${cardBase} gap-3`} aria-label="답안지">
         <h2 className="label">답안지</h2>
         <AnswerGrid sets={session.sets} mode="view" />
       </section>
 
-      {sc.done && <Placement session={session} correct={sc.correct} />}
+      {score(session).done && <Placement session={session} correct={score(session).correct} />}
 
       <BeanSet beans={session.beans} />
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createProfile } from "@/lib/store";
-import { field } from "./ui";
+import { field, smallPrimaryBtn } from "./ui";
 
 export default function ProfileForm({ onDone }: { onDone?: () => void }) {
   const [name, setName] = useState("");
@@ -26,7 +26,7 @@ export default function ProfileForm({ onDone }: { onDone?: () => void }) {
         aria-label="프로필 이름"
         className={`${field} flex-1`}
       />
-      <button type="submit" disabled={!name.trim()} className="min-h-12 rounded-btn bg-accent px-5 text-body font-bold text-on-accent disabled:opacity-30">
+      <button type="submit" disabled={!name.trim()} className={smallPrimaryBtn}>
         만들기
       </button>
     </form>

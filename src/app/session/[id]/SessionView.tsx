@@ -2,44 +2,30 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import AnswerGrid from "@/components/AnswerGrid";
 import BeanSet from "@/components/BeanSet";
-import Icon from "@/components/Icon";
+import MoreMenu from "@/components/MoreMenu";
+import NoteField from "@/components/NoteField";
 import Placement from "@/components/Placement";
-import SetStrip from "@/components/SetStrip";
+import ResultCard from "@/components/ResultCard";
 import ShareButtons from "@/components/ShareButtons";
+import { ReadyScreen, RunningClock } from "@/components/Timer";
 import TopBar from "@/components/TopBar";
-import { card, cardBase, chip, field, metrics, primaryBtn, shellPlain, textBtn, TYPE } from "@/components/ui";
+import { cardBase, chip, field, primaryBtn, shellPlain } from "@/components/ui";
 import { koDate } from "@/lib/calendar";
-import { callText, clock, limitMs, parseClock, timeCalls } from "@/lib/rules";
+import { limitMs } from "@/lib/rules";
 import { score } from "@/lib/score";
-import { pct } from "@/lib/stats";
 import { cycleMark, deleteSession, patchSession, patchSet, setTime, skipTimer, startTimer, submitSession, useDb } from "@/lib/store";
-import type { CupIndex, Session } from "@/lib/types";
+import type { CupIndex } from "@/lib/types";
+import { useCountdown } from "@/lib/useCountdown";
 
 export default function SessionView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const db = useDb();
   const [editTitle, setEditTitle] = useState(false);
-  const [menu, setMenu] = useState(false);
   const [sound, setSound] = useState(true);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // 더보기 메뉴: 바깥을 누르거나 Esc로 닫는다
-  useEffect(() => {
-    if (!menu) return;
-    const outside = (e: PointerEvent) => !menuRef.current?.contains(e.target as Node) && setMenu(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", esc);
-    menuRef.current?.querySelector<HTMLButtonElement>("[role=menuitem]")?.focus();
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [menu]);
 
   const session = db?.sessions.find((s) => s.id === id);
   const timer = useCountdown(session, sound);
@@ -51,13 +37,13 @@ export default function SessionView() {
     return [...names].sort();
   }, [db]);
 
-  if (!db) return null;
+  if (!db) return <main className={shellPlain} aria-busy />;
   if (!session) {
     return (
       <main className={shellPlain}>
         <TopBar back="/" title="기록 없음" />
         <p className="text-body text-sub">기록을 찾을 수 없습니다.</p>
-        <Link href="/" className="text-body font-semibold text-accent">
+        <Link href="/" className="flex min-h-11 items-center text-body font-semibold text-accent">
           홈으로
         </Link>
       </main>
@@ -65,7 +51,6 @@ export default function SessionView() {
   }
 
   const answering = session.status === "answering";
-  const type = TYPE[session.setCount];
   const limit = limitMs(session.setCount);
   /** 처음 푸는 중일 때만 타이머 (다시 고치기는 시간 없이) */
   const fresh = answering && session.submittedAt === null && !session.untimed;
@@ -85,39 +70,30 @@ export default function SessionView() {
     submitSession(session.id, limit);
   };
 
-  const reopen = () => {
-    if (!confirm("답안을 다시 고칠까요? 채점 기록은 그대로 남아요.")) return;
-    patchSession(session.id, (s) => ({ ...s, status: "answering" }));
-  };
-
-  const remove = () => {
-    if (!confirm("이 기록을 삭제할까요?")) return;
-    deleteSession(session.id);
-    router.replace("/");
-  };
-
-  const menuItem = "flex min-h-12 w-full items-center px-4 text-left text-body";
+  const menu = [
+    { label: "이름·날짜 수정", onSelect: () => setEditTitle(true) },
+    ...(answering
+      ? []
+      : [
+          {
+            label: "답안 다시 고치기",
+            onSelect: () => confirm("답안을 다시 고칠까요? 채점 기록은 그대로 남아요.") && patchSession(session.id, (s) => ({ ...s, status: "answering" })),
+          },
+        ]),
+    {
+      label: "기록 삭제",
+      danger: true,
+      onSelect: () => {
+        if (!confirm("이 기록을 삭제할까요?")) return;
+        deleteSession(session.id);
+        router.replace("/");
+      },
+    },
+  ];
 
   return (
     <main className={`${shellPlain} landscape:max-w-3xl`}>
-      <TopBar
-        back="/"
-        title={session.title || `${session.setCount}세트`}
-        right={
-          <div className="relative" ref={menuRef}>
-            <button type="button" onClick={() => setMenu((v) => !v)} aria-label="더보기" aria-expanded={menu} aria-haspopup="menu" className="-mr-3 flex size-12 items-center justify-center">
-              <Icon name="more" />
-            </button>
-            {menu && (
-              <div role="menu" className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-btn border border-line bg-raised py-1">
-                <button type="button" role="menuitem" className={menuItem} onClick={() => { setMenu(false); setEditTitle(true); }}>이름·날짜 수정</button>
-                {!answering && <button type="button" role="menuitem" className={menuItem} onClick={() => { setMenu(false); reopen(); }}>답안 다시 고치기</button>}
-                <button type="button" role="menuitem" className={`${menuItem} text-bad`} onClick={() => { setMenu(false); remove(); }}>✕ 기록 삭제</button>
-              </div>
-            )}
-          </div>
-        }
-      />
+      <TopBar back="/" title={session.title || `${session.setCount}세트`} right={<MoreMenu items={menu} />} />
 
       <div className="-mt-2 flex flex-wrap items-center gap-2 text-cap text-sub">
         <span className={`${chip} ${answering ? "text-accent" : sc.done ? "text-ok" : "text-warn"}`}>
@@ -152,70 +128,36 @@ export default function SessionView() {
       )}
 
       {ready && (
-        <section className="flex flex-1 flex-col items-center justify-center gap-6 py-6 text-center" aria-label="시작">
-          <p className={`text-cap font-bold ${type.text}`}>
-            {type.name} 규격 · {session.setCount}세트 {session.setCount * 3}잔
-          </p>
-          <p className="num-x text-clock" aria-label={`제한 시간 ${session.setCount}분`}>
-            {clock(limit)}
-          </p>
-          <p className="text-body text-sub">
-            시간 알림 {timeCalls(session.setCount).map((c) => (c >= 60 ? `${c / 60}분` : `${c}초`)).join(" · ")} 전
-            <br />
-            제출이 곧 &quot;타임&quot;. 그 순간 시간이 멈추고 기록돼요.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              timer.unlock();
-              startTimer(session.id);
-            }}
-            className="flex size-36 items-center justify-center rounded-full bg-accent text-title font-bold text-on-accent active:scale-95"
-          >
-            시작
-          </button>
-          <div className="flex items-center gap-2">
-            <SoundToggle on={sound} onChange={setSound} />
-            <button type="button" onClick={() => skipTimer(session.id)} className={`${textBtn} px-2 text-sub`}>
-              타이머 없이 기록
-            </button>
-          </div>
-        </section>
+        <ReadyScreen
+          n={session.setCount}
+          limit={limit}
+          sound={sound}
+          onSound={setSound}
+          onStart={() => {
+            timer.unlock();
+            startTimer(session.id);
+          }}
+          onSkip={() => skipTimer(session.id)}
+        />
       )}
 
-      {running && (
-        <section className="sticky top-[max(env(safe-area-inset-top),0px)] z-10 -mx-4 flex flex-col gap-2 bg-bg px-4 pb-3 pt-2" aria-label="타이머">
-          <div className="flex min-h-11 items-center justify-between gap-2">
-            <span className={`text-cap font-bold ${type.text}`}>남은 시간 · {session.setCount}세트</span>
-            <span className="flex-1 text-center text-body font-bold text-accent" role="alert">
-              {timer.call}
-            </span>
-            <SoundToggle on={sound} onChange={setSound} />
-          </div>
-          <p className="num-x text-center text-clock" role="timer" aria-label={`남은 시간 ${clock(timer.remaining + 999)}`}>
-            {clock(timer.remaining + 999)}
-          </p>
-          <div className="h-1 overflow-hidden rounded-full bg-raised" aria-hidden>
-            <div className="h-full rounded-full bg-accent" style={{ width: `${(timer.remaining / limit) * 100}%` }} />
-          </div>
-        </section>
-      )}
+      {running && <RunningClock n={session.setCount} limit={limit} remaining={timer.remaining} call={timer.call} sound={sound} onSound={setSound} />}
 
-      {!answering && <Result session={session} />}
+      {!answering && <ResultCard session={session} onTimeChange={(ms) => setTime(session.id, ms)} />}
 
       {!ready && (
-      <section className={`${cardBase} gap-3`} aria-label="답안지">
-        <div className="flex items-center justify-between">
-          <h2 className="label">답안지</h2>
-          <span className="text-cap text-sub">{answering ? `O ${picked}/${session.setCount}` : `${session.setCount * 3}잔`}</span>
-        </div>
-        <AnswerGrid sets={session.sets} mode={answering ? "answer" : "grade"} onTap={onTap} />
-        <p className="text-cap text-sub">
-          {answering
-            ? "누를 때마다 O → X → △ → 빈칸. O가 내 답, 세트마다 하나."
-            : "다 같이 정답 컵을 짚을 때 그 칸을 눌러 채점. 초록 테두리 맞힘, 빨강 테두리 틀린 O, 초록 점선 정답 위치."}
-        </p>
-      </section>
+        <section className={`${cardBase} gap-3`} aria-label="답안지">
+          <div className="flex items-center justify-between">
+            <h2 className="label">답안지</h2>
+            <span className="text-cap text-sub">{answering ? `O ${picked}/${session.setCount}` : `${session.setCount * 3}잔`}</span>
+          </div>
+          <AnswerGrid sets={session.sets} mode={answering ? "answer" : "grade"} onTap={onTap} />
+          <p className="text-cap text-sub">
+            {answering
+              ? "누를 때마다 O → X → △ → 빈칸. O가 내 답, 세트마다 하나."
+              : "다 같이 정답 컵을 짚을 때 그 칸을 눌러 채점. 초록 테두리 맞힘, 빨강 테두리 틀린 O, 초록 점선 정답 위치."}
+          </p>
+        </section>
       )}
 
       {answering ? (
@@ -227,179 +169,11 @@ export default function SessionView() {
       ) : (
         <>
           {sc.done && <Placement session={session} correct={sc.correct} />}
-
           <BeanSet beans={session.beans} suggestions={beanNames} onChange={(beans) => patchSession(session.id, (s) => ({ ...s, beans }))} />
-
-          <section className={`${cardBase} gap-2`}>
-            <h2 className="label">복기 노트</h2>
-            <textarea
-              value={session.note}
-              onChange={(e) => patchSession(session.id, (s) => ({ ...s, note: e.target.value }))}
-              rows={6}
-              placeholder="헷갈린 세트, 놓친 향미, 다음에 시도할 것"
-              aria-label="복기 노트"
-              className={`${field} resize-none py-3`}
-            />
-            <span className="text-cap text-sub">입력하는 대로 이 기기에 저장돼요.</span>
-          </section>
-
+          <NoteField value={session.note} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
           <ShareButtons session={session} author={author} />
         </>
       )}
     </main>
-  );
-}
-
-/**
- * 카운트다운: 시작 시각은 저장돼 있어서 새로고침해도 이어진다.
- * 대회 타임키퍼처럼 남은 시간을 알리고(화면 + 진동 + 음성), 0이 되면 제한 시간으로 자동 제출.
- */
-function useCountdown(session: Session | undefined, sound: boolean) {
-  const running = !!session && session.status === "answering" && session.submittedAt === null && !session.untimed && session.startedAt !== null;
-  const limit = session ? limitMs(session.setCount) : 0;
-  const [now, setNow] = useState(0);
-  const [call, setCall] = useState("");
-  const fired = useRef<Set<number> | null>(null);
-
-  useEffect(() => {
-    if (!running) return;
-    const tick = () => setNow(Date.now());
-    const first = setTimeout(tick, 0);
-    const id = setInterval(tick, 200);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [running]);
-
-  // 풀이 중에는 화면이 꺼지지 않게
-  useEffect(() => {
-    if (!running || !("wakeLock" in navigator)) return;
-    let lock: WakeLockSentinel | null = null;
-    navigator.wakeLock.request("screen").then((l) => (lock = l), () => {});
-    return () => {
-      lock?.release().catch(() => {});
-    };
-  }, [running]);
-
-  const remaining = running && now ? Math.max(0, limit - (now - session!.startedAt!)) : limit;
-
-  useEffect(() => {
-    if (!running || !now || !session) return;
-    const left = Math.ceil(remaining / 1000);
-    const calls = timeCalls(session.setCount);
-    // 처음 그릴 때 이미 지난 알림은 다시 울리지 않는다 (새로고침)
-    if (!fired.current) fired.current = new Set(calls.filter((c) => left < c));
-    if (remaining <= 0) {
-      announce("타임 종료", sound);
-      submitSession(session.id, limit);
-      return;
-    }
-    const due = calls.find((c) => left <= c && !fired.current!.has(c));
-    if (due === undefined) return;
-    fired.current.add(due);
-    const text = callText(due);
-    announce(text, sound);
-    const show = setTimeout(() => setCall(text), 0);
-    return () => clearTimeout(show);
-  }, [running, now, remaining, session, limit, sound]);
-
-  // 알림 글자는 4초 뒤 사라진다 (매 틱마다 다시 걸리지 않게 따로 둔다)
-  useEffect(() => {
-    if (!call) return;
-    const hide = setTimeout(() => setCall(""), 4000);
-    return () => clearTimeout(hide);
-  }, [call]);
-
-  /** 시작 버튼을 누를 때 음성을 깨워 둔다 (iOS는 사용자 동작 안에서만 소리가 난다) */
-  const unlock = () => {
-    if (sound && "speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
-  };
-
-  return { remaining, call, unlock };
-}
-
-function announce(text: string, sound: boolean) {
-  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(300);
-  if (!sound || !("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "ko-KR";
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-}
-
-function SoundToggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!on)}
-      aria-pressed={on}
-      aria-label={on ? "음성 알림 켜짐" : "음성 알림 꺼짐"}
-      className={`${textBtn} rounded-full bg-raised ${on ? "text-text" : "text-sub"}`}
-    >
-      <Icon name={on ? "sound" : "mute"} className="size-5" />
-    </button>
-  );
-}
-
-/** 결과 카드: 점수 · 정답률 · 기록 시간 → 세트 띠 */
-function Result({ session }: { session: Session }) {
-  const sc = score(session);
-  return (
-    <section className={card} aria-label="결과">
-      <dl className={`${metrics} items-end`}>
-        <div>
-          <dt className="label">점수</dt>
-          <dd className="num-x text-hero">
-            {sc.correct}
-            <span className="text-stat text-sub">/{sc.total}</span>
-          </dd>
-        </div>
-        <div>
-          <dt className="label">정답률</dt>
-          <dd className="num text-stat">{sc.graded ? `${pct(sc.correct, sc.graded)}%` : "—"}</dd>
-        </div>
-        <TimeField key={session.timeMs ?? "none"} timeMs={session.timeMs} onSave={(ms) => setTime(session.id, ms)} />
-      </dl>
-      <SetStrip session={session} />
-    </section>
-  );
-}
-
-/** 기록 시간: 타이머가 적고, 틀렸으면 m:ss로 고친다 */
-function TimeField({ timeMs, onSave }: { timeMs: number | null; onSave: (ms: number | null) => void }) {
-  const [text, setText] = useState(timeMs === null ? "" : clock(timeMs));
-  const [bad, setBad] = useState(false);
-  return (
-    <div className="relative">
-      <dt className="label">
-        <label htmlFor="time-input">시간</label>
-      </dt>
-      <dd>
-        <input
-          id="time-input"
-          inputMode="numeric"
-          value={text}
-          placeholder="m:ss"
-          onChange={(e) => {
-            setText(e.target.value);
-            setBad(false);
-          }}
-          onBlur={() => {
-            if (!text.trim()) return onSave(null);
-            const ms = parseClock(text);
-            if (ms === null) return setBad(true);
-            onSave(ms);
-          }}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          aria-invalid={bad}
-          aria-describedby="time-help"
-          className={`num -ml-2 -mb-1 h-11 w-full rounded-cell border-b-2 border-dashed bg-transparent px-2 text-stat text-text placeholder:text-sub focus:bg-raised focus:outline-none ${bad ? "border-bad" : "border-line focus:border-accent"}`}
-        />
-        <span id="time-help" className={bad ? "absolute top-full mt-1 text-cap text-bad" : "sr-only"}>
-          {bad ? "예: 3:12" : "눌러서 m:ss로 고칠 수 있어요"}
-        </span>
-      </dd>
-    </div>
   );
 }

@@ -32,7 +32,13 @@ const FILTERS: { key: Filter; label: string }[] = [
 export default function StatsPage() {
   const db = useDb();
   const [filter, setFilter] = useState<Filter>("all");
-  if (!db) return null;
+  if (!db)
+    return (
+      <main className={shell} aria-busy>
+        <TopBar title="통계" />
+        <TabBar />
+      </main>
+    );
   const me = activeProfile(db);
   if (!me) {
     return (
@@ -63,13 +69,22 @@ export default function StatsPage() {
         aria-label="세트 수"
         className="grid grid-cols-3 gap-1 rounded-btn bg-surface p-1"
       >
-        {FILTERS.map((f) => (
+        {FILTERS.map((f, i) => (
           <button
             key={f.key}
             type="button"
             role="radio"
             aria-checked={filter === f.key}
+            tabIndex={filter === f.key ? 0 : -1}
             onClick={() => setFilter(f.key)}
+            onKeyDown={(e) => {
+              const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+              if (!step) return;
+              e.preventDefault();
+              const next = (i + step + FILTERS.length) % FILTERS.length;
+              setFilter(FILTERS[next].key);
+              (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+            }}
             className={`min-h-11 rounded-cell text-body font-semibold ${filter === f.key ? "bg-raised text-text" : "text-sub"}`}
           >
             {f.label}

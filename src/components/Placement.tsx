@@ -9,7 +9,7 @@ export default function Placement({ session, correct }: { session: Session; corr
     <section className={card}>
       <div>
         <h2 className="label">KCTC 2027 기준</h2>
-        <p className="mt-1 text-body text-sub">
+        <p className="mt-1 text-cap text-sub">
           {session.timeMs === null
             ? "시간을 입력하지 않아 같은 개수 중 가장 느린 자리로 계산했어요."
             : `${correct}/${session.setCount} · ${fmtSec(Math.floor(session.timeMs / 1000))}로 그 대회에 나갔다면`}

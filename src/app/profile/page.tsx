@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
 import TopBar from "@/components/TopBar";
 import { card, cardBase, chip, shellPlain, textBtn } from "@/components/ui";
@@ -10,7 +11,7 @@ import { deleteProfile, renameProfile, setActiveProfile, useDb } from "@/lib/sto
 export default function ProfilePage() {
   const db = useDb();
   const router = useRouter();
-  if (!db) return null;
+  if (!db) return <main className={shellPlain} aria-busy />;
 
   return (
     <main className={shellPlain}>
@@ -62,8 +63,9 @@ export default function ProfilePage() {
                   if (confirm(`'${p.name}' 프로필과 기록 ${list.length}개를 모두 삭제할까요?`)) deleteProfile(p.id);
                 }}
                 aria-label={`${p.name} 삭제`}
-                className={`${textBtn} -mr-2 px-2 text-bad`}
+                className={`${textBtn} -mr-2 gap-1 px-2 text-bad`}
               >
+                <Icon name="x" className="size-4" />
                 삭제
               </button>
             </li>

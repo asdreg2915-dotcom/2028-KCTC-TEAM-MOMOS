@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
 import SessionCard from "@/components/SessionCard";
 import TabBar from "@/components/TabBar";
-import { card, KO_WEEK, metrics, shell } from "@/components/ui";
+import { card, KO_WEEK, metrics, shell, TYPE } from "@/components/ui";
 import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
 import { activeProfile, createSession, today, useDb } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
@@ -14,7 +14,12 @@ import type { SetCount } from "@/lib/types";
 export default function Home() {
   const db = useDb();
   const router = useRouter();
-  if (!db) return null;
+  if (!db)
+    return (
+      <main className={shell} aria-busy>
+        <TabBar />
+      </main>
+    );
 
   const me = activeProfile(db);
   if (!me) {
@@ -63,9 +68,10 @@ export default function Home() {
             <p className="num-x text-hero">{weekAcc.rate === null ? "—" : `${weekAcc.rate}%`}</p>
             <p className="text-cap text-sub">{weekAcc.graded ? `${weekAcc.graded}세트 중 ${weekAcc.correct}세트` : "채점한 세트가 아직 없어요"}</p>
           </div>
-          <div className="flex h-20 items-end gap-1" role="img" aria-label={`요일별 세션 수 ${week.perDay.join(", ")}`}>
+          <div className="flex h-24 items-end gap-1" role="img" aria-label={`요일별 세션 수 ${week.perDay.map((n, i) => `${KO_WEEK[i]} ${n}`).join(", ")}`}>
             {week.perDay.map((n, i) => (
               <div key={i} className="flex h-full w-4 flex-col items-center justify-end gap-1">
+                <span className={`num text-cap ${i === todayIdx ? "text-accent" : "text-sub"}`}>{n || ""}</span>
                 <span
                   className={`w-full rounded-t-mark ${i === todayIdx ? "bg-accent" : n ? "bg-sub" : "bg-raised"}`}
                   style={{ height: `${n ? (n / maxDay) * 70 : 6}%` }}
@@ -88,7 +94,7 @@ export default function Home() {
       </section>
 
       <div className="mt-2 flex items-center justify-between">
-        <h2 className="label">최근 기록</h2>
+        <h2 className="text-lead font-bold">최근 기록</h2>
         {mine.length > 0 && (
           <Link href="/stats" className="flex min-h-11 items-center text-body font-semibold text-accent">
             통계 보기
@@ -126,7 +132,7 @@ function StartButton({ n, sub, onClick, primary }: { n: SetCount; sub: string; o
       onClick={onClick}
       className={`flex flex-col items-start gap-1 rounded-card p-4 text-left active:opacity-80 ${primary ? "bg-accent text-on-accent" : "bg-surface text-text"}`}
     >
-      <span className="flex w-full items-center justify-between text-cap font-bold uppercase">
+      <span className={`flex w-full items-center justify-between text-cap font-bold uppercase ${primary ? "" : TYPE[n].text}`}>
         새 답안지 <Icon name="plus" className="size-5" />
       </span>
       <span className="num text-stat">{n}세트</span>

@@ -23,7 +23,11 @@
   - 카드 간격을 바꿀 때는 `card`(gap-4 포함)가 아니라 `cardBase` + `gap-N`
   - 누르는 것은 44px 이상. 예외: 차트 막대(값이 이미 적혀 있음), 답안지 칸(8열이 한 화면에 들어가는 것이 우선, 카드 폭을 나눠 최대 56px)
 - 글꼴: Barlow(`font-sans`) + Noto Sans KR, 숫자는 Barlow Condensed — `.num`(굵게), `.num-x`(800 기울임, 히어로 숫자·타이머)
-- 공통 클래스는 `src/components/ui.ts`(`shell`, `shellPlain`, `card`, `primaryBtn`, `secondaryBtn`, `textBtn`, `field`, `chip`, `TYPE`), 아이콘은 `Icon.tsx`. 새 화면은 이것부터 조립한다
+- 공통 클래스는 `src/components/ui.ts`(`shell`, `shellPlain`, `card`, `cardBase`, `metrics`, `primaryBtn`, `smallPrimaryBtn`(입력칸 옆), `secondaryBtn`, `textBtn`, `field`, `chip`, `TYPE`), 아이콘은 `Icon.tsx`. 새 화면은 이것부터 조립한다
+  - 조각: `ResultCard`(답안지·공유 공용), `Timer`(`ReadyScreen`·`RunningClock`·`SoundToggle`), `MoreMenu`(⋯ 메뉴), `NoteField`(0.5초 멈추면 저장), 타이머 로직은 `src/lib/useCountdown.ts`
+  - 카드 밖 소제목은 `text-lead font-bold`, 카드 안 라벨은 `.label`, 설명 글은 `text-cap text-sub`
+  - 한 파일 250줄 이내. 넘으면 조각으로 나눈다
+  - 데이터가 아직 없을 때(첫 그림)도 빈 화면 대신 머리줄·탭 막대는 그린다. 예상 못 한 오류는 `app/error.tsx`(이 Next 버전은 `retry` prop)
 
 ## 도메인
 - 답안지 = 테이블 배열 그대로: 한 열이 한 세트(컵 3잔), 6세트 또는 8세트

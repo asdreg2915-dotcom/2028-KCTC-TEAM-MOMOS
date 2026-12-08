@@ -21,6 +21,10 @@ export const card = `${cardBase} gap-4`;
 export const primaryBtn =
   "flex min-h-14 items-center justify-center gap-2 rounded-full bg-accent px-5 text-lead font-bold text-on-accent active:opacity-80 disabled:opacity-30";
 
+/** 입력칸 옆 작은 주 버튼 (추가 · 만들기). 입력칸과 같은 높이·모서리 */
+export const smallPrimaryBtn =
+  "flex min-h-12 shrink-0 items-center justify-center gap-1 rounded-btn bg-accent px-4 text-body font-bold text-on-accent active:opacity-80 disabled:opacity-30";
+
 /** 보조 버튼 */
 export const secondaryBtn =
   "flex min-h-12 items-center justify-center gap-2 rounded-btn bg-raised px-4 text-body font-semibold text-text active:opacity-80 disabled:opacity-30";
