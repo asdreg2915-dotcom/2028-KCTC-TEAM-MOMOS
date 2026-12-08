@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
 import BeanSet from "@/components/BeanSet";
 import CupGrid from "@/components/CupGrid";
-import TopBar from "@/components/TopBar";
-import { primaryBtn, shell as baseShell } from "@/components/ui";
+import Header from "@/components/Header";
+import { card, primaryBtn, shell as baseShell } from "@/components/ui";
 import { score } from "@/lib/score";
 import { decodeShare } from "@/lib/share";
 import { activeProfile, importSession, useDb } from "@/lib/store";
@@ -29,9 +29,9 @@ export default function SharePage() {
   if (!payload) {
     return (
       <main className={`${shell} text-center`}>
-        <TopBar back={{ href: "/", label: "홈" }} />
+        <Header back="/" />
         <p className="text-muted">공유 링크가 올바르지 않아요.</p>
-        <Link href="/" className="text-main underline">
+        <Link href="/" className="font-mono text-sm underline">
           홈으로
         </Link>
       </main>
@@ -50,29 +50,28 @@ export default function SharePage() {
 
   return (
     <main className={shell}>
-      <TopBar back={{ href: "/", label: "홈" }} title={`${author}님의 기록`} />
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-hand text-[32px] font-bold leading-none">
-            {session.title || `${session.setCount}세트 트라이앵귤레이션`}
-          </h1>
-          <p className="text-sm text-muted">
-            {session.date}
-          </p>
-        </div>
-        <div className="hl shrink-0 font-hand text-5xl font-bold leading-none">
-          {sc.correct}
-          <span className="text-2xl text-muted">/{sc.total}</span>
-        </div>
-      </header>
-
-      <CupGrid sets={session.sets} mode="view" />
+      <Header back="/" label={`${author}님의 기록`} />
+      <section className={`${card} flex flex-col gap-4 px-4 pb-4 pt-5`}>
+        <header className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em]">
+              {session.title || `${session.setCount}세트 트라이앵귤레이션`}
+            </h1>
+            <p className="mt-1.5 font-mono text-xs text-muted">{session.date}</p>
+          </div>
+          <div className="shrink-0 text-5xl font-bold leading-none tracking-tighter tabular-nums">
+            {sc.correct}
+            <span className="text-2xl text-muted">/{sc.total}</span>
+          </div>
+        </header>
+        <CupGrid sets={session.sets} mode="view" />
+      </section>
 
       <BeanSet beans={session.beans} />
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-hand text-[26px] font-bold leading-none">복기 노트</h2>
-        <p className="sketch-a whitespace-pre-wrap border-2 border-ink bg-cell p-4 text-sm leading-relaxed">
+        <span className="label">[ 복기 노트 ]</span>
+        <p className={`${card} whitespace-pre-wrap p-4 text-sm leading-relaxed`}>
           {session.note.trim() || "작성된 노트가 없어요."}
         </p>
       </section>
@@ -86,7 +85,7 @@ export default function SharePage() {
           {me.name} 프로필에 사본 저장
         </button>
       ) : (
-        <Link href="/" className="text-center text-sm text-main underline">
+        <Link href="/" className="text-center font-mono text-sm underline">
           프로필을 만들면 이 기록을 저장할 수 있어요
         </Link>
       )}

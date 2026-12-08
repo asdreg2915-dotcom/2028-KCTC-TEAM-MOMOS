@@ -1,21 +1,25 @@
 /** 화면 공통 여백 (노치·홈바 안전영역 포함) */
 export const shell =
-  "mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pb-[max(env(safe-area-inset-bottom),2rem)]";
+  "mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(env(safe-area-inset-bottom),2rem)]";
 
-/** 마커 그림자가 있는 손그림 주 버튼 */
+/** 검정 주 버튼 */
 export const primaryBtn =
-  "sketch marker-shadow border-2 border-ink bg-main py-3 font-hand text-2xl font-bold text-white disabled:opacity-40 dark:text-bg";
+  "rounded-2xl bg-ink py-4 text-base font-bold text-bg active:opacity-80 disabled:opacity-30";
 
+/** [+] 처럼 대괄호로 쓰는 모노 텍스트 버튼 */
+export const textBtn =
+  "font-mono text-sm uppercase tracking-wide text-ink active:opacity-60";
+
+/** 흰 카드 위 보조 버튼 */
 export const ghostBtn =
-  "sketch-a marker-shadow border-2 border-ink bg-cell py-2.5 font-hand text-xl font-bold";
+  "rounded-2xl border border-line bg-cell py-3 text-sm font-medium active:bg-tile";
 
 export const field =
-  "sketch-b border-2 border-ink bg-cell px-3.5 py-2.5 text-base placeholder:text-muted/70 focus:border-main focus:outline-none";
+  "rounded-xl border border-line bg-cell px-3 py-2.5 text-base placeholder:text-muted/70 focus:border-ink focus:outline-none";
 
-/** 손글씨 제목 */
-export const h1 = "font-hand text-[38px] font-bold leading-none";
-export const h2 = "font-hand text-[26px] font-bold leading-none";
+export const card = "rounded-[20px] bg-cell";
 
-/** Balsamiq 노란 메모(콜아웃) */
-export const note =
-  "sketch-c border-2 border-ink bg-note px-3 py-2 text-sm text-black";
+/** ① ② … ⑳ */
+export const circled = (n: number) => (n >= 1 && n <= 20 ? String.fromCharCode(0x245f + n) : `(${n})`);
+
+export const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];

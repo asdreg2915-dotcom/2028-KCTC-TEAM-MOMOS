@@ -1,10 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { CupIndex, Db, Mark, Profile, Session, SetCount, SetRecord } from "./types";
+import type { CupIndex, Db, Mark, Plan, Profile, Session, SetCount, SetRecord } from "./types";
 
 const KEY = "kctc-momos:v1";
-const EMPTY: Db = { version: 1, profiles: [], activeProfileId: null, sessions: [] };
+const EMPTY: Db = { version: 1, profiles: [], activeProfileId: null, sessions: [], plans: [] };
 
 let cache: Db | null = null;
 const listeners = new Set<() => void>();
@@ -40,7 +40,7 @@ export function normalizeSession(s: Session): Session {
 }
 
 function normalize(db: Db): Db {
-  return { ...db, sessions: db.sessions.map(normalizeSession) };
+  return { ...db, plans: db.plans ?? [], sessions: db.sessions.map(normalizeSession) };
 }
 
 function save(next: Db) {
@@ -82,10 +82,18 @@ export const emptySet = (): SetRecord => ({
   answer: null,
 });
 
-export function today() {
-  const d = new Date();
+/** 로컬 날짜 YYYY-MM-DD (toISOString은 UTC라 쓰지 않는다) */
+export function ymd(d: Date) {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export const today = () => ymd(new Date());
+
+/** "YYYY-MM-DD"를 로컬 자정 Date로 (new Date(str)은 UTC로 읽는다) */
+export function parseYmd(s: string) {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
 }
 
 export function activeProfile(db: Db): Profile | null {
@@ -120,6 +128,7 @@ export function deleteProfile(id: string) {
       ...db,
       profiles,
       sessions: db.sessions.filter((s) => s.profileId !== id),
+      plans: db.plans.filter((p) => p.profileId !== id),
       activeProfileId:
         db.activeProfileId === id ? (profiles[0]?.id ?? null) : db.activeProfileId,
     };
@@ -188,4 +197,13 @@ export function importSession(shared: Session, profileId: string): Session {
   const copy: Session = { ...shared, id: newId(), profileId, createdAt: Date.now() };
   update((db) => ({ ...db, sessions: [copy, ...db.sessions] }));
   return copy;
+}
+
+export function addPlan(input: Omit<Plan, "id" | "createdAt">) {
+  const plan: Plan = { ...input, title: input.title.trim(), id: newId(), createdAt: Date.now() };
+  update((db) => ({ ...db, plans: [...db.plans, plan] }));
+}
+
+export function deletePlan(id: string) {
+  update((db) => ({ ...db, plans: db.plans.filter((p) => p.id !== id) }));
 }

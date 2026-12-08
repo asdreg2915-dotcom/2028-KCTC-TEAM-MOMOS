@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { encodeShare, shareText } from "@/lib/share";
 import type { Session } from "@/lib/types";
-import { ghostBtn, primaryBtn } from "./ui";
+import { primaryBtn } from "./ui";
 
 export default function ShareButtons({ session, author }: { session: Session; author: string }) {
   const [msg, setMsg] = useState("");
@@ -39,7 +39,8 @@ export default function ShareButtons({ session, author }: { session: Session; au
     flash("요약을 복사했어요");
   };
 
-  const btn = ghostBtn;
+  const btn =
+    "rounded-2xl bg-cell py-3 font-mono text-sm uppercase tracking-wide active:bg-tile";
 
   return (
     <div className="flex flex-col gap-2">
@@ -48,18 +49,18 @@ export default function ShareButtons({ session, author }: { session: Session; au
         onClick={share}
         className={primaryBtn}
       >
-        공유하기 (카톡 등)
+        공유하기 · 카톡 등
       </button>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={copyLink} className={btn}>
-          링크 복사
+          [↗] 링크 복사
         </button>
         <button type="button" onClick={copyText} className={btn}>
-          요약 텍스트 복사
+          [≡] 요약 복사
         </button>
       </div>
-      <p className="h-5 text-center font-hand text-lg text-ok">{msg}</p>
-      <p className="text-xs text-muted">
+      <p className="h-4 text-center font-mono text-xs text-ok">{msg}</p>
+      <p className="font-mono text-xs leading-relaxed text-muted">
         링크를 연 팀원은 답안지·원두·복기 노트를 보고 자기 기록으로 저장할 수 있어요.
       </p>
     </div>

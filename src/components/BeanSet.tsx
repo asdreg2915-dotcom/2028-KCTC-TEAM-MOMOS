@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { field } from "./ui";
+import { card, circled, field } from "./ui";
 
 interface Props {
   beans: string[];
@@ -10,7 +10,7 @@ interface Props {
   onChange?: (beans: string[]) => void;
 }
 
-/** 세션 전체 문제 원두 목록: "문제 원두 4종" */
+/** 세션 전체 문제 원두: 카탈로그 스펙 목록처럼 ① ② … */
 export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
   const listId = useId();
   const [draft, setDraft] = useState("");
@@ -23,27 +23,29 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
   };
 
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-hand text-[26px] font-bold leading-none">
-        문제 원두{" "}
-        <span className="text-main tabular-nums">{beans.length}</span>
-        <span className="text-main">종</span>
-      </h2>
+    <section className={`${card} flex flex-col gap-3 p-4`}>
+      <div className="flex items-baseline justify-between">
+        <span className="label">[ 문제 원두 ]</span>
+        <span className="text-3xl font-bold leading-none tracking-tight tabular-nums">
+          {beans.length}
+          <span className="text-base font-medium">종</span>
+        </span>
+      </div>
 
       {beans.length > 0 ? (
-        <ol className="flex flex-col divide-y-2 divide-dashed divide-ink/25">
+        <ol className="flex flex-col">
           {beans.map((b, i) => (
-            <li key={b} className="flex items-center gap-3 py-2">
-              <span className="w-6 font-hand text-xl font-bold text-main">{i + 1}.</span>
+            <li key={b} className="flex items-center gap-3 border-b border-line py-2.5">
+              <span className="text-muted">{circled(i + 1)}</span>
               <span className="flex-1 font-medium">{b}</span>
               {onChange && (
                 <button
                   type="button"
                   onClick={() => onChange(beans.filter((x) => x !== b))}
                   aria-label={`${b} 삭제`}
-                  className="px-2 py-1 text-sm text-muted"
+                  className="font-mono text-xs text-muted"
                 >
-                  삭제
+                  [×]
                 </button>
               )}
             </li>
@@ -75,14 +77,14 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
             onChange={(e) => setDraft(e.target.value)}
             placeholder="원두 이름 (예: 에티오피아 구지)"
             aria-label="문제 원두 이름"
-            className={`${field} flex-1`}
+            className={`${field} flex-1 bg-tile`}
           />
           <button
             type="submit"
             disabled={!draft.trim()}
-            className="sketch-c marker-shadow border-2 border-ink bg-main px-4 font-hand text-xl font-bold text-white disabled:opacity-40 dark:text-bg"
+            className="rounded-xl bg-ink px-4 font-mono text-sm text-bg disabled:opacity-30"
           >
-            추가
+            [+]
           </button>
         </form>
       )}

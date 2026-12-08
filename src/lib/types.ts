@@ -40,9 +40,22 @@ export interface Profile {
   createdAt: number;
 }
 
+/** 캘린더 일정 (훈련 예정, 모의대회 등) */
+export interface Plan {
+  id: string;
+  profileId: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** HH:MM, 비우면 종일 */
+  time: string;
+  title: string;
+  createdAt: number;
+}
+
 export interface Db {
   version: 1;
   profiles: Profile[];
   activeProfileId: string | null;
   sessions: Session[];
+  plans: Plan[];
 }

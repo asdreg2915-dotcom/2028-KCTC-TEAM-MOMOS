@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Balsamiq_Sans, Gaegu, IBM_Plex_Sans_KR } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans_KR, Nanum_Pen_Script } from "next/font/google";
 import "./globals.css";
 
 const plex = IBM_Plex_Sans_KR({
@@ -9,17 +9,17 @@ const plex = IBM_Plex_Sans_KR({
   display: "swap",
 });
 
-const gaegu = Gaegu({
-  weight: ["400", "700"],
+const plexMono = IBM_Plex_Mono({
+  weight: ["400", "500"],
   subsets: ["latin"],
-  variable: "--font-gaegu",
+  variable: "--font-plex-mono",
   display: "swap",
 });
 
-const balsamiq = Balsamiq_Sans({
-  weight: ["400", "700"],
+const pen = Nanum_Pen_Script({
+  weight: "400",
   subsets: ["latin"],
-  variable: "--font-balsamiq",
+  variable: "--font-nanum-pen",
   display: "swap",
 });
 
@@ -33,14 +33,14 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#3a3d41" },
-    { media: "(prefers-color-scheme: dark)", color: "#111214" },
+    { media: "(prefers-color-scheme: light)", color: "#ebeae6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0e" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${plex.variable} ${gaegu.variable} ${balsamiq.variable} h-full antialiased`}>
+    <html lang="ko" className={`${plex.variable} ${plexMono.variable} ${pen.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

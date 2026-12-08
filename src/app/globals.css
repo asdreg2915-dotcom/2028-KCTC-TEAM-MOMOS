@@ -1,41 +1,38 @@
 @import "tailwindcss";
 
-/* VOICE  everyday — 커핑 테이블 옆에서 쓰는 훈련 도구
-   IDEA   Balsamiq 와이어프레임: 흑백 손그림 윤곽, 진회색 툴바, 노란 메모 (손그림 UI 레퍼런스 4번)
-   PICTURE 세트×3행 답안지, 굵은 검은 윤곽 칸에 O/X/△ 펜 표시
-   COLOUR 흰 캔버스, 검은 잉크, 진회색 툴바·주 버튼, 노란 메모 하나, 채점 초록/빨강
-   TYPE   Balsamiq Sans(라틴·숫자) + Gaegu(한글) 손글씨 / IBM Plex Sans KR 본문
-   LAYOUT 폰: 툴바 → 제목 → 답안지 → 조작. 가로: 답안지가 화면 폭 전체 */
+/* VOICE  everyday — 커핑 테이블 옆 훈련 기록. 제품 카탈로그·실험 스펙 시트처럼 정돈된 톤
+   IDEA   Braun 카탈로그 + 스펙 카드: 원문자 번호 ①②, [ 대괄호 ] 모노 라벨, 머리카락 같은 괘선,
+          옆이 파인 티켓 카드, 캘린더엔 손글씨 동그라미 메모
+   PICTURE 세트×3행 답안지 타일(카탈로그 사진 타일처럼 연회색 칸), 월간 캘린더의 큰 날짜 숫자
+   COLOUR 웜 그레이 바탕, 흰 카드, 검정 잉크, 브라운 오렌지 하나(강조), 채점 올리브 그린/레드
+   TYPE   IBM Plex Sans KR(제목·본문, 굵기 대비) + IBM Plex Mono(라벨·숫자) + Nanum Pen Script(손글씨 메모)
+   LAYOUT 폰: 머리줄 → 큰 제목 → 카드(답안지/캘린더) → 스펙 목록. 가로: 답안지가 폭 전체 */
 
 :root {
-  --bg: #ffffff;
-  --ink: #1b1b1b;
-  --muted: #6b6b6b;
-  --line: #c9c9c9;
-  --surface: #eeeeee;
+  --bg: #ebeae6;
+  --ink: #141414;
+  --muted: #76736d;
+  --line: #d3d0c9;
+  --tile: #f3f2ef;
   --cell: #ffffff;
-  --main: #3a3d41;
-  --note: #ffe45c;
-  --chrome: #3a3d41;
-  --ok: #2e8b3e;
-  --ok-soft: #e2f3e5;
-  --bad: #d0392b;
+  --accent: #e0612a;
+  --ok: #4f7a35;
+  --ok-soft: #e4ecdc;
+  --bad: #c2352b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1e2022;
-    --ink: #f0f0f0;
-    --muted: #a0a0a0;
-    --line: #4a4d51;
-    --surface: #2a2d30;
-    --cell: #26292c;
-    --main: #e9e9e9;
-    --note: #e8cc3c;
-    --chrome: #111214;
-    --ok: #4cc26a;
-    --ok-soft: #173a20;
-    --bad: #ff6b5c;
+    --bg: #0f0f0e;
+    --ink: #efede8;
+    --muted: #9b978f;
+    --line: #34322f;
+    --tile: #232220;
+    --cell: #1a1918;
+    --accent: #f07a41;
+    --ok: #8cc06a;
+    --ok-soft: #22301b;
+    --bad: #ff6a5c;
   }
 }
 
@@ -44,16 +41,15 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-surface: var(--surface);
+  --color-tile: var(--tile);
   --color-cell: var(--cell);
-  --color-main: var(--main);
-  --color-note: var(--note);
-  --color-chrome: var(--chrome);
+  --color-accent: var(--accent);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-bad: var(--bad);
-  --font-hand: var(--font-balsamiq), var(--font-gaegu), var(--font-plex), sans-serif;
   --font-sans: var(--font-plex), -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), var(--font-plex), ui-monospace, monospace;
+  --font-pen: var(--font-nanum-pen), var(--font-plex), cursive;
 }
 
 * {
@@ -73,36 +69,17 @@ textarea {
   font-size: 16px;
 }
 
-/* Balsamiq식 윤곽: 거의 직사각형인데 모서리마다 살짝 다르게. 칸마다 a/b/c를 섞는다 */
-.sketch {
-  border-radius: 3px 7px 4px 6px / 6px 3px 7px 4px;
-}
-.sketch-a {
-  border-radius: 6px 3px 7px 4px / 3px 7px 4px 6px;
-}
-.sketch-b {
-  border-radius: 4px 6px 3px 8px / 7px 4px 6px 3px;
-}
-.sketch-c {
-  border-radius: 7px 4px 6px 3px / 4px 6px 3px 7px;
+/* [ 대괄호 ] 모노 라벨 */
+.label {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-/* 마커로 칠한 듯한 딱딱한 그림자 */
-.marker-shadow {
-  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ink) 22%, transparent);
-}
-.marker-shadow:active {
-  box-shadow: none;
-  transform: translate(1px, 1px);
-}
-
-/* 노란 형광펜 */
-.hl {
-  background: linear-gradient(transparent 50%, var(--note) 50%, var(--note) 95%, transparent 95%);
-  padding: 0 0.15em;
-}
-
-/* Gaegu 한글은 자간이 넓어 제목이 어색하게 줄바꿈된다 */
-.font-hand {
-  letter-spacing: -0.03em;
+/* 손글씨 메모 */
+.pen {
+  font-family: var(--font-pen);
+  line-height: 1;
 }

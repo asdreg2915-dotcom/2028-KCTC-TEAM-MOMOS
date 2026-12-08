@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Header, { Tabs } from "@/components/Header";
 import ProfileForm from "@/components/ProfileForm";
-import TopBar, { barBtn } from "@/components/TopBar";
-import { shell } from "@/components/ui";
+import { card, shell } from "@/components/ui";
+import SessionRow from "@/components/SessionRow";
+import WeekStrip from "@/components/WeekStrip";
 import { score } from "@/lib/score";
 import { activeProfile, createSession, today, useDb } from "@/lib/store";
-import type { Session, SetCount } from "@/lib/types";
+import type { SetCount } from "@/lib/types";
 
 export default function Home() {
   const db = useDb();
@@ -19,11 +21,11 @@ export default function Home() {
   if (!me) {
     return (
       <main className={shell}>
-        <TopBar title="모모스 트라이앵귤레이션" />
+        <Header />
         <Title />
-        <section className="sketch flex flex-col gap-3 border-2 border-ink bg-cell p-5">
-          <h2 className="font-hand text-[26px] font-bold leading-none">내 프로필 만들기</h2>
-          <p className="text-sm text-muted">답안지와 복기 노트는 프로필마다 따로 쌓여요.</p>
+        <section className={`${card} flex flex-col gap-3 p-5`}>
+          <span className="label">[ 프로필 만들기 ]</span>
+          <p className="text-sm text-muted">답안지와 복기 노트, 일정은 프로필마다 따로 쌓여요.</p>
           <ProfileForm />
         </section>
       </main>
@@ -31,6 +33,7 @@ export default function Home() {
   }
 
   const mine = db.sessions.filter((s) => s.profileId === me.id);
+  const myPlans = db.plans.filter((p) => p.profileId === me.id);
   const totals = mine.reduce(
     (acc, s) => {
       const sc = score(s);
@@ -47,15 +50,27 @@ export default function Home() {
 
   return (
     <main className={shell}>
-      <TopBar
-        title="모모스 트라이앵귤레이션"
+      <Header
         right={
-          <Link href="/profile" className={barBtn}>
-            {me.name} 님
+          <Link href="/profile" className="font-mono text-sm uppercase tracking-wide">
+            [ {me.name} ]
           </Link>
         }
       />
-      <Title />
+      <div className="-mt-4 flex items-end justify-between gap-3">
+        <Title />
+      </div>
+      <Tabs active="home" />
+
+      <section className={`${card} flex flex-col gap-2 px-3 pb-3 pt-4`}>
+        <div className="flex items-center justify-between px-1">
+          <span className="label">[ 이번 주 ]</span>
+          <Link href="/calendar" className="font-mono text-sm uppercase tracking-wide">
+            캘린더 →
+          </Link>
+        </div>
+        <WeekStrip sessions={mine} plans={myPlans} />
+      </section>
 
       <section className="grid grid-cols-2 gap-2">
         {([8, 6] as SetCount[]).map((n) => (
@@ -63,48 +78,48 @@ export default function Home() {
             key={n}
             type="button"
             onClick={() => start(n)}
-            className="sketch marker-shadow flex flex-col items-start gap-3 border-2 border-ink bg-cell p-4 text-left"
+            className={`${card} flex flex-col gap-3 p-3 text-left active:opacity-80`}
           >
-            <TableDots sets={n} />
-            <span>
-              <span className="block font-hand text-4xl font-bold leading-none">{n}세트</span>
-              <span className="mt-1 block font-hand text-lg text-muted">+ 새 답안지</span>
+            <span className="flex aspect-[4/3] items-center justify-center rounded-xl bg-tile">
+              <TableTiles sets={n} />
+            </span>
+            <span className="px-1">
+              <span className="block text-2xl font-bold leading-none tracking-tight">{n}세트</span>
+              <span className="mt-2 block font-mono text-sm uppercase tracking-wide">[+] 새 답안지</span>
             </span>
           </button>
         ))}
       </section>
 
       {rate !== null && (
-        <section className="flex items-end justify-between border-y-2 border-dashed border-ink/40 py-3">
+        <section className="flex items-end justify-between gap-3 border-y border-line py-4">
           <div>
-            <div className="mb-1 font-hand text-xl text-muted">누적 정답률</div>
-            <div className="hl font-hand text-5xl font-bold leading-none">
+            <span className="label">[ 누적 정답률 ]</span>
+            <div className="mt-1 text-6xl font-bold leading-none tracking-tighter tabular-nums">
               {rate}
               <span className="text-3xl">%</span>
             </div>
           </div>
-          <div className="text-right text-sm text-muted">
-            <div>
-              훈련 <b className="text-ink tabular-nums">{mine.length}</b>회
-            </div>
-            <div>
-              세트 <b className="text-ink tabular-nums">{totals.correct}</b>/{totals.graded} 맞힘
-            </div>
-          </div>
+          <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right font-mono text-sm">
+            <dt className="text-muted">훈련</dt>
+            <dd className="tabular-nums">{mine.length}회</dd>
+            <dt className="text-muted">세트</dt>
+            <dd className="tabular-nums">
+              {totals.correct}/{totals.graded}
+            </dd>
+          </dl>
         </section>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-hand text-[26px] font-bold leading-none">내 기록</h2>
+      <section className="flex flex-col gap-1">
+        <span className="label">[ 내 기록 ]</span>
         {mine.length === 0 ? (
-          <p className="sketch border-2 border-dashed border-ink/40 p-6 text-center font-hand text-xl text-muted">
-            위에서 답안지를 열면 여기에 쌓여요.
-          </p>
+          <p className="py-6 text-sm text-muted">위에서 답안지를 열면 여기에 쌓여요.</p>
         ) : (
-          <ul className="flex flex-col divide-y-2 divide-dashed divide-ink/25">
-            {mine.map((s) => (
+          <ul className="flex flex-col">
+            {mine.map((s, i) => (
               <li key={s.id}>
-                <SessionRow session={s} />
+                <SessionRow session={s} index={i + 1} />
               </li>
             ))}
           </ul>
@@ -114,64 +129,22 @@ export default function Home() {
   );
 }
 
-function SessionRow({ session: s }: { session: Session }) {
-  const sc = score(s);
-  const status = s.status === "answering" ? "풀이 중" : sc.done ? null : "채점 중";
-  return (
-    <Link href={`/session/${s.id}`} className="flex items-center gap-3 py-3 active:bg-surface">
-      <div className="min-w-0 flex-1">
-        <div className="truncate font-hand text-xl font-bold leading-tight">{s.title || `${s.setCount}세트 트라이앵귤레이션`}</div>
-        <div className="mt-1 flex items-center gap-2 text-xs text-muted">
-          <span className="tabular-nums">{s.date}</span>
-          {s.note.trim() && <span>노트 있음</span>}
-        </div>
-      </div>
-      <ResultStrip session={s} />
-      {status ? (
-        <span className="sketch shrink-0 border-[1.5px] border-ink bg-note px-1.5 font-hand text-base text-black">{status}</span>
-      ) : (
-        <span className="w-14 shrink-0 text-right font-hand text-2xl font-bold">
-          {sc.correct}/{sc.total}
-        </span>
-      )}
-    </Link>
-  );
-}
-
-/** 세트별 맞힘/틀림을 한 줄로 */
-function ResultStrip({ session }: { session: Session }) {
-  if (session.status === "answering") return null;
-  return (
-    <div className="flex gap-0.5" aria-hidden>
-      {session.sets.map((set, i) => (
-        <i
-          key={i}
-          className={`block h-4 w-1.5 rounded-[2px] ${
-            set.answer === null ? "bg-line" : set.pick === set.answer ? "bg-ok" : "bg-bad"
-          }`}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** 테이블에 깔리는 컵 배열 미리보기 (세트 × 3행) */
-function TableDots({ sets }: { sets: number }) {
+/** 테이블에 깔리는 컵 배열 (세트 × 3행) */
+function TableTiles({ sets }: { sets: number }) {
   return (
     <span className="grid grid-flow-col grid-rows-3 gap-[3px]" aria-hidden>
       {Array.from({ length: sets * 3 }, (_, i) => (
-        <i key={i} className={`block size-2.5 border-[1.5px] border-current ${SHAPES[i % 4]}`} />
+        <i key={i} className="block size-2.5 rounded-full border-[1.5px] border-ink/70 bg-cell" />
       ))}
     </span>
   );
 }
 
-const SHAPES = ["sketch", "sketch-a", "sketch-b", "sketch-c"];
-
 function Title() {
   return (
     <header>
-      <h1 className="pt-2 font-hand text-[40px] font-bold leading-none">트라이앵귤레이션</h1>
+      <span className="label">[ KCTC 2028 · Team Momos ]</span>
+      <h1 className="mt-1 text-[40px] font-bold leading-[1.05] tracking-[-0.03em]">트라이앵귤레이션</h1>
     </header>
   );
 }
