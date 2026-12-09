@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
+import SyncCard from "@/components/SyncCard";
 import TopBar from "@/components/TopBar";
 import { card, cardBase, chip, shellPlain, textBtn } from "@/components/ui";
 import { accuracy } from "@/lib/stats";
@@ -88,6 +89,8 @@ export default function ProfilePage() {
         <h2 className="label">새 프로필</h2>
         <ProfileForm onDone={() => router.push("/")} />
       </section>
+
+      <SyncCard />
     </main>
   );
 }

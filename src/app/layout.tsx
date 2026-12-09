@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import Splash, { splashGate } from "@/components/Splash";
+import SyncAgent from "@/components/SyncAgent";
 
 const barlow = Barlow({ weight: ["400", "500", "600", "700"], subsets: ["latin"], variable: "--font-barlow", display: "swap" });
 const condensed = Barlow_Condensed({ weight: ["600", "700", "800"], style: ["normal", "italic"], subsets: ["latin"], variable: "--font-barlow-condensed", display: "swap" });
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <script dangerouslySetInnerHTML={{ __html: splashGate }} />
         <Splash />
+        <SyncAgent />
         {children}
       </body>
     </html>

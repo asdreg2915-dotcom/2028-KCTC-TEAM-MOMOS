@@ -1,0 +1,89 @@
+import { timingSafeEqual } from "node:crypto";
+import { backends, type TableRow } from "@/lib/sync/backends";
+import { merge, validSnapshot, type Snapshot } from "@/lib/sync/merge.ts";
+import type { Profile, Session } from "@/lib/types";
+
+/**
+ * 팀 저장 API.
+ *  GET  → 저장소가 연결돼 있는지만 (기록은 주지 않는다)
+ *  POST → 팀 코드(x-team-code) 확인 → 저장된 기기 문서를 모두 읽어 이 기기 것과 합침 → 합친 결과를 이 기기 문서로 쓰고 돌려준다
+ * 팀 코드는 환경변수 SYNC_TEAM_CODE. 코드가 없으면 팀 저장은 꺼져 있다.
+ */
+const NO_STORE = { "Cache-Control": "no-store" };
+/** 저장소 하나가 오래 걸리면 다음 저장소로 (서버가 재시도에 묶여 있어도 시트로 넘어간다) */
+const LIMIT_MS = 6000;
+/** 방금 실패한 저장소는 1분 동안 건너뛴다 (같은 서버 인스턴스 안에서) */
+const downUntil = new Map<string, number>();
+const within = <T>(p: Promise<T>) =>
+  Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), LIMIT_MS))]);
+
+export async function GET() {
+  const list = backends();
+  return Response.json({ enabled: !!process.env.SYNC_TEAM_CODE && list.length > 0, backends: list.map((b) => b.name) }, { headers: NO_STORE });
+}
+
+function codeOk(given: string | null) {
+  const want = process.env.SYNC_TEAM_CODE ?? "";
+  if (!want || !given) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(want);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** 시트에 함께 쓰는 사람용 표: 세션 하나에 한 줄 */
+function table(snap: Snapshot): TableRow[] {
+  const names = new Map<string, string>();
+  for (const [k, v] of Object.entries(snap.records)) if (k.startsWith("p:")) names.set((v as Profile).id, (v as Profile).name);
+  return Object.entries(snap.records)
+    .filter(([k]) => k.startsWith("s:"))
+    .map(([, v]) => v as Session)
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((s) => {
+      const graded = s.sets.filter((x) => x.answer !== null);
+      const correct = graded.filter((x) => x.pick === x.answer).length;
+      const time = s.timeMs === null ? "" : `${Math.floor(s.timeMs / 60000)}:${String(Math.floor(s.timeMs / 1000) % 60).padStart(2, "0")}`;
+      return [s.date, names.get(s.profileId) ?? "", `${s.setCount}세트`, s.status === "submitted" ? "제출" : "푸는 중", correct, graded.length, time, s.beans.join(", "), s.note];
+    });
+}
+
+export async function POST(request: Request) {
+  if (!process.env.SYNC_TEAM_CODE) return Response.json({ error: "팀 저장이 아직 설정되지 않았어요" }, { status: 503, headers: NO_STORE });
+  if (!codeOk(request.headers.get("x-team-code"))) return Response.json({ error: "팀 코드가 맞지 않아요" }, { status: 401, headers: NO_STORE });
+  const all = backends();
+  const up = all.filter((b) => (downUntil.get(b.name) ?? 0) < Date.now());
+  const list = up.length ? up : all;
+  if (!list.length) return Response.json({ error: "연결된 저장소가 없어요" }, { status: 503, headers: NO_STORE });
+
+  let body: { device?: unknown; snapshot?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "잘못된 요청" }, { status: 400, headers: NO_STORE });
+  }
+  const device = typeof body.device === "string" && /^[a-z0-9]{8,40}$/.test(body.device) ? body.device : null;
+  const mine = validSnapshot(body.snapshot);
+  if (!device || !mine) return Response.json({ error: "기록 형식이 올바르지 않아요" }, { status: 400, headers: NO_STORE });
+
+  // 되는 저장소는 모두 읽어 합친다 (서버가 잠깐 안 됐을 때 시트에만 쓴 것도 살린다)
+  const read = await Promise.allSettled(list.map((b) => within(b.readAll())));
+  read.forEach((r, i) => {
+    if (r.status === "fulfilled") return;
+    console.error(`sync read failed on ${list[i].name}`, r.reason);
+    downUntil.set(list[i].name, Date.now() + 60_000);
+  });
+  const docs = read.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const merged = merge([...docs.map((d) => validSnapshot(d)).filter((d): d is Snapshot => !!d), mine]);
+
+  // 읽기가 된 저장소부터 쓴다 (안 되는 서버에 쓰려고 또 기다리지 않게)
+  const order = [...list.filter((_, i) => read[i].status === "fulfilled"), ...list.filter((_, i) => read[i].status !== "fulfilled")];
+  for (const b of order) {
+    try {
+      await within(b.write(device, merged, table(merged)));
+      return Response.json({ snapshot: merged, backend: b.name }, { headers: NO_STORE });
+    } catch (e) {
+      console.error(`sync write failed on ${b.name}`, e);
+      downUntil.set(b.name, Date.now() + 60_000);
+    }
+  }
+  return Response.json({ error: "저장소에 쓰지 못했어요. 기기에는 저장돼 있어요" }, { status: 502, headers: NO_STORE });
+}

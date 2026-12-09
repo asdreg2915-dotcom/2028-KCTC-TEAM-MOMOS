@@ -2,10 +2,13 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_SETTINGS } from "./grade.ts";
+import { track } from "../sync/client";
+import { shelfRecords } from "../sync/records.ts";
 import { DEFAULT_LOOK, toLook, type Look } from "./look.ts";
 import type { CupId, GradeState, Settings } from "./types.ts";
 
 export { DEFAULT_LOOK, type Look };
+export type { ShelfDb as ShelfDbShape };
 
 /**
  * 내 선반 저장 (기기 localStorage, 기존 기록 저장과 따로). 프로필별로:
@@ -22,7 +25,7 @@ export interface ShelfState {
   grade: GradeState | null;
 }
 
-interface ShelfDb {
+export interface ShelfDb {
   version: 1;
   looks: Record<string, Look>;
   scopes: Record<string, ShelfState>;
@@ -47,7 +50,8 @@ function load(): ShelfDb {
   return cache;
 }
 
-function save(next: ShelfDb) {
+function save(next: ShelfDb, stamp = true) {
+  if (stamp) track(shelfRecords(load()), shelfRecords(next));
   cache = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
@@ -56,6 +60,8 @@ function save(next: ShelfDb) {
 }
 
 const update = (fn: (db: ShelfDb) => ShelfDb) => save(fn(load()));
+export const loadShelf = () => load();
+export const replaceShelf = (db: ShelfDb) => save(db, false);
 
 export function useShelfDb(): ShelfDb | null {
   return useSyncExternalStore(

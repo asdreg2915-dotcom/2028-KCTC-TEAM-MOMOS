@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { track } from "./sync/client";
+import { dbRecords } from "./sync/records.ts";
 import type { CupIndex, Db, Mark, Plan, Profile, Session, SetCount, SetRecord } from "./types";
 
 const KEY = "kctc-momos:v1";
@@ -46,7 +48,9 @@ function normalize(db: Db): Db {
   return { ...db, plans: db.plans ?? [], sessions: db.sessions.map(normalizeSession) };
 }
 
-function save(next: Db) {
+/** stamp = false 는 팀 저장에서 받아 적을 때 (받은 시각을 그대로 둔다) */
+function save(next: Db, stamp = true) {
+  if (stamp) track(dbRecords(load()), dbRecords(next));
   cache = next;
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
@@ -71,7 +75,6 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** 서버 렌더 중에는 null — 브라우저에서만 데이터가 있다. */
 export function useDb(): Db | null {
   return useSyncExternalStore(subscribe, load, () => null);
 }
@@ -79,6 +82,8 @@ export function useDb(): Db | null {
 export function update(fn: (db: Db) => Db) {
   save(fn(load()));
 }
+export const loadDb = () => load();
+export const replaceDb = (db: Db) => save(db, false);
 
 export const newId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -89,19 +94,7 @@ export const emptySet = (): SetRecord => ({
   answer: null,
 });
 
-/** 로컬 날짜 YYYY-MM-DD (toISOString은 UTC라 쓰지 않는다) */
-export function ymd(d: Date) {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-export const today = () => ymd(new Date());
-
-/** "YYYY-MM-DD"를 로컬 자정 Date로 (new Date(str)은 UTC로 읽는다) */
-export function parseYmd(s: string) {
-  const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
+export { parseYmd, today, ymd } from "./date";
 
 export function activeProfile(db: Db): Profile | null {
   return db.profiles.find((p) => p.id === db.activeProfileId) ?? null;
