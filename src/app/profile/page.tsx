@@ -23,6 +23,8 @@ export default function ProfilePage() {
       <TopBar back="/shelf" title="프로필 바꾸기" />
       <p className="-mt-2 text-body text-sub">한 기기에서 여러 명이 번갈아 써도 돼요. 캐릭터를 누르면 그 사람으로 바뀌어요.</p>
 
+      <PushCard />
+
       <ul className="flex flex-col gap-2">
         {db.profiles.map((p) => {
           const active = p.id === db.activeProfileId;
@@ -84,7 +86,6 @@ export default function ProfilePage() {
       </section>
 
       <SyncCard />
-      <PushCard />
     </main>
   );
 }

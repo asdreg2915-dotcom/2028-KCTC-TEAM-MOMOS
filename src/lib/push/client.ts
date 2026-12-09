@@ -63,6 +63,12 @@ export async function disablePush(): Promise<PushStatus> {
   return "off";
 }
 
+/** 이 기기로 시험 알림. 보낸 수(0이면 못 받음)를 돌려준다 */
+export async function testPush(): Promise<number> {
+  const out = await call({ op: "test" });
+  return out.sent ?? 0;
+}
+
 /** 팀 일정을 만들면 다른 팀원 기기에 '참석할 수 있나요?' 알림. 실패해도 일정 저장에는 영향 없음 */
 export async function announcePlan(p: { id: string; date: string; time: string; title: string }, author: string) {
   const [, m, d] = p.date.split("-").map(Number);

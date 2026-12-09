@@ -4,7 +4,7 @@ import { getVapid, notifyAll, pushReady, subscribe, unsubscribe } from "@/lib/pu
 /**
  * 알림 API. 팀 저장과 같은 허락 규칙(같은 주소에서 온 요청, 잠금이면 팀 코드).
  *  GET  → 알림을 쓸 수 있는지 + 공개 열쇠(공개돼도 되는 값)
- *  POST op=subscribe | unsubscribe | notify(팀 일정을 추가했을 때, 보낸 기기는 빼고 모두에게)
+ *  POST op=subscribe | unsubscribe | test(이 기기에만 시험 알림) | notify(팀 일정을 추가했을 때, 보낸 기기는 빼고 모두에게)
  */
 const NO_STORE = { "Cache-Control": "no-store" };
 const DEVICE = /^[a-z0-9]{8,40}$/;
@@ -44,6 +44,10 @@ export async function POST(request: Request) {
   if (b.op === "unsubscribe") {
     await unsubscribe(device);
     return Response.json({ ok: true }, { headers: NO_STORE });
+  }
+  if (b.op === "test") {
+    const sent = await notifyAll(device, { title: "MOMOS 알림 시험", body: "알림이 잘 와요. 팀 일정이 올라오면 이렇게 알려 드릴게요.", url: "/calendar", tag: "test" }, new URL(request.url).origin, true);
+    return Response.json({ ok: true, sent }, { headers: NO_STORE });
   }
   if (b.op === "notify") {
     const url = text(b.url, 200);

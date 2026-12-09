@@ -51,11 +51,11 @@ export interface Payload {
   tag?: string;
 }
 
-/** 보낸 기기는 빼고 모두에게. 더 이상 없는 주소(404 · 410)는 지운다. 보낸 수를 돌려준다 */
-export async function notifyAll(from: string, payload: Payload, origin: string): Promise<number> {
+/** 보낸 기기는 빼고 모두에게 (only 를 주면 그 기기에만 = 시험 알림). 더 이상 없는 주소(404 · 410)는 지운다. 보낸 수를 돌려준다 */
+export async function notifyAll(from: string, payload: Payload, origin: string, only = false): Promise<number> {
   const keys = await getVapid();
-  const { blobs } = await list({ prefix: `${DIR}subs/` });
-  const subs = (await Promise.all(blobs.map((b) => readJson<Sub>(b.pathname)))).filter((s): s is Sub => !!s && s.device !== from);
+  const { blobs } = await list({ prefix: only ? `${DIR}subs/${from}.json` : `${DIR}subs/` });
+  const subs = (await Promise.all(blobs.map((b) => readJson<Sub>(b.pathname)))).filter((s): s is Sub => !!s && (only ? s.device === from : s.device !== from));
   let sent = 0;
   await Promise.all(
     subs.map(async (s) => {
