@@ -7,18 +7,25 @@ import { DemoBar, GradeCard } from "@/components/shelf/Panels";
 import Shelf from "@/components/shelf/Shelf";
 import { SpoonBadge } from "@/components/shelf/Spoon";
 import TopBar from "@/components/TopBar";
-import { cardBase, secondaryBtn, shellPlain } from "@/components/ui";
+import { cardBase, secondaryBtn, shellPlain, textBtn } from "@/components/ui";
 import { GOALS } from "@/lib/shelf/goals.ts";
 import { loadLook } from "@/lib/shelf/store";
 import { useShelfScope } from "@/lib/shelf/useShelfScope";
 
-/** 내 선반: 꾸민 캐릭터 + 스푼 등급 + 진열한 컵을 한 화면에 */
+/** 프로필 바꾸기: 팀원마다 자기 캐릭터로 고르는 화면(/profile)으로 */
+const switcher = (
+  <Link href="/profile" className={`${textBtn} -mr-2 px-2 text-accent`}>
+    프로필 바꾸기
+  </Link>
+);
+
+/** 내 선반: 꾸민 캐릭터 + 스푼 등급 + 진열한 컵을 한 화면에 (홈 오른쪽 위 캐릭터를 누르면 바로 여기) */
 export default function ShelfView() {
   const v = useShelfScope();
   if (v.loading || !v.me || !v.state) {
     return (
       <main className={shellPlain}>
-        <TopBar back="/profile" title="내 선반" />
+        <TopBar back="/" title="내 선반" right={switcher} />
       </main>
     );
   }
@@ -27,7 +34,7 @@ export default function ShelfView() {
 
   return (
     <main className={shellPlain}>
-      <TopBar back="/profile" title="내 선반" />
+      <TopBar back="/" title="내 선반" right={switcher} />
       <DemoBar path="/shelf" scenario={scenario} />
 
       <section className={`${cardBase} flex-row items-center gap-4`} aria-label="내 캐릭터">

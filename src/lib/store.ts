@@ -3,10 +3,10 @@
 import { useSyncExternalStore } from "react";
 import { track } from "./sync/client";
 import { dbRecords } from "./sync/records.ts";
-import type { CupIndex, Db, Mark, Plan, Profile, Session, SetCount, SetRecord } from "./types";
+import type { CupIndex, Db, Mark, Profile, Session, SetCount, SetRecord } from "./types";
 
 const KEY = "kctc-momos:v1";
-const EMPTY: Db = { version: 1, profiles: [], activeProfileId: null, sessions: [], plans: [] };
+const EMPTY: Db = { version: 1, profiles: [], activeProfileId: null, sessions: [], plans: [], rsvps: [] };
 
 let cache: Db | null = null;
 const listeners = new Set<() => void>();
@@ -45,7 +45,7 @@ export function normalizeSession(s: Session): Session {
 }
 
 function normalize(db: Db): Db {
-  return { ...db, plans: db.plans ?? [], sessions: db.sessions.map(normalizeSession) };
+  return { ...db, plans: db.plans ?? [], rsvps: db.rsvps ?? [], sessions: db.sessions.map(normalizeSession) };
 }
 
 /** stamp = false 는 팀 저장에서 받아 적을 때 (받은 시각을 그대로 둔다) */
@@ -129,6 +129,7 @@ export function deleteProfile(id: string) {
       profiles,
       sessions: db.sessions.filter((s) => s.profileId !== id),
       plans: db.plans.filter((p) => p.profileId !== id),
+      rsvps: db.rsvps.filter((r) => r.profileId !== id),
       activeProfileId:
         db.activeProfileId === id ? (profiles[0]?.id ?? null) : db.activeProfileId,
     };
@@ -230,13 +231,4 @@ export function importSession(shared: Session, profileId: string): Session {
   const copy: Session = { ...shared, id: newId(), profileId, createdAt: Date.now() };
   update((db) => ({ ...db, sessions: [copy, ...db.sessions] }));
   return copy;
-}
-
-export function addPlan(input: Omit<Plan, "id" | "createdAt">) {
-  const plan: Plan = { ...input, title: input.title.trim(), id: newId(), createdAt: Date.now() };
-  update((db) => ({ ...db, plans: [...db.plans, plan] }));
-}
-
-export function deletePlan(id: string) {
-  update((db) => ({ ...db, plans: db.plans.filter((p) => p.id !== id) }));
 }

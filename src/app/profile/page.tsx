@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
+import PushCard from "@/components/PushCard";
 import ProfileForm from "@/components/ProfileForm";
+import Mascot from "@/components/shelf/Mascot";
 import SyncCard from "@/components/SyncCard";
 import TopBar from "@/components/TopBar";
 import { card, cardBase, chip, shellPlain, textBtn } from "@/components/ui";
+import { loadLook } from "@/lib/shelf/store";
 import { accuracy } from "@/lib/stats";
 import { deleteProfile, renameProfile, setActiveProfile, useDb } from "@/lib/store";
 
@@ -17,18 +19,8 @@ export default function ProfilePage() {
 
   return (
     <main className={shellPlain}>
-      <TopBar back="/" title="팀 모모스" />
-      <p className="-mt-2 text-body text-sub">한 기기에서 여러 명이 번갈아 써도 돼요. 이름을 누르면 그 사람으로 바뀌어요.</p>
-
-      {db.activeProfileId && (
-        <Link href="/shelf" className={`${cardBase} min-h-16 flex-row items-center justify-between gap-3 bg-ivory active:opacity-80`}>
-          <span className="flex flex-col">
-            <span className="text-lead font-bold">내 선반</span>
-            <span className="text-cap text-sub">캐릭터 · 스푼 등급 · 모은 컵</span>
-          </span>
-          <Icon name="next" className="size-5" />
-        </Link>
-      )}
+      <TopBar back="/shelf" title="프로필 바꾸기" />
+      <p className="-mt-2 text-body text-sub">한 기기에서 여러 명이 번갈아 써도 돼요. 캐릭터를 누르면 그 사람으로 바뀌어요.</p>
 
       <ul className="flex flex-col gap-2">
         {db.profiles.map((p) => {
@@ -45,8 +37,8 @@ export default function ProfilePage() {
                 }}
                 className="flex min-h-12 flex-1 items-center gap-3 text-left"
               >
-                <span className={`flex size-12 shrink-0 items-center justify-center rounded-full text-lead font-bold ${active ? "bg-accent text-on-accent" : "bg-raised"}`}>
-                  {p.name.slice(0, 1)}
+                <span className={`flex size-14 shrink-0 items-center justify-center rounded-full bg-ivory ${active ? "ring-2 ring-accent" : ""}`}>
+                  <Mascot look={loadLook(p.id)} className="size-14" />
                 </span>
                 <span className="flex-1">
                   <span className="flex items-center gap-2 text-lead font-bold">
@@ -91,6 +83,7 @@ export default function ProfilePage() {
       </section>
 
       <SyncCard />
+      <PushCard />
     </main>
   );
 }

@@ -3,13 +3,14 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import Icon from "@/components/Icon";
+import PlanList, { unanswered, visiblePlans } from "@/components/PlanList";
 import SessionCard from "@/components/SessionCard";
 import TabBar from "@/components/TabBar";
 import TopBar from "@/components/TopBar";
-import { card, field, KO_WEEK, metrics, secondaryBtn, shell, smallPrimaryBtn, textBtn, TYPE } from "@/components/ui";
+import { card, KO_WEEK, metrics, secondaryBtn, shell, textBtn, TYPE } from "@/components/ui";
 import { koDate, monthWeeks } from "@/lib/calendar";
 import { accuracy } from "@/lib/stats";
-import { activeProfile, addPlan, createSession, deletePlan, parseYmd, today, useDb, ymd } from "@/lib/store";
+import { activeProfile, createSession, parseYmd, today, useDb, ymd } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
 
 /** 하루 세션 수 → 칸 색 (한 색, 많을수록 진하게) */
@@ -32,8 +33,6 @@ function CalendarBody() {
     const d = parseYmd(initial);
     return { y: d.getFullYear(), m: d.getMonth() };
   });
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("");
 
   if (!db)
     return (
@@ -54,7 +53,8 @@ function CalendarBody() {
   }
 
   const sessions = db.sessions.filter((s) => s.profileId === me.id);
-  const plans = db.plans.filter((p) => p.profileId === me.id).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+  const plans = visiblePlans(db, me);
+  const pending = unanswered(db, me, today());
   const t = today();
 
   const move = (delta: number) =>
@@ -74,20 +74,12 @@ function CalendarBody() {
   const trainedDays = new Set(monthSessions.map((s) => s.date)).size;
 
   const daySessions = sessions.filter((s) => s.date === selected);
-  const dayPlans = plans.filter((p) => p.date === selected);
 
   const start = (n: SetCount) => {
     const s = createSession({ profileId: me.id, title: "", date: selected, setCount: n });
     router.push(`/session/${s.id}`);
   };
 
-  const submitPlan = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    addPlan({ profileId: me.id, date: selected, time, title });
-    setTitle("");
-    setTime("");
-  };
 
   return (
     <main className={shell}>
@@ -99,6 +91,22 @@ function CalendarBody() {
           </button>
         }
       />
+
+      {pending.length > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            const d = parseYmd(pending[0].date);
+            setView({ y: d.getFullYear(), m: d.getMonth() });
+            setSelected(pending[0].date);
+          }}
+          className="flex min-h-12 items-center gap-3 rounded-card bg-accent px-4 text-left text-body font-semibold text-on-accent active:opacity-80"
+        >
+          <Icon name="bell" className="size-5 shrink-0" />
+          <span className="flex-1">참석 여부를 아직 안 정한 팀 일정 {pending.length}개</span>
+          <Icon name="next" className="size-5" />
+        </button>
+      )}
 
       <section className={card}>
         <div className="flex items-center justify-between">
@@ -189,38 +197,7 @@ function CalendarBody() {
         ))}
       </div>
 
-      <section className={card} aria-label="일정">
-        <h3 className="label">일정</h3>
-        {dayPlans.length === 0 && <p className="text-body text-sub">이 날 일정이 없어요.</p>}
-        {dayPlans.length > 0 && (
-          <ul className="flex flex-col">
-            {dayPlans.map((p) => (
-              <li key={p.id} className="flex min-h-12 items-center gap-3 border-t border-line first:border-0">
-                <span className="num w-14 shrink-0 text-lead text-accent">{p.time || "종일"}</span>
-                <span className="flex-1 text-body font-semibold">{p.title}</span>
-                <button type="button" onClick={() => deletePlan(p.id)} aria-label={`${p.title} 일정 삭제`} className={`${textBtn} -mr-3 text-sub`}>
-                  <Icon name="x" className="size-5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form onSubmit={submitPlan} className="flex flex-wrap gap-2">
-          <input
-            id="plan-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="예: 모의대회, 팀 커핑"
-            aria-label="일정 이름"
-            maxLength={40}
-            className={`${field} min-w-40 flex-1`}
-          />
-          <input id="plan-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="시간 (선택)" className={`${field} w-28`} />
-          <button type="submit" disabled={!title.trim()} className={smallPrimaryBtn}>
-            추가
-          </button>
-        </form>
-      </section>
+      <PlanList db={db} me={me} date={selected} />
 
       <TabBar />
     </main>

@@ -21,7 +21,7 @@ const RULES = [
 ];
 
 /** 규칙 밖으로 허락된 곳 (파일 끝 경로, 이유) */
-const ALLOW = [["app/layout.tsx", /themeColor/]];
+const ALLOW = [["app/layout.tsx", /themeColor/], ["app/manifest.ts", /_color:/]];
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

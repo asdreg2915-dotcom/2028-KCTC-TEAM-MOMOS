@@ -56,6 +56,17 @@ export interface Plan {
   time: string;
   title: string;
   createdAt: number;
+  /** 팀 일정: 모든 프로필에 보이고 각자 참석 여부를 답한다 (없으면 나만 보는 일정) */
+  team?: boolean;
+}
+
+/** 팀 일정 참석 답. 프로필마다 하나 (id = 일정 id:프로필 id) */
+export interface Rsvp {
+  id: string;
+  planId: string;
+  profileId: string;
+  answer: "yes" | "no" | "maybe";
+  at: number;
 }
 
 export interface Db {
@@ -64,4 +75,5 @@ export interface Db {
   activeProfileId: string | null;
   sessions: Session[];
   plans: Plan[];
+  rsvps: Rsvp[];
 }

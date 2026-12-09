@@ -3,13 +3,14 @@ import type { Db } from "../types.ts";
 
 /**
  * 두 저장소(훈련 기록 · 내 선반) ↔ 기록 단위 맵. 데모 선반(scope demo:*)과 '지금 쓰는 프로필'은 기기마다 달라서 보내지 않는다.
- * 키: p 프로필 · s 세션 · n 일정 · l 캐릭터(프로필별) · c 선반(프로필별) · settings 등급 기준
+ * 키: p 프로필 · s 세션 · n 일정 · r 참석 답(일정:프로필) · l 캐릭터(프로필별) · c 선반(프로필별) · settings 등급 기준
  */
 export function dbRecords(db: Db): Record<string, unknown> {
   const r: Record<string, unknown> = {};
   for (const p of db.profiles) r[`p:${p.id}`] = p;
   for (const s of db.sessions) r[`s:${s.id}`] = s;
   for (const n of db.plans) r[`n:${n.id}`] = n;
+  for (const a of db.rsvps ?? []) r[`r:${a.id}`] = a;
   return r;
 }
 
@@ -35,6 +36,7 @@ export function toDb(records: Record<string, unknown>, current: Db): Db {
     activeProfileId: active,
     sessions: pick<Db["sessions"][number]>(records, "s:").sort((a, b) => b.createdAt - a.createdAt),
     plans: pick<Db["plans"][number]>(records, "n:").sort((a, b) => a.createdAt - b.createdAt),
+    rsvps: pick<Db["rsvps"][number]>(records, "r:"),
   };
 }
 

@@ -113,6 +113,9 @@ export async function syncNow(): Promise<boolean> {
   }
 }
 
+/** 알림 · 팀 요청에 쓰는 이 기기 정보 */
+export const syncIdentity = () => ({ team: load().team, device: load().device });
+
 export function setTeam(team: string | null) {
   set({ team: team?.trim() || null, error: null });
   if (team) void syncNow();

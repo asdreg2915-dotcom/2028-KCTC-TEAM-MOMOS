@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { teamCodeOk } from "@/lib/sync/team";
 import { backends, type TableRow } from "@/lib/sync/backends";
 import { merge, validSnapshot, type Snapshot } from "@/lib/sync/merge.ts";
 import type { Profile, Session } from "@/lib/types";
@@ -31,14 +31,6 @@ export async function GET() {
   );
 }
 
-function codeOk(given: string | null) {
-  const want = process.env.SYNC_TEAM_CODE ?? "";
-  if (!want || !given) return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(want);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 /** 시트에 함께 쓰는 사람용 표: 세션 하나에 한 줄 */
 function table(snap: Snapshot): TableRow[] {
   const names = new Map<string, string>();
@@ -57,7 +49,7 @@ function table(snap: Snapshot): TableRow[] {
 
 export async function POST(request: Request) {
   if (!process.env.SYNC_TEAM_CODE) return Response.json({ error: "팀 저장이 아직 설정되지 않았어요" }, { status: 503, headers: NO_STORE });
-  if (!codeOk(request.headers.get("x-team-code"))) return Response.json({ error: "팀 코드가 맞지 않아요" }, { status: 401, headers: NO_STORE });
+  if (!teamCodeOk(request.headers.get("x-team-code"))) return Response.json({ error: "팀 코드가 맞지 않아요" }, { status: 401, headers: NO_STORE });
   const all = backends();
   const up = all.filter((b) => (downUntil.get(b.name) ?? 0) < Date.now());
   const list = up.length ? up : all;

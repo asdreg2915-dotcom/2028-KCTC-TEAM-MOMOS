@@ -11,6 +11,8 @@ const noto = Noto_Sans_KR({ weight: ["400", "500", "600", "700"], subsets: ["lat
 export const metadata: Metadata = {
   title: "MOMOS 트라이앵귤레이션",
   description: "컵테이스터스 대회 대비 트라이앵귤레이션 훈련 기록·분석",
+  appleWebApp: { capable: true, title: "MOMOS", statusBarStyle: "default" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

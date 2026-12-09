@@ -18,6 +18,7 @@ import { limitMs } from "@/lib/rules";
 import { score } from "@/lib/score";
 import { cycleMark, deleteSession, patchSession, patchSet, setTime, skipTimer, startTimer, submitSession, useDb } from "@/lib/store";
 import type { CupIndex } from "@/lib/types";
+import { syncNow } from "@/lib/sync/client";
 import { useCountdown } from "@/lib/useCountdown";
 
 export default function SessionView() {
@@ -26,6 +27,7 @@ export default function SessionView() {
   const db = useDb();
   const [editTitle, setEditTitle] = useState(false);
   const [sound, setSound] = useState(true);
+  const [saved, setSaved] = useState(false);
 
   const session = db?.sessions.find((s) => s.id === id);
   const timer = useCountdown(session, sound);
@@ -68,6 +70,14 @@ export default function SessionView() {
     const missing = session.sets.length - picked;
     if (missing > 0 && !confirm(`O 표시가 없는 세트가 ${missing}개 있어요. 그대로 제출할까요?`)) return;
     submitSession(session.id, limit);
+  };
+
+  /** 저장: 쓰던 노트까지 남기고(칸을 벗어나면 저장됨) 팀 저장을 켠 기기면 바로 보낸 뒤 홈(새 세션 시작 화면)으로 */
+  const save = () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setSaved(true);
+    void syncNow();
+    setTimeout(() => router.push("/"), 700);
   };
 
   const menu = [
@@ -172,6 +182,9 @@ export default function SessionView() {
           <BeanSet beans={session.beans} suggestions={beanNames} onChange={(beans) => patchSession(session.id, (s) => ({ ...s, beans }))} />
           <NoteField value={session.note} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
           <ShareButtons session={session} author={author} />
+          <button type="button" onClick={save} disabled={saved} className={primaryBtn}>
+            {saved ? "✓ 저장 완료" : "저장"}
+          </button>
         </>
       )}
     </main>
