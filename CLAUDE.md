@@ -47,14 +47,14 @@
   - 캐릭터 `shelf/Mascot`: 오리지널 원두 마스코트, 200×200 같은 좌표계 SVG 레이어(발→몸→옷→팔→얼굴→안경→목 장식→손에 든 것→머리 장식→모자, 소품은 `shelf/MascotParts`), 손그림 흔들림은 feTurbulence 필터. 원두 색은 로스팅으로 부른다: 약배전·중배전·강배전(강배전은 눈 둘레를 밝게). 꾸미기 항목·이름은 `lib/shelf/look.ts`(`LOOK_OPTIONS`), 예전 저장값(latte/beret/ribbon/apron)은 `toLook`이 옮긴다. 조합은 프로필별 저장(`lib/shelf/store`, 키 `kctc-momos:shelf:v1`)
   - 스푼 등급(`lib/shelf/grade.ts`): 브론즈→실버→골드→다이아→플래티넘, 손잡이 모양이 다 다름(`shelf/Spoon`). 평균 내지 않는다: 참석률로 상한 → 그 안에서 정답률까지 채운 최고 등급. 기준·기간은 `/shelf/settings`(기본 60/50·75/65·85/80·95/90, 28일). 정기 집계는 매주 월요일 0시(KST), 끝난 일정·채점 끝난 답만, 취소·면제 제외, 같은 문제는 첫 유효 답만. 표본 부족은 '집계 중'(강등 없음). 강등은 참석률이 지금 등급 유지 기준 아래일 때만(정답률 하락만으로는 안 내림), 이유 문장을 남긴다
   - 목표 컵(`lib/shelf/goals.ts`, `shelf/Cup`): 10종(참석 5 · 채점 5: 첫 참석, 누적 5·10회, 4주 연속, 한 달 참석 90%, 정답 10·30·100문제, 첫 만점 = 6세트 이상 답안지 전부 정답, 한 달 정답률 90%), 6~10번째 그림은 `shelf/CupsMore`. 실루엣·손잡이·무늬·재질이 다 다름. 한 번만 지급, 강등돼도 회수 없음
-  - 판정은 서버 `app/api/shelf/evaluate`(시각은 서버 시계, 가진 컵은 다시 안 줌) → 기기에 적기만 한다. 서버 저장소는 아직 없어서 보관은 기기 localStorage
+  - 판정은 서버 `app/api/shelf/evaluate`(시각은 서버 시계, 가진 컵은 다시 안 줌) → 기기에 적기만 한다. 보관은 기기 localStorage, 팀 저장을 켠 기기는 서버(Blob)와 맞춘다
   - 참석 기록은 앱에 없다 → 실제 프로필은 등급을 계산하지 않고 '등급 계산 전'. 채점은 연결돼 있어(세트 = 문제) 정답 목표 컵은 실제로 받는다. 규칙 확인은 '데모' 탭(시나리오 5개, 늘 '데모 데이터' 표시, scope `demo:<id>`로 따로 저장)
   - 선반 `shelf/Shelf`: 아이보리 벽 + 얇은 금속 프레임 + 밝은 판, 2단 × 3칸. 탭만으로 놓기·옮기기(찬 칸이면 서로 바꿈)·바꾸기·내리기. 내린 컵은 컬렉션에 남음. 컵·판만 부드러운 그림자(`.soft-drop` `.board-drop`, 나머지 UI는 그림자 없음). 그림 색은 globals.css의 그림 전용 토큰(`--ivory` `--metal` `--spoon-*` 등)
   - 테스트: `npm test`(판정 규칙, node:test), 모바일 e2e는 Playwright로 상한·강등·집계 중 보호·중복 지급·강등 후 컵 유지·새로고침 유지 확인
 - 통계(`src/lib/stats.ts`): 세트 번호별·정답 컵 위치별·원두별 정답률, 개인 최고 기록(개수 → 시간), 연속 훈련일
 - 규정집 `/rules`: 2026 WCTC 규정 번역본(비플)에서 경기 조항만, 2027 KCTC 기록(이름 없이 개수·시간만), 월간커피 POT 경우의 수, 팀 연습 규칙. 채점이 끝나면 2027 라운드에 넣어 본 순위를 보여준다
 - 제출 후 다같이 정답 컵을 짚으며 각자 채점. 데이터는 먼저 기기 localStorage, 공유는 링크(#해시에 기록 인코딩)
-- 팀 저장(`lib/sync`, `app/api/sync`, 프로필 화면 `SyncCard`): 팀 코드(`SYNC_TEAM_CODE`)를 넣은 기기만 서버와 맞춘다. 배포는 Vercel(GitHub 연결), 환경변수는 `.env.example`
+- 팀 저장(`lib/sync`, `app/api/sync`, 프로필 화면 `SyncCard`): 팀 코드(`SYNC_TEAM_CODE`)를 넣은 기기만 서버와 맞춘다. 배포는 Vercel 프로젝트 하나(`2028-kctc-team-momos1.vercel.app`, GitHub 연결 — 브랜치에 푸시하면 자동 배포). 환경변수는 `.env.example`, 바꾸면 다시 배포해야 들어간다
   - 단위 = 기록 하나(키 `p:` 프로필 `s:` 세션 `n:` 일정 `l:` 캐릭터 `c:` 선반 `settings`). 저장소가 바뀌면 `track`이 바뀐 키에 시각을 찍고, 병합(`merge.ts`)은 키마다 나중 시각이 이김. 지운 건 삭제 표시로 남김. 받은 컵은 합집합. 지금 쓰는 프로필 · 데모 선반은 기기마다 따로
   - 저장소: 1) Vercel Blob 비공개(연결 시 `BLOB_STORE_ID`+OIDC 또는 `BLOB_READ_WRITE_TOKEN`, 기기마다 문서 하나 `momos-sync/devices/<기기>.json`, 서로 안 덮어씀) 2) 구글 시트(Apps Script `docs/sheets-sync.gs`, '기기' 탭 원본 + '기록' 탭 사람용 표). 읽기는 되는 곳 모두 합치고, 쓰기는 처음 성공한 곳. 6초 넘으면 다음으로, 실패한 곳은 1분 건너뜀
   - 받아 적을 때는 `replaceDb`/`replaceShelf`(시각 안 찍음). 테스트 `tests/sync.test.ts`, 로컬 시험은 `SYNC_FILE_DIR`
