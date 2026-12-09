@@ -1,9 +1,10 @@
 "use client";
 
 import Mascot from "@/components/shelf/Mascot";
-import { loadLook } from "@/lib/shelf/store";
+import { loadLook, useShelfDb } from "@/lib/shelf/store";
 import { setActiveProfile, useDb } from "@/lib/store";
 import ProfileForm from "./ProfileForm";
+import TeamRestore from "./TeamRestore";
 import { cardBase, chip } from "./ui";
 
 /**
@@ -12,6 +13,7 @@ import { cardBase, chip } from "./ui";
  */
 export default function ProfileGate({ onDone }: { onDone: () => void }) {
   const db = useDb();
+  useShelfDb(); // 팀 저장에서 캐릭터가 늦게 들어와도 바로 다시 그린다
   if (!db) return null;
   const none = db.profiles.length === 0;
 
@@ -23,7 +25,7 @@ export default function ProfileGate({ onDone }: { onDone: () => void }) {
             {none ? "프로필을 만들어 시작해요" : "누가 커핑하나요?"}
           </h1>
           <p className="text-body text-sub">
-            {none ? "답안지, 채점, 복기 노트가 이름별로 쌓여요." : "한 기기를 팀이 번갈아 써요. 이름을 누르면 그 사람의 기록으로 들어가요."}
+            {none ? "답안지, 채점, 복기 노트가 이름별로 쌓여요." : "내 캐릭터를 눌러 시작해요. 한 기기를 팀이 번갈아 써도 돼요."}
           </p>
         </header>
 
@@ -41,7 +43,9 @@ export default function ProfileGate({ onDone }: { onDone: () => void }) {
                     }}
                     className={`${cardBase} w-full items-center gap-2 active:opacity-80 ${active ? "ring-2 ring-accent" : ""}`}
                   >
-                    <Mascot look={loadLook(p.id)} className="size-20" />
+                    <span className="flex size-24 items-center justify-center rounded-full bg-ivory">
+                      <Mascot look={loadLook(p.id)} className="size-24"/>
+                    </span>
                     <span className="text-lead font-bold">{p.name}</span>
                     {active && <span className={`${chip} text-accent`}>지난번 사용</span>}
                   </button>
@@ -54,6 +58,10 @@ export default function ProfileGate({ onDone }: { onDone: () => void }) {
         <section className={`${cardBase} gap-3`}>
           <h2 className="label">{none ? "이름" : "새 프로필"}</h2>
           <ProfileForm onDone={onDone} />
+        </section>
+
+        <section className={`${cardBase} gap-3`} aria-label="팀 기록 불러오기">
+          <TeamRestore />
         </section>
       </div>
     </div>

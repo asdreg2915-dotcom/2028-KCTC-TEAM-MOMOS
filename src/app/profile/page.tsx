@@ -8,12 +8,13 @@ import Mascot from "@/components/shelf/Mascot";
 import SyncCard from "@/components/SyncCard";
 import TopBar from "@/components/TopBar";
 import { card, cardBase, chip, shellPlain, textBtn } from "@/components/ui";
-import { loadLook } from "@/lib/shelf/store";
+import { loadLook, useShelfDb } from "@/lib/shelf/store";
 import { accuracy } from "@/lib/stats";
 import { deleteProfile, renameProfile, setActiveProfile, useDb } from "@/lib/store";
 
 export default function ProfilePage() {
   const db = useDb();
+  useShelfDb(); // 캐릭터가 팀 저장에서 들어오면 다시 그린다
   const router = useRouter();
   if (!db) return <main className={shellPlain} aria-busy />;
 
