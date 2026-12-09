@@ -1,6 +1,7 @@
 "use client";
 
 import { MeterList } from "@/components/Charts";
+import Crown from "@/components/Crown";
 import Mascot from "@/components/shelf/Mascot";
 import { card, chip } from "@/components/ui";
 import { koDate } from "@/lib/calendar";
@@ -9,7 +10,7 @@ import { loadLook, useShelfDb } from "@/lib/shelf/store";
 import { teamRanking, teamSessions, type TeamSession } from "@/lib/team";
 import type { Db, Profile, Session } from "@/lib/types";
 
-/** 통계 · 팀: 사람별 정답률 → 세션(같은 날 · 같은 세트 수)마다 개인 정답률 · 시간과 복기 멘트 비교 */
+/** 통계 · 팀: 사람별 정답률 → 세션(같은 방, 예전 기록은 같은 날 · 같은 세트 수)마다 개인 정답률 · 시간과 복기 멘트 비교 */
 export default function TeamStats({ db, me, sessions }: { db: Db; me: Profile; sessions: Session[] }) {
   useShelfDb(); // 캐릭터가 팀 저장에서 들어오면 다시 그린다
   const ranking = teamRanking(sessions, db.profiles);
@@ -55,7 +56,7 @@ function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
         <div>
           <h3 className="text-lead font-bold">{koDate(group.date)}</h3>
           <p className="text-cap text-sub">
-            {group.rows.length}명{group.beans.length ? ` · ${group.beans.join(", ")}` : ""}
+            {group.room ? "함께 푼 세션" : "같은 날 기록"} · {group.rows.length}명{group.beans.length ? ` · ${group.beans.join(", ")}` : ""}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1">
@@ -68,7 +69,10 @@ function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
         {group.rows.map((r, i) => (
           <li key={r.session.id} className="flex flex-col gap-2 border-t border-line py-3 first:border-0 first:pt-0 last:pb-0">
             <div className="flex items-center gap-3">
-              <span className="num w-4 text-body text-sub">{i + 1}</span>
+              <span className="flex w-6 shrink-0 flex-col items-center" aria-label={`${i + 1}등`}>
+                <Crown rank={i + 1} />
+                <span className={`num text-body ${i < 3 ? "text-text" : "text-sub"}`}>{i + 1}</span>
+              </span>
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ivory">
                 <Mascot look={loadLook(r.session.profileId)} className="size-10" />
               </span>
@@ -85,9 +89,18 @@ function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
                 </span>
               </span>
             </div>
-            <p className={`ml-7 whitespace-pre-line rounded-btn bg-raised p-3 text-body ${r.session.note.trim() ? "" : "text-sub"}`}>
-              {r.session.note.trim() || "복기 없음"}
-            </p>
+            {r.session.note.trim() ? (
+              <figure className="ml-8 flex flex-col gap-1 rounded-btn bg-raised p-3">
+                <blockquote className="whitespace-pre-line text-body font-semibold">
+                  <span className="text-lead text-sub" aria-hidden>“</span>
+                  {r.session.note.trim()}
+                  <span className="text-lead text-sub" aria-hidden>”</span>
+                </blockquote>
+                <figcaption className="self-end text-cap text-sub">— {r.name}</figcaption>
+              </figure>
+            ) : (
+              <p className="ml-8 rounded-btn bg-raised p-3 text-body text-sub">한줄평 없음</p>
+            )}
           </li>
         ))}
       </ol>

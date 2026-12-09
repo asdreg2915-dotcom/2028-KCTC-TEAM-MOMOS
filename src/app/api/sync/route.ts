@@ -61,6 +61,9 @@ function table(snap: Snapshot): TableRow[] {
     });
 }
 
+/** 이 서버 인스턴스가 기기마다 마지막으로 쓴 문서 */
+const written = new Map<string, string>();
+
 export async function POST(request: Request) {
   const stop = denied(request);
   if (stop) return stop;
@@ -106,9 +109,14 @@ export async function POST(request: Request) {
 
   // 읽기가 된 저장소부터 쓴다 (안 되는 서버에 쓰려고 또 기다리지 않게)
   const order = [...list.filter((_, i) => read[i].status === "fulfilled"), ...list.filter((_, i) => read[i].status !== "fulfilled")];
+  // 자주 맞추는 화면(방 대기실)에서 바뀐 게 없으면 다시 쓰지 않는다
+  const text = JSON.stringify(merged);
+  if (written.get(device) === text && order[0] && read[list.indexOf(order[0])].status === "fulfilled")
+    return Response.json({ snapshot: merged, backend: order[0].name }, { headers: NO_STORE });
   for (const b of order) {
     try {
       await within(b.write(device, merged, table(merged)));
+      written.set(device, text);
       return Response.json({ snapshot: merged, backend: b.name }, { headers: NO_STORE });
     } catch (e) {
       console.error(`sync write failed on ${b.name}`, e);

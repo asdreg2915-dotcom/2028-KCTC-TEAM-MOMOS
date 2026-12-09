@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { loadShelf, replaceShelf, restoreShelf } from "../shelf/store";
 import { loadDb, replaceDb, restoreDb } from "../store";
 import { merge, stamp, type Entry, type Snapshot } from "./merge.ts";
@@ -169,4 +169,13 @@ export function startSync() {
     window.removeEventListener("online", again);
     clearInterval(every);
   };
+}
+
+/** 방을 기다리는 화면(홈 · 대기실)에서만 더 자주 맞춘다. 화면이 보일 때만 */
+export function useFastSync(ms: number | null) {
+  useEffect(() => {
+    if (!ms) return;
+    const every = setInterval(() => document.visibilityState === "visible" && schedule(0), ms);
+    return () => clearInterval(every);
+  }, [ms]);
 }

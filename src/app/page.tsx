@@ -4,17 +4,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
+import RoomBanner from "@/components/room/RoomBanner";
 import SessionCard from "@/components/SessionCard";
 import Avatar from "@/components/shelf/Avatar";
 import TabBar from "@/components/TabBar";
 import { card, KO_WEEK, metrics, shell, TYPE } from "@/components/ui";
 import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
-import { activeProfile, createSession, today, useDb } from "@/lib/store";
+import { createRoom } from "@/lib/rooms";
+import { activeProfile, today, useDb } from "@/lib/store";
+import { useFastSync } from "@/lib/sync/client";
 import type { SetCount } from "@/lib/types";
 
 export default function Home() {
   const db = useDb();
   const router = useRouter();
+  // 다른 사람이 연 세션 방이 빨리 보이게 홈에서는 20초마다 맞춘다
+  useFastSync(20_000);
   if (!db)
     return (
       <main className={shell} aria-busy>
@@ -44,10 +49,8 @@ export default function Home() {
   const todayIdx = week.days.indexOf(today());
   const maxDay = Math.max(1, ...week.perDay);
 
-  const start = (setCount: SetCount) => {
-    const s = createSession({ profileId: me.id, title: "", date: today(), setCount });
-    router.push(`/session/${s.id}`);
-  };
+  /** 세션 만들기: 방을 열고 내 답안지로. 다른 기기 홈에는 '참여하기'가 뜬다 */
+  const start = (setCount: SetCount) => router.push(`/session/${createRoom(me.id, setCount).id}`);
 
   return (
     <main className={shell}>
@@ -57,6 +60,8 @@ export default function Home() {
         </div>
         <Avatar id={me.id} name={me.name} />
       </header>
+
+      <RoomBanner db={db} me={me} />
 
       <section className={card} aria-label="이번 주">
         <div className="flex items-start justify-between gap-4">
@@ -85,7 +90,7 @@ export default function Home() {
         </dl>
       </section>
 
-      <section className="grid grid-cols-2 gap-3" aria-label="새 훈련">
+      <section className="grid grid-cols-2 gap-3" aria-label="세션 만들기">
         <StartButton n={8} sub="24잔 · 준결선·결선" onClick={() => start(8)} primary />
         <StartButton n={6} sub="18잔 · 예선·본선" onClick={() => start(6)} />
       </section>
@@ -99,7 +104,7 @@ export default function Home() {
         )}
       </div>
       {mine.length === 0 ? (
-        <p className={`${card} text-body text-sub`}>위에서 세트 수를 골라 첫 답안지를 열어 보세요.</p>
+        <p className={`${card} text-body text-sub`}>위에서 세트 수를 골라 세션을 만들어 보세요. 팀원 홈에 '참여하기'가 떠요.</p>
       ) : (
         mine.map((s) => <SessionCard key={s.id} session={s} />)
       )}
@@ -130,7 +135,7 @@ function StartButton({ n, sub, onClick, primary }: { n: SetCount; sub: string; o
       className={`flex flex-col items-start gap-1 rounded-card p-4 text-left active:opacity-80 ${primary ? "bg-accent text-on-accent" : "bg-surface text-text"}`}
     >
       <span className={`flex w-full items-center justify-between text-cap font-bold uppercase ${primary ? "" : TYPE[n].text}`}>
-        새 답안지 <Icon name="plus" className="size-5" />
+        세션 만들기 <Icon name="plus" className="size-5" />
       </span>
       <span className="num text-stat">{n}세트</span>
       <span className={`text-cap ${primary ? "" : "text-sub"}`}>{sub}</span>

@@ -69,6 +69,6 @@ export function validSnapshot(x: unknown): Snapshot | null {
   const meta: Record<string, Entry> = {};
   for (const [k, e] of Object.entries(s.meta)) if (typeof e?.u === "number") meta[k] = e.d ? { u: e.u, d: 1 } : { u: e.u };
   const records: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(s.records)) if (/^(p|s|n|r|l|c):[\w:-]{1,80}$|^settings$/.test(k) && v && typeof v === "object") records[k] = v;
+  for (const [k, v] of Object.entries(s.records)) if (/^(p|s|n|r|l|c|m):[\w:-]{1,80}$|^settings$/.test(k) && v && typeof v === "object") records[k] = v;
   return { records, meta };
 }

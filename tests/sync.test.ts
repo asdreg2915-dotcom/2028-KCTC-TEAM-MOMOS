@@ -47,7 +47,7 @@ test("서버는 모르는 키 · 형식을 버린다", () => {
 });
 
 test("받아 적을 때 지금 쓰는 프로필은 이 기기 것을 지킨다", () => {
-  const db = { version: 1 as const, profiles: [{ id: "a", name: "가", createdAt: 1 }, { id: "b", name: "나", createdAt: 2 }], activeProfileId: "b", sessions: [], plans: [], rsvps: [] };
+  const db = { version: 1 as const, profiles: [{ id: "a", name: "가", createdAt: 1 }, { id: "b", name: "나", createdAt: 2 }], activeProfileId: "b", sessions: [], plans: [], rsvps: [], rooms: [] };
   const back = toDb(dbRecords(db), { ...db, profiles: [] });
   assert.equal(back.activeProfileId, "b");
   assert.deepEqual(back.profiles.map((p) => p.id), ["a", "b"]);

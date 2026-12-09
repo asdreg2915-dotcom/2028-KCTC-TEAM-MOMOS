@@ -33,3 +33,21 @@ test("사람별 정답률 순위", () => {
   const r = teamRanking([s("1", "a", "2026-12-01", [[0, 0], [1, 2]]), s("2", "b", "2026-12-01", [[0, 0], [1, 1]])], profiles);
   assert.deepEqual(r.map((x) => [x.profile.name, x.rate]), [["종요", 100], ["한빈", 50]]);
 });
+
+test("세션 방(roomId)이 있으면 날짜가 아니라 방으로 묶는다", () => {
+  const r = (x: Session, roomId?: string) => ({ ...x, roomId });
+  const list = teamSessions(
+    [
+      r(s("1", "a", "2026-12-03", [[0, 0], [1, 1]], 100000), "R1"),
+      r(s("2", "b", "2026-12-03", [[0, 0], [1, 2]], 90000), "R1"),
+      r(s("3", "a", "2026-12-03", [[0, 0], [1, 2]]), "R2"),
+      s("4", "b", "2026-12-03", [[0, 0], [1, 1]]), // 방 없는 예전 기록
+    ],
+    profiles,
+  );
+  assert.equal(list.length, 3);
+  const r1 = list.find((g) => g.key === "room:R1")!;
+  assert.equal(r1.room, true);
+  assert.deepEqual(r1.rows.map((x) => x.name), ["한빈", "종요"]);
+  assert.equal(list.find((g) => !g.room)!.rows.length, 1);
+});

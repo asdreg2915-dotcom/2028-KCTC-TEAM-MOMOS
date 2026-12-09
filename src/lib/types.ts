@@ -38,6 +38,20 @@ export interface Session {
   untimed: boolean;
   /** 기록 시간: 시작 → 제출("타임"), 제한 시간에서 멈춤. 손으로 고칠 수 있다 */
   timeMs: number | null;
+  /** 함께 푼 방(세션 만들기)의 id. 같은 방 = 같은 세션으로 순위를 묶는다. 예전 기록은 없음 */
+  roomId?: string;
+}
+
+/** 세션 방: 한 명이 만들면 다른 기기 홈에 '참여하기'가 뜬다. 시작·제출은 각자 */
+export interface Room {
+  id: string;
+  hostId: string;
+  setCount: SetCount;
+  /** YYYY-MM-DD */
+  date: string;
+  createdAt: number;
+  /** 만든 사람이 닫은 시각 (닫으면 더 못 들어옴) */
+  closedAt: number | null;
 }
 
 export interface Profile {
@@ -76,4 +90,5 @@ export interface Db {
   sessions: Session[];
   plans: Plan[];
   rsvps: Rsvp[];
+  rooms: Room[];
 }

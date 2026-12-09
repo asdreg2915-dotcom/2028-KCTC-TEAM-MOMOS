@@ -2,8 +2,8 @@ import { score } from "./score.ts";
 import type { Profile, Session } from "./types.ts";
 
 /**
- * 팀 통계: 같은 날 같은 세트 수로 푼 답안지를 한 '팀 세션'으로 묶어 사람마다 비교한다.
- * 채점이 하나라도 된 제출 답안지만. 한 사람이 같은 날 같은 세트 수를 여러 번 풀었으면 각각 한 줄.
+ * 팀 통계: 같은 세션 방(roomId)에서 푼 답안지를 한 '팀 세션'으로 묶어 사람마다 비교한다.
+ * 방 없이 푼 예전 기록은 같은 날 같은 세트 수끼리 묶는다. 채점이 하나라도 된 제출 답안지만.
  */
 export interface TeamRow {
   session: Session;
@@ -17,6 +17,8 @@ export interface TeamSession {
   key: string;
   date: string;
   setCount: number;
+  /** 세션 방으로 묶였으면 true (아니면 날짜·세트 수로 묶은 예전 기록) */
+  room: boolean;
   rows: TeamRow[];
   /** 이 묶음 전체 정답률 */
   rate: number;
@@ -30,7 +32,7 @@ export function teamSessions(sessions: Session[], profiles: Profile[]): TeamSess
   const groups = new Map<string, Session[]>();
   for (const s of sessions) {
     if (!graded(s) || !names.has(s.profileId)) continue;
-    const key = `${s.date}|${s.setCount}`;
+    const key = s.roomId ? `room:${s.roomId}` : `${s.date}|${s.setCount}`;
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
   return [...groups.entries()]
@@ -44,9 +46,9 @@ export function teamSessions(sessions: Session[], profiles: Profile[]): TeamSess
         .sort((a, b) => b.correct - a.correct || (a.session.timeMs ?? Infinity) - (b.session.timeMs ?? Infinity));
       const c = rows.reduce((n, r) => n + r.correct, 0);
       const g = rows.reduce((n, r) => n + r.graded, 0);
-      return { key, date: list[0].date, setCount: list[0].setCount, rows, rate: Math.round((c / g) * 100), beans: [...new Set(list.flatMap((s) => s.beans))] };
+      return { key, date: list[0].date, setCount: list[0].setCount, room: key.startsWith("room:"), rows, rate: Math.round((c / g) * 100), beans: [...new Set(list.flatMap((s) => s.beans))] };
     })
-    .sort((a, b) => b.date.localeCompare(a.date) || b.setCount - a.setCount);
+    .sort((a, b) => b.date.localeCompare(a.date) || Math.max(...b.rows.map((r) => r.session.createdAt)) - Math.max(...a.rows.map((r) => r.session.createdAt)));
 }
 
 /** 사람별 전체 정답률 (채점한 세트 기준), 높은 순 */

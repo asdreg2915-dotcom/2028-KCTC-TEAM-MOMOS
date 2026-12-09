@@ -1,0 +1,52 @@
+"use client";
+
+import { createSession, newId, today, update } from "./store";
+import type { Db, Room, Session, SetCount } from "./types";
+
+/**
+ * 세션 방: 한 명이 '세션 만들기'를 누르면 방이 생기고, 다른 기기 홈 위에 '참여하기'가 뜬다.
+ * 들어온 사람마다 자기 답안지(같은 roomId)를 갖고, 시작·제출(타임)은 각자 누른다 — 기기마다 지연이 달라서.
+ * 같은 roomId 답안지 = 같은 세션 → 팀 통계 순위를 이걸로 묶는다.
+ */
+export const ROOM_OPEN_MS = 3 * 3_600_000;
+
+export const isOpen = (r: Room, now: number) => !r.closedAt && r.date === today() && now - r.createdAt < ROOM_OPEN_MS;
+
+export type MemberState = "waiting" | "solving" | "done";
+export interface Member {
+  session: Session;
+  state: MemberState;
+}
+
+export function members(db: Db, roomId: string): Member[] {
+  return db.sessions
+    .filter((s) => s.roomId === roomId)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map((s) => ({
+      session: s,
+      state: s.status === "submitted" || s.submittedAt !== null ? "done" : s.startedAt !== null || s.untimed ? "solving" : "waiting",
+    }));
+}
+
+/** 내가 아직 안 들어간 열린 방 (최근 것부터) */
+export function joinable(db: Db, profileId: string, now: number): Room[] {
+  const mine = new Set(db.sessions.filter((s) => s.profileId === profileId && s.roomId).map((s) => s.roomId));
+  return db.rooms.filter((r) => isOpen(r, now) && !mine.has(r.id) && db.profiles.some((p) => p.id === r.hostId));
+}
+
+/** 세션 만들기: 방 + 만든 사람의 답안지 */
+export function createRoom(hostId: string, setCount: SetCount): Session {
+  const room: Room = { id: newId(), hostId, setCount, date: today(), createdAt: Date.now(), closedAt: null };
+  update((db) => ({ ...db, rooms: [room, ...db.rooms] }));
+  return createSession({ profileId: hostId, title: "", date: room.date, setCount, roomId: room.id });
+}
+
+/** 참여하기: 이미 들어가 있으면 그 답안지 */
+export function joinRoom(db: Db, room: Room, profileId: string): Session {
+  const had = db.sessions.find((s) => s.roomId === room.id && s.profileId === profileId);
+  return had ?? createSession({ profileId, title: "", date: room.date, setCount: room.setCount, roomId: room.id });
+}
+
+export function closeRoom(id: string) {
+  update((db) => ({ ...db, rooms: db.rooms.map((r) => (r.id === id ? { ...r, closedAt: Date.now() } : r)) }));
+}

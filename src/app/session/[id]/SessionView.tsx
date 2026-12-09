@@ -8,6 +8,7 @@ import BeanSet from "@/components/BeanSet";
 import MoreMenu from "@/components/MoreMenu";
 import NoteField from "@/components/NoteField";
 import Placement from "@/components/Placement";
+import Lobby from "@/components/room/Lobby";
 import ResultCard from "@/components/ResultCard";
 import ShareButtons from "@/components/ShareButtons";
 import { ReadyScreen, RunningClock } from "@/components/Timer";
@@ -136,6 +137,8 @@ export default function SessionView() {
           </button>
         </section>
       )}
+
+      {ready && session.roomId && <Lobby db={db} session={session} />}
 
       {ready && (
         <ReadyScreen

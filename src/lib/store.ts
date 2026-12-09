@@ -6,7 +6,7 @@ import { dbRecords } from "./sync/records.ts";
 import type { CupIndex, Db, Mark, Profile, Session, SetCount, SetRecord } from "./types";
 
 const KEY = "kctc-momos:v1";
-const EMPTY: Db = { version: 1, profiles: [], activeProfileId: null, sessions: [], plans: [], rsvps: [] };
+const EMPTY: Db = { version: 1, profiles: [], activeProfileId: null, sessions: [], plans: [], rsvps: [], rooms: [] };
 
 let cache: Db | null = null;
 const listeners = new Set<() => void>();
@@ -45,7 +45,7 @@ export function normalizeSession(s: Session): Session {
 }
 
 function normalize(db: Db): Db {
-  return { ...db, plans: db.plans ?? [], rsvps: db.rsvps ?? [], sessions: db.sessions.map(normalizeSession) };
+  return { ...db, plans: db.plans ?? [], rsvps: db.rsvps ?? [], rooms: db.rooms ?? [], sessions: db.sessions.map(normalizeSession) };
 }
 
 /** stamp = false 는 팀 저장에서 받아 적을 때 (받은 시각을 그대로 둔다) */
@@ -132,6 +132,7 @@ export function deleteProfile(id: string) {
       sessions: db.sessions.filter((s) => s.profileId !== id),
       plans: db.plans.filter((p) => p.profileId !== id),
       rsvps: db.rsvps.filter((r) => r.profileId !== id),
+      rooms: db.rooms.filter((r) => r.hostId !== id),
       activeProfileId:
         db.activeProfileId === id ? (profiles[0]?.id ?? null) : db.activeProfileId,
     };
@@ -143,6 +144,7 @@ export function createSession(input: {
   title: string;
   date: string;
   setCount: SetCount;
+  roomId?: string;
 }): Session {
   const session: Session = {
     id: newId(),
