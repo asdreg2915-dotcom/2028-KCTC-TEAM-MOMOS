@@ -17,8 +17,8 @@ const STATE: Record<MemberState, { label: string; tone: string }> = {
 /** 시작 전 대기실: 같은 방에 들어온 사람들. 다 모이면 각자 시작을 누른다 */
 export default function Lobby({ db, session }: { db: Db; session: Session }) {
   useShelfDb();
-  // 누가 들어오는지 바로 보이게 5초마다 맞춘다
-  useFastSync(5_000);
+  // 누가 들어오는지 바로 보이게 3초마다 맞춘다
+  useFastSync(3_000);
   const now = useNow(10_000);
   const room = db.rooms.find((r) => r.id === session.roomId);
   if (!room) return null;

@@ -1,6 +1,7 @@
 "use client";
 
 import { createSession, newId, today, update } from "./store";
+import { syncNow } from "./sync/client";
 import type { Db, Room, Session, SetCount } from "./types";
 
 /**
@@ -38,13 +39,18 @@ export function joinable(db: Db, profileId: string, now: number): Room[] {
 export function createRoom(hostId: string, setCount: SetCount): Session {
   const room: Room = { id: newId(), hostId, setCount, date: today(), createdAt: Date.now(), closedAt: null };
   update((db) => ({ ...db, rooms: [room, ...db.rooms] }));
-  return createSession({ profileId: hostId, title: "", date: room.date, setCount, roomId: room.id });
+  const s = createSession({ profileId: hostId, title: "", date: room.date, setCount, roomId: room.id });
+  void syncNow(); // 다른 기기에 바로 알린다 (모아 보내기 1.5초를 기다리지 않음)
+  return s;
 }
 
 /** 참여하기: 이미 들어가 있으면 그 답안지 */
 export function joinRoom(db: Db, room: Room, profileId: string): Session {
   const had = db.sessions.find((s) => s.roomId === room.id && s.profileId === profileId);
-  return had ?? createSession({ profileId, title: "", date: room.date, setCount: room.setCount, roomId: room.id });
+  if (had) return had;
+  const s = createSession({ profileId, title: "", date: room.date, setCount: room.setCount, roomId: room.id });
+  void syncNow();
+  return s;
 }
 
 export function closeRoom(id: string) {

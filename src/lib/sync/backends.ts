@@ -30,10 +30,14 @@ const blob: Backend = {
     let cursor: string | undefined;
     do {
       const page = await list({ prefix: PREFIX, cursor, limit: 1000 });
-      for (const b of page.blobs) {
-        const file = await get(b.pathname, { access: "private" });
-        if (file?.stream) docs.push(JSON.parse(await new Response(file.stream).text()));
-      }
+      // CDN 캐시를 거치면 덮어쓴 기기 문서가 1분 가까이 옛날 것으로 보인다 → 늘 원본에서, 한꺼번에 읽는다
+      const read = await Promise.all(
+        page.blobs.map(async (b) => {
+          const file = await get(b.pathname, { access: "private", useCache: false });
+          return file?.stream ? JSON.parse(await new Response(file.stream).text()) : null;
+        }),
+      );
+      docs.push(...read.filter(Boolean));
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
     return docs;
@@ -60,7 +64,7 @@ const blob: Backend = {
     return out;
   },
   async readBackup(hour) {
-    const file = await get(`${BACKUP}${hour}.json`, { access: "private" }).catch(() => null);
+    const file = await get(`${BACKUP}${hour}.json`, { access: "private", useCache: false }).catch(() => null);
     return file?.stream ? JSON.parse(await new Response(file.stream).text()) : null;
   },
 };
