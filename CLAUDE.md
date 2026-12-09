@@ -56,7 +56,7 @@
 - 제출 후 다같이 정답 컵을 짚으며 각자 채점. 데이터는 먼저 기기 localStorage, 공유는 링크(#해시에 기록 인코딩)
 - 팀 저장(`lib/sync`, `app/api/sync`, 프로필 화면 `SyncCard`): 팀 코드(`SYNC_TEAM_CODE`)를 넣은 기기만 서버와 맞춘다. 배포는 Vercel(GitHub 연결), 환경변수는 `.env.example`
   - 단위 = 기록 하나(키 `p:` 프로필 `s:` 세션 `n:` 일정 `l:` 캐릭터 `c:` 선반 `settings`). 저장소가 바뀌면 `track`이 바뀐 키에 시각을 찍고, 병합(`merge.ts`)은 키마다 나중 시각이 이김. 지운 건 삭제 표시로 남김. 받은 컵은 합집합. 지금 쓰는 프로필 · 데모 선반은 기기마다 따로
-  - 저장소: 1) Vercel Blob 비공개(기기마다 문서 하나 `momos-sync/devices/<기기>.json`, 서로 안 덮어씀) 2) 구글 시트(Apps Script `docs/sheets-sync.gs`, '기기' 탭 원본 + '기록' 탭 사람용 표). 읽기는 되는 곳 모두 합치고, 쓰기는 처음 성공한 곳. 6초 넘으면 다음으로, 실패한 곳은 1분 건너뜀
+  - 저장소: 1) Vercel Blob 비공개(연결 시 `BLOB_STORE_ID`+OIDC 또는 `BLOB_READ_WRITE_TOKEN`, 기기마다 문서 하나 `momos-sync/devices/<기기>.json`, 서로 안 덮어씀) 2) 구글 시트(Apps Script `docs/sheets-sync.gs`, '기기' 탭 원본 + '기록' 탭 사람용 표). 읽기는 되는 곳 모두 합치고, 쓰기는 처음 성공한 곳. 6초 넘으면 다음으로, 실패한 곳은 1분 건너뜀
   - 받아 적을 때는 `replaceDb`/`replaceShelf`(시각 안 찍음). 테스트 `tests/sync.test.ts`, 로컬 시험은 `SYNC_FILE_DIR`
 
 @AGENTS.md

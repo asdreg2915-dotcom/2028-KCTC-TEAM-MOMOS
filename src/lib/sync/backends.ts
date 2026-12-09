@@ -3,7 +3,7 @@ import type { Snapshot } from "./merge.ts";
 
 /**
  * 팀 저장소 (서버 전용). 기기마다 문서 하나 — 서로 덮어쓰지 않는다.
- *  1) Vercel Blob (비공개 저장소, BLOB_READ_WRITE_TOKEN) — 기본 서버 저장
+ *  1) Vercel Blob (비공개 저장소) — 기본 서버 저장. 프로젝트에 연결하면 BLOB_STORE_ID + 자동 OIDC 로그인(요즘 기본) 또는 BLOB_READ_WRITE_TOKEN 이 들어온다
  *  2) 구글 시트 (Apps Script 웹 앱, SHEETS_WEBAPP_URL + SHEETS_SECRET) — 서버 저장이 없거나 안 될 때
  * 읽기는 되는 곳을 모두 읽어 합치고, 쓰기는 앞에서부터 처음 성공한 곳에 한다.
  */
@@ -85,7 +85,7 @@ const files = (dir: string): Backend => ({
 export function backends(): Backend[] {
   const b: Backend[] = [];
   if (process.env.SYNC_FILE_DIR && !process.env.VERCEL) b.push(files(process.env.SYNC_FILE_DIR));
-  if (process.env.BLOB_READ_WRITE_TOKEN) b.push(blob);
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) b.push(blob);
   if (process.env.SHEETS_WEBAPP_URL) b.push(sheets);
   return b;
 }
