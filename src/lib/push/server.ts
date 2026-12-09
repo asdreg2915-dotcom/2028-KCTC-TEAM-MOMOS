@@ -10,7 +10,7 @@ const DIR = "momos-sync/push/";
 type Vapid = { publicKey: string; privateKey: string };
 type Sub = { device: string; subscription: { endpoint: string; keys: { p256dh: string; auth: string } }; at: number };
 
-export const pushReady = () => !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) && !!process.env.SYNC_TEAM_CODE;
+export const pushReady = () => !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 async function readJson<T>(pathname: string): Promise<T | null> {
   const file = await get(pathname, { access: "private" }).catch(() => null);

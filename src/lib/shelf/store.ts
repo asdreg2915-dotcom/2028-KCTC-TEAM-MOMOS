@@ -62,6 +62,7 @@ function save(next: ShelfDb, stamp = true) {
 const update = (fn: (db: ShelfDb) => ShelfDb) => save(fn(load()));
 export const loadShelf = () => load();
 export const replaceShelf = (db: ShelfDb) => save(db, false);
+export const restoreShelf = (db: ShelfDb) => save(db, true);
 
 export function useShelfDb(): ShelfDb | null {
   return useSyncExternalStore(

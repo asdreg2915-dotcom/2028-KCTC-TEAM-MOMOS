@@ -1,9 +1,9 @@
 "use client";
 
-import { syncIdentity } from "../sync/client";
+import { headers, syncIdentity } from "../sync/client";
 
 /**
- * 알림 받기 (기기마다). 팀 저장을 켠 기기만 쓸 수 있다 — 서버가 같은 팀 코드로 받는 주소를 보관한다.
+ * 알림 받기 (기기마다). 서버(Blob)에 기기별 받는 주소를 보관한다.
  * 아이폰은 Safari '홈 화면에 추가'로 연 앱에서만 알림을 받을 수 있다 (iOS 16.4+).
  */
 export type PushStatus = "unsupported" | "ios-install" | "off" | "denied" | "on";
@@ -33,11 +33,10 @@ function key(base64: string) {
 }
 
 async function call(body: object) {
-  const { team, device } = syncIdentity();
-  if (!team) throw new Error("팀 저장을 먼저 켜 주세요");
+  const { device } = syncIdentity();
   const res = await fetch("/api/push", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-team-code": team },
+    headers: headers(),
     body: JSON.stringify({ device, ...body }),
   });
   const out = await res.json().catch(() => ({}));
@@ -66,7 +65,6 @@ export async function disablePush(): Promise<PushStatus> {
 
 /** 팀 일정을 만들면 다른 팀원 기기에 '참석할 수 있나요?' 알림. 실패해도 일정 저장에는 영향 없음 */
 export async function announcePlan(p: { id: string; date: string; time: string; title: string }, author: string) {
-  if (!syncIdentity().team) return;
   const [, m, d] = p.date.split("-").map(Number);
   await call({
     op: "notify",

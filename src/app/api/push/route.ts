@@ -1,8 +1,8 @@
-import { teamCodeOk } from "@/lib/sync/team";
+import { denied } from "@/lib/sync/team";
 import { getVapid, notifyAll, pushReady, subscribe, unsubscribe } from "@/lib/push/server";
 
 /**
- * 알림 API. 팀 저장과 같은 팀 코드(x-team-code)로만 쓴다.
+ * 알림 API. 팀 저장과 같은 허락 규칙(같은 주소에서 온 요청, 잠금이면 팀 코드).
  *  GET  → 알림을 쓸 수 있는지 + 공개 열쇠(공개돼도 되는 값)
  *  POST op=subscribe | unsubscribe | notify(팀 일정을 추가했을 때, 보낸 기기는 빼고 모두에게)
  */
@@ -23,7 +23,8 @@ const text = (x: unknown, max: number) => (typeof x === "string" ? x.slice(0, ma
 
 export async function POST(request: Request) {
   if (!pushReady()) return Response.json({ error: "알림이 아직 설정되지 않았어요" }, { status: 503, headers: NO_STORE });
-  if (!teamCodeOk(request.headers.get("x-team-code"))) return Response.json({ error: "팀 코드가 맞지 않아요" }, { status: 401, headers: NO_STORE });
+  const stop = denied(request);
+  if (stop) return stop;
   let b: Record<string, unknown>;
   try {
     b = await request.json();

@@ -1,13 +1,14 @@
-import { teamCodeOk } from "@/lib/sync/team";
+import { denied, syncLocked } from "@/lib/sync/team";
 import { backends, type TableRow } from "@/lib/sync/backends";
 import { merge, validSnapshot, type Snapshot } from "@/lib/sync/merge.ts";
 import type { Profile, Session } from "@/lib/types";
 
 /**
  * 팀 저장 API.
- *  GET  → 저장소가 연결돼 있는지만 (기록은 주지 않는다)
- *  POST → 팀 코드(x-team-code) 확인 → 저장된 기기 문서를 모두 읽어 이 기기 것과 합침 → 합친 결과를 이 기기 문서로 쓰고 돌려준다
- * 팀 코드는 환경변수 SYNC_TEAM_CODE. 코드가 없으면 팀 저장은 꺼져 있다.
+ *  GET  → 저장소가 연결돼 있는지만 (기록은 주지 않는다). ?backups=1 → 되살릴 수 있는 백업 시각 목록
+ *  POST → 저장된 기기 문서를 모두 읽어 이 기기 것과 합침 → 합친 결과를 이 기기 문서로 쓰고 돌려준다. {restore: 시각} → 그 백업
+ * 앱을 연 기기는 모두 자동으로 저장한다(같은 주소에서 온 요청만). SYNC_LOCK=1 이면 팀 코드가 있어야 한다 (lib/sync/team).
+ * 시간마다 한 번 합친 기록 전체를 백업으로 남긴다 (momos-sync/backups/<시각>.json, 덮어쓰지 않음).
  */
 const NO_STORE = { "Cache-Control": "no-store" };
 /** 저장소 하나가 오래 걸리면 다음 저장소로 (서버가 재시도에 묶여 있어도 시트로 넘어간다) */
@@ -17,14 +18,27 @@ const downUntil = new Map<string, number>();
 const within = <T>(p: Promise<T>) =>
   Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), LIMIT_MS))]);
 
-export async function GET() {
+/** 백업 이름 = 한국 시각 "YYYY-MM-DDTHH" */
+const hourKey = (t: number) => new Date(t + 9 * 3600_000).toISOString().slice(0, 13);
+/** 이 서버 인스턴스에서 이미 백업한 시각 (같은 시간에 또 쓰지 않게) */
+let backedUp = "";
+
+export async function GET(request: Request) {
   const list = backends();
+  if (new URL(request.url).searchParams.has("backups")) {
+    const stop = denied(request);
+    if (stop) return stop;
+    const b = list.find((x) => x.backups);
+    const hours = b ? await within(b.backups!()).catch(() => [] as string[]) : [];
+    return Response.json({ backups: hours.sort().reverse().slice(0, 72) }, { headers: NO_STORE });
+  }
   // 값은 절대 내보내지 않고, 어떤 설정이 들어와 있는지만
   return Response.json(
     {
-      enabled: !!process.env.SYNC_TEAM_CODE && list.length > 0,
+      enabled: list.length > 0,
       backends: list.map((b) => b.name),
       teamCode: !!process.env.SYNC_TEAM_CODE,
+      locked: syncLocked(),
       commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
     },
     { headers: NO_STORE },
@@ -48,18 +62,25 @@ function table(snap: Snapshot): TableRow[] {
 }
 
 export async function POST(request: Request) {
-  if (!process.env.SYNC_TEAM_CODE) return Response.json({ error: "팀 저장이 아직 설정되지 않았어요" }, { status: 503, headers: NO_STORE });
-  if (!teamCodeOk(request.headers.get("x-team-code"))) return Response.json({ error: "팀 코드가 맞지 않아요" }, { status: 401, headers: NO_STORE });
+  const stop = denied(request);
+  if (stop) return stop;
   const all = backends();
   const up = all.filter((b) => (downUntil.get(b.name) ?? 0) < Date.now());
   const list = up.length ? up : all;
   if (!list.length) return Response.json({ error: "연결된 저장소가 없어요" }, { status: 503, headers: NO_STORE });
 
-  let body: { device?: unknown; snapshot?: unknown };
+  let body: { device?: unknown; snapshot?: unknown; restore?: unknown };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "잘못된 요청" }, { status: 400, headers: NO_STORE });
+  }
+  if (typeof body.restore === "string") {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}$/.test(body.restore)) return Response.json({ error: "잘못된 백업" }, { status: 400, headers: NO_STORE });
+    const b = list.find((x) => x.readBackup);
+    const snap = b ? validSnapshot(await within(b.readBackup!(body.restore)).catch(() => null)) : null;
+    if (!snap) return Response.json({ error: "백업을 찾지 못했어요" }, { status: 404, headers: NO_STORE });
+    return Response.json({ snapshot: snap }, { headers: NO_STORE });
   }
   const device = typeof body.device === "string" && /^[a-z0-9]{8,40}$/.test(body.device) ? body.device : null;
   const mine = validSnapshot(body.snapshot);
@@ -74,6 +95,14 @@ export async function POST(request: Request) {
   });
   const docs = read.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const merged = merge([...docs.map((d) => validSnapshot(d)).filter((d): d is Snapshot => !!d), mine]);
+
+  // 시간마다 한 번 전체 백업 (실패해도 저장은 계속)
+  const hour = hourKey(Date.now());
+  const keeper = list.find((x, i) => x.backup && read[i].status === "fulfilled");
+  if (keeper && backedUp !== hour && Object.keys(merged.records).length) {
+    await within(keeper.backup!(hour, merged)).catch(() => {});
+    backedUp = hour;
+  }
 
   // 읽기가 된 저장소부터 쓴다 (안 되는 서버에 쓰려고 또 기다리지 않게)
   const order = [...list.filter((_, i) => read[i].status === "fulfilled"), ...list.filter((_, i) => read[i].status !== "fulfilled")];

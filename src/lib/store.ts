@@ -84,6 +84,8 @@ export function update(fn: (db: Db) => Db) {
 }
 export const loadDb = () => load();
 export const replaceDb = (db: Db) => save(db, false);
+/** 백업에서 되살린 것: 시각을 찍어 다른 기기에도 퍼지게 */
+export const restoreDb = (db: Db) => save(db, true);
 
 export const newId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

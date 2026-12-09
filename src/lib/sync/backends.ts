@@ -11,12 +11,17 @@ export interface Backend {
   name: "server" | "sheets";
   readAll(): Promise<Snapshot[]>;
   write(device: string, doc: Snapshot, table: TableRow[]): Promise<void>;
+  /** 시간마다 한 번, 합친 기록 전체를 남긴다 (있으면 건너뜀). 실수로 지워도 되살릴 수 있게 */
+  backup?(hour: string, doc: Snapshot): Promise<void>;
+  backups?(): Promise<string[]>;
+  readBackup?(hour: string): Promise<Snapshot | null>;
 }
 
 /** 시트에서 사람이 읽는 표 한 줄 (세션 하나) */
 export type TableRow = (string | number)[];
 
 const PREFIX = "momos-sync/devices/";
+const BACKUP = "momos-sync/backups/";
 
 const blob: Backend = {
   name: "server",
@@ -40,6 +45,23 @@ const blob: Backend = {
       addRandomSuffix: false,
       contentType: "application/json",
     });
+  },
+  async backup(hour, doc) {
+    await put(`${BACKUP}${hour}.json`, JSON.stringify(doc), { access: "private", allowOverwrite: false, addRandomSuffix: false, contentType: "application/json" });
+  },
+  async backups() {
+    const out: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await list({ prefix: BACKUP, cursor, limit: 1000 });
+      out.push(...page.blobs.map((b) => b.pathname.slice(BACKUP.length, -5)));
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    return out;
+  },
+  async readBackup(hour) {
+    const file = await get(`${BACKUP}${hour}.json`, { access: "private" }).catch(() => null);
+    return file?.stream ? JSON.parse(await new Response(file.stream).text()) : null;
   },
 };
 
@@ -79,6 +101,19 @@ const files = (dir: string): Backend => ({
     const { mkdir, writeFile } = await import("node:fs/promises");
     await mkdir(dir, { recursive: true });
     await writeFile(`${dir}/${device}.json`, JSON.stringify(doc));
+  },
+  async backup(hour, doc) {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    await mkdir(`${dir}/backups`, { recursive: true });
+    await writeFile(`${dir}/backups/${hour}.json`, JSON.stringify(doc), { flag: "wx" });
+  },
+  async backups() {
+    const { readdir } = await import("node:fs/promises");
+    return (await readdir(`${dir}/backups`).catch(() => [] as string[])).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5));
+  },
+  async readBackup(hour) {
+    const { readFile } = await import("node:fs/promises");
+    return JSON.parse(await readFile(`${dir}/backups/${hour}.json`, "utf8").catch(() => "null"));
   },
 });
 

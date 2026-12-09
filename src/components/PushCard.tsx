@@ -13,7 +13,7 @@ const TEXT: Record<PushStatus, string> = {
   unsupported: "이 브라우저는 알림을 지원하지 않아요.",
 };
 
-/** 프로필 화면: 이 기기 알림 켜기/끄기 (팀 저장을 켠 기기만) */
+/** 프로필 화면: 이 기기 알림 켜기/끄기 */
 export default function PushCard() {
   const sync = useSyncState();
   const [status, setStatus] = useState<PushStatus | null>(null);
@@ -46,9 +46,9 @@ export default function PushCard() {
         </h2>
         {status === "on" && <span className={chip}>✓ 켜짐</span>}
       </div>
-      <p className="text-cap text-sub">{!sync.team && status === "off" ? "팀 저장을 먼저 켜면 알림을 받을 수 있어요." : TEXT[status]}</p>
+      <p className="text-cap text-sub">{sync.off && status === "off" ? "팀 저장을 다시 켜면 알림을 받을 수 있어요." : TEXT[status]}</p>
       {canToggle && (
-        <button type="button" disabled={busy || (!sync.team && status === "off")} onClick={() => run(status === "on" ? disablePush : enablePush)} className={secondaryBtn}>
+        <button type="button" disabled={busy || (sync.off && status === "off")} onClick={() => run(status === "on" ? disablePush : enablePush)} className={secondaryBtn}>
           {busy ? "설정 중…" : status === "on" ? "알림 끄기" : "알림 허용하기"}
         </button>
       )}
