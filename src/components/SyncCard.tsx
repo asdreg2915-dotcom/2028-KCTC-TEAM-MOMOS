@@ -16,7 +16,7 @@ function ago(t: number) {
 /** 프로필 화면의 팀 저장 카드: 팀 코드를 넣으면 이 기기 기록을 서버(안 되면 구글 시트)와 맞춘다 */
 export default function SyncCard() {
   const s = useSyncState();
-  const [status, setStatus] = useState<{ enabled: boolean; backends: string[] } | null>(null);
+  const [status, setStatus] = useState<{ enabled: boolean; backends: string[]; teamCode?: boolean; commit?: string | null } | null>(null);
   const [code, setCode] = useState("");
 
   useEffect(() => {
@@ -39,7 +39,14 @@ export default function SyncCard() {
       </div>
 
       {status && !status.enabled ? (
-        <p className="text-cap text-sub">서버 저장소가 아직 연결되지 않았어요. 지금은 이 기기에만 저장돼요.</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-body">지금은 이 기기에만 저장돼요.</p>
+          <p className="text-cap text-sub">
+            {status.backends.length ? "✓" : "✕"} 저장소(Blob · 시트) {status.backends.length ? "연결됨" : "없음"} · {status.teamCode ? "✓" : "✕"} 팀 코드(SYNC_TEAM_CODE){" "}
+            {status.teamCode ? "있음" : "없음"}
+            {status.commit ? ` · 배포 ${status.commit}` : ""}
+          </p>
+        </div>
       ) : s.team ? (
         <>
           <p className="text-body" aria-live="polite">

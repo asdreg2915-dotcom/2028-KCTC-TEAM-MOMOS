@@ -19,7 +19,16 @@ const within = <T>(p: Promise<T>) =>
 
 export async function GET() {
   const list = backends();
-  return Response.json({ enabled: !!process.env.SYNC_TEAM_CODE && list.length > 0, backends: list.map((b) => b.name) }, { headers: NO_STORE });
+  // 값은 절대 내보내지 않고, 어떤 설정이 들어와 있는지만
+  return Response.json(
+    {
+      enabled: !!process.env.SYNC_TEAM_CODE && list.length > 0,
+      backends: list.map((b) => b.name),
+      teamCode: !!process.env.SYNC_TEAM_CODE,
+      commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? null,
+    },
+    { headers: NO_STORE },
+  );
 }
 
 function codeOk(given: string | null) {
