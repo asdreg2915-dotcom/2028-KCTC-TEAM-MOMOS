@@ -47,8 +47,8 @@ export default function TeamStats({ db, me, sessions }: { db: Db; me: Profile; s
   );
 }
 
+/** 세션 하나: 한 사람당 한 칸에 순위 · 캐릭터 · 정답 · 시간 · 복기를 함께 */
 function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
-  const notes = group.rows.filter((r) => r.session.note.trim());
   return (
     <section className={card} aria-label={`${koDate(group.date)} ${group.setCount}세트`}>
       <div className="flex items-start justify-between gap-2">
@@ -66,39 +66,31 @@ function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
 
       <ol className="flex flex-col">
         {group.rows.map((r, i) => (
-          <li key={r.session.id} className="flex min-h-14 items-center gap-3 border-t border-line first:border-0">
-            <span className="num w-4 text-body text-sub">{i + 1}</span>
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ivory">
-              <Mascot look={loadLook(r.session.profileId)} className="size-10" />
-            </span>
-            <span className="flex-1 text-body font-semibold">
-              {r.name}
-              {r.session.profileId === me.id && <span className="text-sub"> · 나</span>}
-            </span>
-            <span className="text-right">
-              <span className="num text-lead">
-                {r.correct}/{r.graded}
+          <li key={r.session.id} className="flex flex-col gap-2 border-t border-line py-3 first:border-0 first:pt-0 last:pb-0">
+            <div className="flex items-center gap-3">
+              <span className="num w-4 text-body text-sub">{i + 1}</span>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ivory">
+                <Mascot look={loadLook(r.session.profileId)} className="size-10" />
               </span>
-              <span className="block text-cap text-sub">
-                {r.rate}%{r.session.timeMs !== null ? ` · ${clock(r.session.timeMs)}` : ""}
+              <span className="flex-1 text-body font-semibold">
+                {r.name}
+                {r.session.profileId === me.id && <span className="text-sub"> · 나</span>}
               </span>
-            </span>
+              <span className="text-right">
+                <span className="num text-lead">
+                  {r.correct}/{r.graded}
+                </span>
+                <span className="block text-cap text-sub">
+                  {r.rate}%{r.session.timeMs !== null ? ` · ${clock(r.session.timeMs)}` : ""}
+                </span>
+              </span>
+            </div>
+            <p className={`ml-7 whitespace-pre-line rounded-btn bg-raised p-3 text-body ${r.session.note.trim() ? "" : "text-sub"}`}>
+              {r.session.note.trim() || "복기 없음"}
+            </p>
           </li>
         ))}
       </ol>
-
-      <div className="flex flex-col gap-2 border-t border-line pt-4">
-        <h4 className="label">복기</h4>
-        {notes.length === 0 && <p className="text-cap text-sub">아직 남긴 복기가 없어요.</p>}
-        {notes.map((r) => (
-          <figure key={r.session.id} className="flex flex-col gap-1 rounded-btn bg-raised p-3">
-            <figcaption className="text-cap font-semibold text-sub">
-              {r.name} · {r.correct}/{r.graded}
-            </figcaption>
-            <blockquote className="whitespace-pre-line text-body">{r.session.note}</blockquote>
-          </figure>
-        ))}
-      </div>
     </section>
   );
 }

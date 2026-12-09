@@ -108,11 +108,16 @@ test("한 달 목표는 최소 표본을 채운 달만", () => {
   assert.equal(few.find((g) => g.id === "mint-glass")?.done, false);
 });
 
-test("목표 10개, 컵 10종은 모두 다르다", () => {
-  assert.equal(GOALS.length, 10);
-  assert.equal(new Set(GOALS.map((g) => g.id)).size, 10);
-  assert.equal(new Set(GOALS.map((g) => g.cup)).size, 10);
-  assert.equal(progress(facts(0, 0, 0, 0), AT).length, 10);
+test("목표 50개, 컵 50종은 이름 · 그림 조합이 모두 다르다", () => {
+  assert.equal(GOALS.length, 50);
+  assert.equal(new Set(GOALS.map((g) => g.id)).size, 50);
+  assert.equal(new Set(GOALS.map((g) => g.cup)).size, 50);
+  const arts = GOALS.filter((g) => g.art).map((g) => JSON.stringify(g.art));
+  assert.equal(arts.length, 40);
+  assert.equal(new Set(arts).size, 40);
+  // 몸통 · 손잡이 · 무늬 세 가지가 모두 같은 컵은 없다 (색만 바꾼 컵 금지)
+  assert.equal(new Set(GOALS.filter((g) => g.art).map((g) => `${g.art!.shape}${g.art!.handle}${g.art!.pattern}${g.art!.mark ?? ""}`)).size, 40);
+  assert.equal(progress(facts(0, 0, 0, 0), AT).length, 50);
 });
 
 test("4주 연속: 월요일 시작 주가 끊기지 않아야", () => {

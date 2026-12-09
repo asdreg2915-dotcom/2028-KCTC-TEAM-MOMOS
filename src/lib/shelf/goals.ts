@@ -1,4 +1,5 @@
 import { firstValidAnswers, lastBoundary } from "./grade.ts";
+import { MORE_GOALS, moreStats, type Category, type CupArt } from "./goalsMore.ts";
 import type { Answer, CupId, Facts, GoalProgress } from "./types.ts";
 
 /**
@@ -15,10 +16,13 @@ export interface Goal {
   /** 컵 설명 (실루엣 · 손잡이 · 무늬 · 재질) */
   about: string;
   needsAttendance: boolean;
+  cat: Category;
+  /** 11번째부터: CupMaker 로 그리는 조합. 1~10번째는 손으로 그린 그림(Cup.tsx · CupsMore.tsx) */
+  art?: CupArt;
 }
 
-/** 쉬운 것부터. 참석 목표 5개 · 채점 목표 5개 */
-export const GOALS: Goal[] = [
+/** 처음 10개: 참석 5 · 채점 5 (쉬운 것부터) */
+const BASE: Omit<Goal, "cat">[] = [
   { id: "check-espresso", title: "첫 참석", rule: "연습에 처음 1회 참석", cup: "작은 체크 에스프레소 잔", about: "낮고 작은 데미타스 · 고리 손잡이 · 갈색 깅엄 체크 · 백자", needsAttendance: true },
   { id: "petal-mug", title: "꾸준히 다섯 번", rule: "누적 5회 참석", cup: "버터 옐로 꽃잎 머그", about: "꽃잎처럼 물결진 몸통 · 두툼한 D 손잡이 · 꽃잎 결 · 유약 도자기", needsAttendance: true },
   { id: "star-teacup", title: "열 문제 정답", rule: "서로 다른 문제 10개 정답", cup: "하늘색 별무늬 찻잔과 받침", about: "넓고 얕은 찻잔 · 말린 손잡이 · 흰 별무늬 · 받침 접시 세트", needsAttendance: false },
@@ -30,6 +34,13 @@ export const GOALS: Goal[] = [
   { id: "mint-glass", title: "한 달 정답률 90%", rule: "한 달 정답률 90% 이상 (채점된 문제 최소 10개)", cup: "투명 민트 유리컵", about: "손잡이 없는 텀블러 · 두꺼운 바닥 · 세로 면 · 투명 유리", needsAttendance: false },
   { id: "black-bowl", title: "백 문제 정답", rule: "서로 다른 문제 100개 정답", cup: "흑유 커핑 볼", about: "낮고 넓은 커핑 볼 · 은색 테 · 굽 · 검은 유약에 맺힌 갈색 빛", needsAttendance: false },
 ];
+
+/** 전체 50개 = 처음 10개 + 훈련 · 실력 · 시간 · 습관 · 엉뚱 40개 (goalsMore.ts) */
+export const GOALS: Goal[] = [
+  ...BASE.map((b) => ({ ...b, cat: (b.needsAttendance ? "참석" : "실력") as Category })),
+  ...MORE_GOALS.map(({ id, cat, title, rule, cup, about, art }) => ({ id, cat, title, rule, cup, about, art, needsAttendance: false })),
+];
+export const CATEGORIES: Category[] = ["참석", "훈련", "실력", "시간", "습관", "엉뚱"];
 
 /** 한국 시간 기준 'YYYY-MM' */
 const month = (t: number) => new Date(t + 9 * 3_600_000).toISOString().slice(0, 7);
@@ -124,7 +135,19 @@ export function progress(facts: Facts, now: number): GoalProgress[] {
       bestAcc ? `가장 좋은 달 ${Math.floor(bestAcc.rate)}% / 90%` : `한 달 채점 ${maxAnswers} / 10문제`,
     ),
     row("black-bowl", false, correctQuestions >= 100, correctQuestions / 100, `${Math.min(correctQuestions, 100)} / 100문제`),
+    ...moreProgress(facts),
   ];
+}
+
+/** 11~50번째 목표 진행도 (기록 요약이 없으면 0부터) */
+function moreProgress(facts: Facts): GoalProgress[] {
+  const st = moreStats(facts.extra);
+  return MORE_GOALS.map((m) => {
+    const [have, need, unit] = m.check(st);
+    const done = have >= need;
+    const text = need === 1 && !unit ? (done ? "달성" : "아직") : `${Math.max(0, Math.min(have, need))} / ${need}${unit}`;
+    return { id: m.id, done, ratio: done ? 1 : clamp(have / need), text, needsAttendance: false };
+  });
 }
 
 /** 달성했고 아직 없는 컵만. 이미 가진 컵은 절대 다시 주지 않는다 */

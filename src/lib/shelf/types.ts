@@ -35,6 +35,40 @@ export interface Facts {
   attendanceLinked: boolean;
   opportunities: Opportunity[];
   answers: Answer[];
+  /** 엉뚱한 목표까지 보려고 보내는 기록 요약 (실제 기록일 때만, 없으면 그 목표들은 0) */
+  extra?: Extra;
+}
+
+/** 답안지 하나 요약 (제출한 것만) */
+export interface SessionFact {
+  id: string;
+  /** 기기 기준 날짜 YYYY-MM-DD */
+  date: string;
+  /** 기기 기준 시작 시각(시, 0~23). 모르면 null */
+  hour: number | null;
+  setCount: number;
+  timeMs: number | null;
+  /** 제한 시간 (6세트 6분 · 8세트 8분) */
+  limitMs: number;
+  untimed: boolean;
+  submittedAt: number;
+  beans: string[];
+  noteLen: number;
+  /** 칸 표시 개수 O · X · △ */
+  marks: { o: number; x: number; t: number };
+  picks: (number | null)[];
+  answers: (number | null)[];
+}
+
+export interface Extra {
+  sessions: SessionFact[];
+  /** 꾸미기: 채운 소품 칸 수(0~6) · 원두 색 */
+  look: { filled: number; body: string } | null;
+  /** 선반에 올려 둔 컵 수 */
+  placed: number;
+  /** 내가 만든 팀 일정 수 · 내가 '참석'이라고 답한 수 */
+  teamPlans: number;
+  rsvpYes: number;
 }
 
 /** 실버 · 골드 · 다이아 · 플래티넘 기준 (%) — 브론즈는 기본 */
@@ -70,17 +104,8 @@ export interface GradeState {
   reason: string;
 }
 
-export type CupId =
-  | "check-espresso"
-  | "petal-mug"
-  | "star-teacup"
-  | "brass-cup"
-  | "stripe-bowl"
-  | "rattan-glass"
-  | "indigo-yunomi"
-  | "cherry-cup"
-  | "mint-glass"
-  | "black-bowl";
+/** 컵(목표) id. 목록은 lib/shelf/goals.ts 의 GOALS (50종) */
+export type CupId = string;
 
 export interface GoalProgress {
   id: CupId;

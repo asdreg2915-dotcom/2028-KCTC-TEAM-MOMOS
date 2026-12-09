@@ -1,9 +1,13 @@
 import { useId } from "react";
 import type { CupId } from "@/lib/shelf/types.ts";
+import { GOALS } from "@/lib/shelf/goals.ts";
+import CupMaker from "./CupMaker";
 import { BlackBowl, BrassCup, IndigoYunomi, RattanGlass, StripeBowl } from "./CupsMore";
 
+const ARTS = new Map(GOALS.filter((g) => g.art).map((g) => [g.id, g.art!]));
+
 /**
- * 수집용 컵 10종 (6~10번째는 CupsMore.tsx). 같은 그림의 색만 바꾸지 않는다: 몸통 실루엣 · 손잡이 · 무늬 · 재질이 모두 다르다.
+ * 수집용 컵 50종: 1~5번째는 여기, 6~10번째는 CupsMore.tsx (손그림), 11~50번째는 CupMaker(조합). 같은 그림의 색만 바꾸지 않는다: 몸통 실루엣 · 손잡이 · 무늬 · 재질이 모두 다르다.
  * 100×100, 바닥선 y=95 에 맞춰 선반 위에 같은 높이로 선다.
  */
 const ln = { stroke: "var(--pen)", strokeWidth: 2.2, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -23,6 +27,7 @@ export default function Cup({ id, className }: { id: CupId; className?: string }
       {id === "rattan-glass" && <RattanGlass uid={uid} />}
       {id === "indigo-yunomi" && <IndigoYunomi />}
       {id === "black-bowl" && <BlackBowl />}
+      {ARTS.has(id) && <CupMaker art={ARTS.get(id)!} uid={uid} />}
     </svg>
   );
 }
