@@ -1,7 +1,7 @@
 // 팀 저장 병합 규칙 테스트: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { merge, stamp, validSnapshot } from "../src/lib/sync/merge.ts";
+import { merge, mergeShelf, stamp, validSnapshot } from "../src/lib/sync/merge.ts";
 import { dbRecords, toDb } from "../src/lib/sync/records.ts";
 
 test("기기마다 다른 기록은 모두 합친다", () => {
@@ -51,4 +51,14 @@ test("받아 적을 때 지금 쓰는 프로필은 이 기기 것을 지킨다",
   const back = toDb(dbRecords(db), { ...db, profiles: [] });
   assert.equal(back.activeProfileId, "b");
   assert.deepEqual(back.profiles.map((p) => p.id), ["a", "b"]);
+});
+
+test("선반: 회수 표시보다 먼저 받은 컵은 다른 기기에 남아 있어도 빠지고, 회수 뒤 다시 받으면 들어온다", () => {
+  const old = { owned: [{ id: "a", at: 1 }, { id: "b", at: 1 }], slots: ["a", "b", null] };
+  const cut = { owned: [{ id: "b", at: 1 }], revoked: [{ id: "a", at: 5 }], slots: [null, "b", null] };
+  const m = mergeShelf([old, cut], old);
+  assert.deepEqual(m.owned?.map((c) => c.id), ["b"]);
+  assert.deepEqual(m.slots, [null, "b", null]);
+  const again = { owned: [{ id: "a", at: 9 }, { id: "b", at: 1 }], revoked: [{ id: "a", at: 5 }] };
+  assert.deepEqual(mergeShelf([old, cut, again], again).owned?.map((c) => c.id).sort(), ["a", "b"]);
 });

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_SETTINGS as S, evaluate, firstValidAnswers, lastBoundary, scheduled } from "../src/lib/shelf/grade.ts";
-import { bestWeekStreak, GOALS, newAwards, progress } from "../src/lib/shelf/goals.ts";
+import { bestWeekStreak, GOALS, newAwards, progress, revocations } from "../src/lib/shelf/goals.ts";
 import type { Facts, GradeState } from "../src/lib/shelf/types.ts";
 
 const DAY = 86_400_000;
@@ -141,4 +141,12 @@ test("누적 정답 30 · 100문제", () => {
   const g = progress(facts(0, 0, 40, 30), AT);
   assert.equal(g.find((x) => x.id === "indigo-yunomi")?.done, true);
   assert.equal(g.find((x) => x.id === "black-bowl")?.text, "30 / 100세트");
+});
+
+test("기록을 지워 조건이 안 맞으면 그 컵은 회수, 꾸미기 컵 · 데모는 회수 안 함", () => {
+  const f = { ...facts(0, 0, 5, 5), source: "records" as const, attendanceLinked: false };
+  const goals = progress(f, AT);
+  const r = revocations(goals, ["star-teacup", "dark-roast"], f);
+  assert.deepEqual(r, ["star-teacup"]);
+  assert.deepEqual(revocations(goals, ["star-teacup"], { ...f, source: "demo" }), []);
 });

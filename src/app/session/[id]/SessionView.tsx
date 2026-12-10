@@ -12,6 +12,7 @@ import Lobby from "@/components/room/Lobby";
 import PotCases from "@/components/room/PotCases";
 import { closeRoom, setRoomBeans } from "@/lib/rooms";
 import ResultCard from "@/components/ResultCard";
+import InstaShare from "@/components/share/InstaShare";
 import ShareButtons from "@/components/ShareButtons";
 import { ReadyScreen, RunningClock } from "@/components/Timer";
 import TopBar from "@/components/TopBar";
@@ -65,10 +66,12 @@ export default function SessionView() {
   const running = fresh && session.startedAt !== null;
   const picked = session.sets.filter((s) => s.pick !== null).length;
   const sc = score(session);
+  /** 채점까지 끝내고 저장했으면 정답도 잠근다 */
+  const locked = !answering && !!session.gradedAt;
 
   const onTap = (i: number, cup: CupIndex) => {
     if (answering) cycleMark(session.id, i, cup);
-    else patchSet(session.id, i, { answer: session.sets[i].answer === cup ? null : cup });
+    else if (!locked) patchSet(session.id, i, { answer: session.sets[i].answer === cup ? null : cup });
   };
 
   const submit = () => {
@@ -83,7 +86,7 @@ export default function SessionView() {
     (document.activeElement as HTMLElement | null)?.blur();
     // 노트가 blur 로 저장된 뒤의 내용으로 서명
     setTimeout(() => {
-      patchSession(session.id, (s) => ({ ...s, savedSig: sessionSig(s) }));
+      patchSession(session.id, (s) => ({ ...s, savedSig: sessionSig(s), gradedAt: s.gradedAt ?? (score(s).done ? Date.now() : undefined) }));
       setTyping(false);
       setSaved(true);
       void syncNow();
@@ -113,7 +116,7 @@ export default function SessionView() {
 
       <div className="-mt-2 flex flex-wrap items-center gap-2 text-cap text-sub">
         <span className={`${chip} ${answering ? "text-accent" : sc.done ? "text-ok" : "text-warn"}`}>
-          {ready ? "시작 전" : answering ? "풀이 중" : sc.done ? "✓ 채점 완료" : `△ 채점 ${sc.graded}/${sc.total}`}
+          {ready ? "시작 전" : answering ? "풀이 중" : locked ? "✓ 채점 확정" : sc.done ? "✓ 채점 완료" : `△ 채점 ${sc.graded}/${sc.total}`}
         </span>
         <span>{koDate(session.date)}</span>
         {author && <span>· {author}</span>}
@@ -170,11 +173,13 @@ export default function SessionView() {
             <h2 className="label">답안지</h2>
             <span className="text-cap text-sub">{answering ? `답 ${picked}/${session.setCount}` : `${session.setCount * 3}잔`}</span>
           </div>
-          <AnswerGrid sets={session.sets} mode={answering ? "answer" : "grade"} onTap={onTap} />
+          <AnswerGrid sets={session.sets} mode={answering ? "answer" : locked ? "view" : "grade"} onTap={onTap} />
           <p className="text-cap text-sub">
             {answering
               ? "누를 때마다 O → △ → 빈칸. 세트마다 하나, O든 △든 표시한 컵이 내 답. 제출하면 바꿀 수 없어요."
-              : "다 같이 정답 컵을 짚을 때 그 칸을 눌러 채점. 초록 테두리 맞힘, 빨강 테두리 틀린 O, 초록 점선 정답 위치."}
+              : locked
+                ? "채점을 마치고 저장해서 확정됐어요. 이제 정답도 바꿀 수 없어요."
+                : `다 같이 정답 컵을 짚을 때 그 칸을 눌러 채점. 초록 테두리 맞힘, 빨강 테두리 틀린 O, 초록 점선 정답 위치.${sc.done ? " 저장하면 채점이 확정돼 더는 못 바꿔요." : ""}`}
           </p>
         </section>
       )}
@@ -190,6 +195,7 @@ export default function SessionView() {
           {sc.done && <Placement session={session} correct={sc.correct} />}
           <BeanSet beans={session.beans} suggestions={beanNames} shared={!!session.roomId} onChange={(beans) => setRoomBeans(session.id, beans)} />
           <NoteField value={session.note} onEdit={() => setTyping(true)} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
+          <InstaShare db={db} session={session} />
           <ShareButtons session={session} author={author} />
           <button type="button" onClick={save} disabled={saved || !dirty} className={primaryBtn}>
             {saved ? "✓ 저장 완료" : dirty ? "저장" : "✓ 저장됨"}

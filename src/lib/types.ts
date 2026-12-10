@@ -42,6 +42,8 @@ export interface Session {
   roomId?: string;
   /** 마지막으로 '저장'을 누른 때의 내용 서명 (sessionSig). 다르면 저장 버튼이 켜진다 */
   savedSig?: string;
+  /** 채점을 다 끝내고 '저장'한 때. 이후로는 정답(채점)도 못 바꾼다 */
+  gradedAt?: number;
 }
 
 /** 세션 방: 한 명이 만들면 다른 기기 홈에 '참여하기'가 뜬다. 시작·제출은 각자 */

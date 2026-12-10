@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Icon from "./Icon";
-import { card, choice, chip, field, smallPrimaryBtn, textBtn } from "./ui";
-import { addPlan, deletePlan, setRsvp } from "@/lib/plans";
-import { announcePlan } from "@/lib/push/client";
+import { choice, chip, textBtn } from "./ui";
+import { deletePlan, setRsvp } from "@/lib/plans";
 import type { Db, Plan, Profile, Rsvp } from "@/lib/types";
 
 const ANSWERS: { id: Rsvp["answer"]; label: string; glyph: string }[] = [
@@ -27,109 +25,18 @@ export const unanswered = (db: Db, me: Profile, from: string) =>
       !db.rsvps.some((r) => r.planId === p.id && r.profileId === me.id),
   );
 
-/** 캘린더의 그 날 일정 카드: 팀 일정은 참석 답 + 누가 답했는지, 추가 폼은 나만/팀 전체 */
-export default function PlanList({
-  db,
-  me,
-  date,
-}: {
-  db: Db;
-  me: Profile;
-  date: string;
-}) {
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("");
-  const [team, setTeamPlan] = useState(true);
+/** 캘린더 그 날 칸의 일정 목록: 팀 일정은 참석 답 + 누가 답했는지. 추가는 PlanForm(접어 둠) */
+export default function PlanList({ db, me, date }: { db: Db; me: Profile; date: string }) {
   const plans = visiblePlans(db, me)
     .filter((p) => p.date === date)
     .sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    const plan = addPlan({
-      profileId: me.id,
-      date,
-      time,
-      title,
-      ...(team ? { team: true } : {}),
-    });
-    if (team) {
-      setRsvp(plan.id, me.id, "yes");
-      void announcePlan(plan, me.name);
-    }
-    setTitle("");
-    setTime("");
-  };
-
+  if (!plans.length) return <p className="text-body text-sub">일정이 없어요.</p>;
   return (
-    <section className={card} aria-label="일정">
-      <h3 className="label">일정</h3>
-      {plans.length === 0 && (
-        <p className="text-body text-sub">이 날 일정이 없어요.</p>
-      )}
-      {plans.length > 0 && (
-        <ul className="flex flex-col">
-          {plans.map((p) => (
-            <PlanRow key={p.id} db={db} me={me} plan={p} />
-          ))}
-        </ul>
-      )}
-      <form
-        onSubmit={submit}
-        className="flex flex-col gap-2 border-t border-line pt-4"
-      >
-        <div className="flex gap-2" role="radiogroup" aria-label="누구 일정">
-          {[
-            { on: true, label: "팀 전체" },
-            { on: false, label: "나만" },
-          ].map((o) => (
-            <button
-              key={o.label}
-              type="button"
-              role="radio"
-              aria-checked={team === o.on}
-              onClick={() => setTeamPlan(o.on)}
-              className={`${choice(team === o.on)} flex-1`}
-            >
-              {team === o.on && "✓ "}
-              {o.label}
-            </button>
-          ))}
-        </div>
-        <input
-          id="plan-title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="예: 모의대회, 팀 커핑"
-          aria-label="일정 이름"
-          maxLength={40}
-          className={field}
-        />
-        <div className="flex gap-2">
-          <input
-            id="plan-time"
-            type="time"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            aria-label="시간 (선택)"
-            className={`${field} min-w-0 flex-1`}
-          />
-          <button
-            type="submit"
-            disabled={!title.trim()}
-            className={`${smallPrimaryBtn} px-6`}
-          >
-            추가
-          </button>
-        </div>
-        {team && (
-          <p className="text-cap text-sub">
-            팀 일정은 알림을 켠 팀원에게 &lsquo;참석할 수 있나요?&rsquo;가 가요.
-          </p>
-        )}
-      </form>
-    </section>
+    <ul className="flex flex-col" aria-label="일정">
+      {plans.map((p) => (
+        <PlanRow key={p.id} db={db} me={me} plan={p} />
+      ))}
+    </ul>
   );
 }
 

@@ -5,7 +5,7 @@ import { finishedCount, levelOf, spoonOf } from "@/lib/progress";
 import { realInputs } from "@/lib/shelf/realInputs";
 import { useShelfDb } from "@/lib/shelf/store";
 import { useEvaluate } from "@/lib/shelf/useEvaluate";
-import { useSyncState } from "@/lib/sync/client";
+import { syncSettled, useSyncState } from "@/lib/sync/client";
 import CupReward from "./CupReward";
 import type { Db } from "@/lib/types";
 import LevelUp from "./LevelUp";
@@ -42,10 +42,17 @@ export default function Celebrate({ db, profileId }: { db: Db; profileId: string
   const sdb = useShelfDb();
   const me = db.profiles.find((p) => p.id === profileId) ?? null;
   const real = realInputs(db, sdb, me);
-  const settled = !!sync && (sync.off || sync.last !== null || !!sync.error || sync.needCode);
+  const settled = syncSettled(sync);
   // 첫 팀 저장을 받은 뒤에 판정 (안 그러면 새 기기에서 이미 받은 컵을 또 '새 컵'으로 보여 줌)
   const { awarded } = useEvaluate(profileId, settled ? real.key : null, real.facts);
   const [cupsDone, setCupsDone] = useState<string>("");
+  // 홈이 그려지고 잠깐 숨을 고른 뒤에 효과를 띄운다 (바로 뜨면 무슨 일인지 놓침)
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!settled) return;
+    const t = setTimeout(() => setArmed(true), 900);
+    return () => clearTimeout(t);
+  }, [settled]);
 
   useEffect(() => {
     if (!settled) return;
@@ -59,7 +66,7 @@ export default function Celebrate({ db, profileId }: { db: Db; profileId: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, settled]);
 
-  if (!seen?.[profileId]) return null;
+  if (!armed || !seen?.[profileId]) return null;
   const mine = seen[profileId];
   const mark = (patch: Partial<Seen[string]>) => {
     const next = { ...seen, [profileId]: { ...mine, ...patch } };
@@ -67,6 +74,11 @@ export default function Celebrate({ db, profileId }: { db: Db; profileId: string
     setSeen(next);
   };
 
+  // 기록을 지워 레벨 · 배치가 내려가면 본 값도 같이 내린다 (다시 오르면 그때 효과)
+  if (level < mine.level || place < mine.place) {
+    queueMicrotask(() => mark({ level: Math.min(level, mine.level), place: Math.min(place, mine.place) }));
+    return null;
+  }
   if (level > mine.level) return <LevelUp from={mine.level} count={count} onClose={() => mark({ level })} />;
   if (place > mine.place) {
     const p = spoon.placements[place - 1];

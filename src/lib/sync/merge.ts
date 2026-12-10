@@ -3,7 +3,8 @@
  *  - 기록 하나(프로필 · 세션 · 일정 · 캐릭터 · 선반 · 등급 기준)가 단위. 키 예: "s:<세션 id>"
  *  - 각 키는 마지막으로 바뀐 시각 u 를 가진다. 여러 기기 중 u 가 가장 큰 쪽이 이긴다
  *  - 지운 기록은 d 표시(삭제 표시)로 남겨, 다른 기기에서 되살아나지 않게 한다
- *  - 선반("c:")의 받은 컵은 예외: 한 번 받은 컵은 어느 기기에서든 빠지지 않게 합친다
+ *  - 선반("c:")의 받은 컵은 예외: 기기마다 받은 컵을 합친다. 단 회수 표시(revoked)보다 먼저 받은 것은 빠진다
+ *    (기록을 지워 컵을 회수하면 다른 기기의 옛 '받음'이 되살리지 않게, 회수 뒤 다시 받으면 다시 들어온다)
  */
 export interface Entry {
   u: number;
@@ -19,10 +20,19 @@ export const EMPTY_SNAPSHOT: Snapshot = { records: {}, meta: {} };
 
 type Owned = { id: string; at: number }[];
 
-function unionOwned(lists: Owned[]): Owned {
-  const m = new Map<string, number>();
-  for (const l of lists) for (const c of l) m.set(c.id, Math.min(m.get(c.id) ?? Infinity, c.at));
-  return [...m].map(([id, at]) => ({ id, at })).sort((a, b) => a.at - b.at);
+type Shelf = { owned?: Owned; revoked?: Owned; slots?: (string | null)[] };
+
+/** 받은 컵 합치기: 회수 시각은 가장 늦은 것, 받은 컵은 그 뒤에 받은 것만 (가장 이른 시각) */
+export function mergeShelf(values: Shelf[], base: Shelf): Shelf {
+  const revoked = new Map<string, number>();
+  for (const v of values) for (const r of v.revoked ?? []) revoked.set(r.id, Math.max(revoked.get(r.id) ?? 0, r.at));
+  const owned = new Map<string, number>();
+  for (const v of values)
+    for (const c of v.owned ?? []) if (c.at > (revoked.get(c.id) ?? -Infinity)) owned.set(c.id, Math.min(owned.get(c.id) ?? Infinity, c.at));
+  const out: Shelf = { ...base, owned: [...owned].map(([id, at]) => ({ id, at })).sort((a, b) => a.at - b.at) };
+  if (revoked.size) out.revoked = [...revoked].map(([id, at]) => ({ id, at }));
+  if (Array.isArray(base.slots)) out.slots = base.slots.map((c) => (c && owned.has(c) ? c : null));
+  return out;
 }
 
 export function merge(snaps: Snapshot[]): Snapshot {
@@ -45,8 +55,10 @@ export function merge(snaps: Snapshot[]): Snapshot {
     }
     let value = best.value;
     if (key.startsWith("c:")) {
-      const owned = snaps.filter((s) => key in s.records).map((s) => ((s.records[key] as { owned?: Owned }).owned ?? []));
-      value = { ...(value as object), owned: unionOwned(owned) };
+      value = mergeShelf(
+        snaps.filter((s) => key in s.records).map((s) => s.records[key] as Shelf),
+        value as Shelf,
+      );
     }
     out.records[key] = value;
     out.meta[key] = { u: best.u };

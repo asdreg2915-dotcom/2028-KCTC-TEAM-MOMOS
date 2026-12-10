@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS, scheduled } from "@/lib/shelf/grade.ts";
-import { GOALS, newAwards, progress } from "@/lib/shelf/goals.ts";
+import { GOALS, newAwards, progress, revocations } from "@/lib/shelf/goals.ts";
 import type { CupId, EvaluateRequest, EvaluateResponse, Extra, Facts, Settings } from "@/lib/shelf/types.ts";
 
 /**
@@ -77,6 +77,6 @@ export async function POST(request: Request) {
 
   const grade = scheduled(facts, settings, body.prev ?? null, now);
   const goals = progress(facts, now);
-  const res: EvaluateResponse = { grade, awarded: newAwards(goals, owned), goals };
+  const res: EvaluateResponse = { grade, awarded: newAwards(goals, owned), revoked: revocations(goals, owned, facts), goals };
   return Response.json(res, { headers: { "Cache-Control": "no-store" } });
 }

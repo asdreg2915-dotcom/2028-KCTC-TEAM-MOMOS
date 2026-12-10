@@ -50,6 +50,9 @@ function set(patch: Partial<SyncState>) {
   listeners.forEach((l) => l());
 }
 
+/** 이 기기가 서버와 한 번은 맞췄거나(또는 저장을 껐거나 막혔거나) — 지금 기록을 믿어도 되는 때 */
+export const syncSettled = (s: SyncState | null) => !!s && (s.off || s.last !== null || !!s.error || s.needCode);
+
 export function useSyncState(): SyncState | null {
   return useSyncExternalStore(
     (l) => {

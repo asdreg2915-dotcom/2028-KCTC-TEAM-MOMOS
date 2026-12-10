@@ -151,6 +151,16 @@ function moreProgress(facts: Facts): GoalProgress[] {
 }
 
 /** 달성했고 아직 없는 컵만. 이미 가진 컵은 절대 다시 주지 않는다 */
+/** 꾸미기 · 선반 배치로 받는 컵은 기록 삭제와 상관없어 회수하지 않는다 */
+const KEEP = new Set<string>(["full-dress", "dark-roast", "shelf-full"]);
+
+/** 기록을 지워서 조건이 다시 안 맞게 된 컵 (실제 기록 판정일 때만, 참석 연결 전 목표는 제외) */
+export function revocations(goals: GoalProgress[], owned: CupId[], facts: Facts): CupId[] {
+  if (facts.source !== "records") return [];
+  const have = new Set(owned);
+  return goals.filter((g) => have.has(g.id) && !g.done && !g.needsAttendance && !KEEP.has(g.id)).map((g) => g.id);
+}
+
 export function newAwards(goals: GoalProgress[], owned: CupId[]): CupId[] {
   const have = new Set(owned);
   return goals.filter((g) => g.done && !have.has(g.id)).map((g) => g.id);

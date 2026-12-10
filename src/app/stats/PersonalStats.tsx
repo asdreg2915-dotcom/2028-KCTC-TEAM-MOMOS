@@ -10,7 +10,7 @@ import { score } from "@/lib/score";
 import { accuracy, byBean, byRow, bySet, perfects, personalBests, recentGraded, shortDate } from "@/lib/stats";
 import type { Session } from "@/lib/types";
 
-/** 통계 · 개인: 요약 → 최근 세션 → 세트 번호별 → 다른 한 잔이 놓인 줄별 → 원두 표 → 개인 최고 기록 */
+/** 통계 · 개인: 요약 → 최근 세션 → 세트 번호별 → 컵 위치별 → 원두 표 → 개인 최고 기록 */
 export default function PersonalStats({ all, mine, filter }: { all: Session[]; mine: Session[]; filter: "all" | 8 | 6 }) {
   const acc = accuracy(mine);
   const recent = recentGraded(mine, 12);
@@ -81,15 +81,15 @@ export default function PersonalStats({ all, mine, filter }: { all: Session[]; m
 
           <section className={card}>
             <div>
-              <h2 className="label">다른 한 잔이 놓인 줄별 정답률</h2>
+              <h2 className="label">컵 위치별 정답률</h2>
               <p className="mt-1 text-cap text-sub">
-                답안지 한 열(세트)의 세 칸 중, 정답(다른 한 잔)이 맨 위 · 가운데 · 맨 아래에 있었을 때 각각 얼마나 맞혔는지예요. 한 줄만 낮으면 그 자리에 있는 다른 잔을 자주 놓치는 버릇이 있다는 뜻이에요.
+                정답 컵이 세트의 위 · 가운데 · 아래 자리에 있었을 때 각각 얼마나 맞혔는지예요. 한 자리만 낮으면 그 자리의 정답을 자주 놓친다는 뜻이에요.
               </p>
             </div>
             <MeterList
               rows={byRow(mine).map((r) => ({
                 key: String(r.row),
-                label: ["맨 위 줄", "가운데 줄", "맨 아래 줄"][r.row - 1],
+                label: ["위 컵", "가운데 컵", "아래 컵"][r.row - 1],
                 value: r.rate,
                 detail: `${r.correct}/${r.graded}`,
               }))}

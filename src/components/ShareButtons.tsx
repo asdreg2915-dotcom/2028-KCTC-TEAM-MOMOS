@@ -4,7 +4,7 @@ import { useState } from "react";
 import { encodeShare, shareText } from "@/lib/share";
 import type { Session } from "@/lib/types";
 import Icon from "./Icon";
-import { primaryBtn, secondaryBtn } from "./ui";
+import { secondaryBtn } from "./ui";
 
 export default function ShareButtons({ session, author }: { session: Session; author: string }) {
   const [msg, setMsg] = useState("");
@@ -48,7 +48,7 @@ export default function ShareButtons({ session, author }: { session: Session; au
 
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={share} className={primaryBtn}>
+      <button type="button" onClick={share} className={secondaryBtn}>
         <Icon name="share" /> 팀에 공유하기
       </button>
       <div className="grid grid-cols-2 gap-2">

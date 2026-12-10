@@ -304,24 +304,34 @@
 
 /* 레벨 업 · 스푼 발표 (게임처럼) */
 .fx-in {
-  animation: fx-in 240ms ease-out both;
+  animation: fx-in 600ms ease-out both;
 }
 .fx-pop {
-  animation: fx-pop 700ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation: fx-pop 1100ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 .fx-rays {
-  animation: fx-rays 9s linear infinite;
+  animation: fx-rays 16s linear infinite;
 }
 .fx-fall {
-  animation: fx-fall 1.8s ease-in both;
+  animation: fx-fall 3.4s ease-in both;
 }
 .fx-spin {
   animation: fx-spin 160ms linear;
 }
 .fx-land {
-  animation: fx-land 600ms cubic-bezier(0.2, 1.8, 0.4, 1) both;
+  animation: fx-land 1000ms cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+/* 글이 한 줄씩 차례로 떠오름 (animationDelay 로 순서) */
+.fx-rise {
+  animation: fx-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
 @keyframes fx-in {
   from {
     opacity: 0;
@@ -372,6 +382,7 @@
   .fx-rays,
   .fx-fall,
   .fx-spin,
+  .fx-rise,
   .fx-land {
     animation: none;
   }

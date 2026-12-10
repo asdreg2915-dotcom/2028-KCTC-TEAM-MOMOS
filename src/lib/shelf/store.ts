@@ -23,6 +23,8 @@ export interface ShelfState {
   /** 2단 × 3칸 = 6칸, 위 단 왼쪽부터 */
   slots: (CupId | null)[];
   grade: GradeState | null;
+  /** 회수한 컵과 그 시각. 팀 저장 병합에서 다른 기기의 옛 '받음'이 되살리지 않게 */
+  revoked?: { id: CupId; at: number }[];
 }
 
 export interface ShelfDb {
@@ -104,11 +106,21 @@ export function resetScope(scope: string) {
 }
 
 /** 서버 판정 결과 반영. 같은 컵은 두 번 들어오지 않는다 (요청이 겹쳐도) */
-export function applyResult(scope: string, grade: GradeState | null, awarded: CupId[]) {
+export function applyResult(scope: string, grade: GradeState | null, awarded: CupId[], revoked: CupId[] = []) {
   patchScope(scope, (s) => {
-    const have = new Set(s.owned.map((c) => c.id));
-    const fresh = [...new Set(awarded)].filter((id) => !have.has(id)).map((id) => ({ id, at: Date.now() }));
-    return { ...s, grade: grade ?? s.grade, owned: [...s.owned, ...fresh] };
+    const now = Date.now();
+    const gone = new Set(revoked.filter((id) => !awarded.includes(id)));
+    const kept = s.owned.filter((c) => !gone.has(c.id));
+    const have = new Set(kept.map((c) => c.id));
+    const fresh = [...new Set(awarded)].filter((id) => !have.has(id)).map((id) => ({ id, at: now }));
+    if (!fresh.length && !gone.size && grade === null) return s;
+    return {
+      ...s,
+      grade: grade ?? s.grade,
+      owned: [...kept, ...fresh],
+      slots: s.slots.map((c) => (c && gone.has(c) ? null : c)),
+      revoked: gone.size ? [...(s.revoked ?? []).filter((r) => !gone.has(r.id)), ...[...gone].map((id) => ({ id, at: now }))] : s.revoked,
+    };
   });
 }
 

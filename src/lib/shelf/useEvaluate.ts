@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { syncSettled, useSyncState } from "@/lib/sync/client";
 import { applyResult, scopeOf, useShelfDb } from "./store";
 import type { CupId, EvaluateResponse, Facts, GoalProgress } from "./types.ts";
 
@@ -14,6 +15,9 @@ export function useEvaluate(scope: string, dataKey: string | null, makeFacts: ()
   const [awarded, setAwarded] = useState<CupId[]>([]);
   const [error, setError] = useState(false);
   const ready = !!db && dataKey !== null;
+  // 컵 회수는 팀 저장에서 기록을 다 받은 뒤에만 (덜 받은 기록으로 잘못 빼지 않게)
+  const settled = useRef(false);
+  settled.current = syncSettled(useSyncState());
 
   useEffect(() => {
     if (!ready || !db) return;
@@ -28,7 +32,7 @@ export function useEvaluate(scope: string, dataKey: string | null, makeFacts: ()
       .then((r) => (r.ok ? (r.json() as Promise<EvaluateResponse>) : Promise.reject(r.status)))
       .then((res) => {
         if (!alive) return;
-        applyResult(scope, res.grade, res.awarded);
+        applyResult(scope, res.grade, res.awarded, settled.current ? (res.revoked ?? []) : []);
         setGoals(res.goals);
         setAwarded(res.awarded);
         setError(false);

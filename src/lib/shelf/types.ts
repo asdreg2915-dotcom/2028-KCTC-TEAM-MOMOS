@@ -129,5 +129,7 @@ export interface EvaluateResponse {
   grade: GradeState | null;
   /** 이번에 새로 받은 컵 (이미 가진 컵은 절대 다시 주지 않는다) */
   awarded: CupId[];
+  /** 가진 컵 중 기록이 지워져 조건이 다시 안 맞게 된 것 (꾸미기 · 선반 컵은 빼지 않는다) */
+  revoked: CupId[];
   goals: GoalProgress[];
 }
