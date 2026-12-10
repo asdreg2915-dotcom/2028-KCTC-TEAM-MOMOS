@@ -24,6 +24,15 @@ export const THEMES: Theme[] = [
   { id: "ink", name: "잉크", bg: "accent", ink: "on-accent", pop: "spoon-gold", panel: "sub" },
   { id: "coral", name: "코랄", bg: "alt", ink: "on-accent", pop: "accent", panel: "blush" },
   { id: "sage", name: "세이지", bg: "sage", ink: "accent", pop: "on-accent", panel: "porcelain" },
+  { id: "butter", name: "버터", bg: "butter", ink: "accent", pop: "alt", panel: "porcelain" },
+  { id: "sky", name: "하늘", bg: "sky", ink: "accent", pop: "indigo", panel: "porcelain" },
+  { id: "lilac", name: "라일락", bg: "lilac", ink: "accent", pop: "plum", panel: "porcelain" },
+  { id: "rose", name: "로즈", bg: "rose", ink: "accent", pop: "cherry", panel: "porcelain" },
+  { id: "tangerine", name: "귤", bg: "tangerine", ink: "accent", pop: "porcelain", panel: "butter" },
+  { id: "forest", name: "숲", bg: "forest", ink: "on-accent", pop: "butter", panel: "leaf" },
+  { id: "teal", name: "청록", bg: "teal", ink: "on-accent", pop: "butter", panel: "sky-deep" },
+  { id: "plum", name: "자두", bg: "plum", ink: "on-accent", pop: "rose", panel: "beret-berry" },
+  { id: "espresso", name: "에스프레소", bg: "espresso", ink: "porcelain", pop: "butter", panel: "roast-medium" },
 ];
 
 export interface Person {
@@ -48,6 +57,8 @@ export interface PosterData {
   sets: SetRecord[];
   beans: string[];
   note: string;
+  /** 사용자가 적은 한마디 */
+  caption: string;
 }
 
 export interface Pen {
@@ -138,9 +149,51 @@ export function box(p: Pen, x: number, y: number, w: number, h: number, r: numbe
   ctx.restore();
 }
 
-export function face(p: Pen, id: string, cx: number, cy: number, size: number) {
+export function face(p: Pen, id: string, cx: number, cy: number, size: number, rot = 0) {
   const img = p.face(id);
-  if (img) p.ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+  if (!img) return;
+  p.ctx.save();
+  p.ctx.translate(cx, cy);
+  if (rot) p.ctx.rotate((rot * Math.PI) / 180);
+  p.ctx.drawImage(img, -size / 2, -size / 2, size, size);
+  p.ctx.restore();
+}
+
+/** 캐릭터 그림(200 칸)에서 발바닥은 아래에서 5% 위. 발을 y 에 딛게 세운다 */
+export const FOOT = 0.95;
+export function stand(p: Pen, id: string, cx: number, feetY: number, size: number, rot = 0) {
+  face(p, id, cx, feetY - size * FOOT + size / 2, size, rot);
+}
+
+/** 글자 뒤 받침: 장면(돗자리 · 잔디) 위에서도 이름표가 읽히게 */
+export function plate(p: Pen, cx: number, top: number, w: number, h: number, t: Theme) {
+  box(p, cx - w / 2, top, w, h, 28, t.bg, 0.88);
+}
+
+/** 바닥 그림자 */
+export function shadow(p: Pen, cx: number, y: number, w: number, color: string) {
+  p.ctx.save();
+  p.ctx.globalAlpha = 0.25;
+  p.ctx.fillStyle = p.c(color);
+  p.ctx.beginPath();
+  p.ctx.ellipse(cx, y, w / 2, w / 10, 0, 0, Math.PI * 2);
+  p.ctx.fill();
+  p.ctx.restore();
+}
+
+/** 같은 그림이 늘 같게 나오는 의사 난수 (별 · 종이 조각) */
+export function seeded(seed: number) {
+  let x = seed;
+  return () => ((x = (x * 9301 + 49297) % 233280) / 233280);
+}
+
+/** 큰 점수 글자의 폭 · 윗선 (앉히기 · 기대기에 씀) */
+export function measure(p: Pen, s: string, size: number) {
+  p.ctx.save();
+  p.ctx.font = `italic 800 ${size}px ${p.num}`;
+  const m = p.ctx.measureText(s);
+  p.ctx.restore();
+  return { w: m.width, ascent: m.actualBoundingBoxAscent };
 }
 
 /** 위쪽 브랜드 줄 */
@@ -149,5 +202,12 @@ export function brand(p: Pen, theme: Theme, y: number) {
   text(p, "ROAD TO KCTC 2028", p.w / 2, y + 44, { size: 26, color: theme.ink, weight: 700, align: "center", num: true, alpha: 0.6 });
 }
 
+/** 사용자가 적은 한마디: 아래쪽에 크게 */
+export function caption(p: Pen, s: string, t: Theme, y: number) {
+  if (!s.trim()) return;
+  wrap(p, `“${s.trim()}”`, p.w / 2, y, { size: 40, color: t.ink, align: "center", max: p.w - 180, lineH: 54, lines: 2 });
+}
+
+export const score = (m: Person, sets: number) => `${m.correct}/${m.graded || sets}`;
 export const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 export const mmss = (ms: number | null) => (ms === null ? "—" : `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`);
