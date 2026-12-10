@@ -45,7 +45,7 @@ export default function GoalsView() {
                 <Cup id={goal.id} className={`size-20 ${at ? "soft-drop" : ""}`} />
               </div>
               <div className="flex flex-1 flex-col gap-1">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <h2 className="text-lead font-bold">
                     {goal.title} <span className="text-cap font-semibold text-sub">{goal.cat}</span>
                   </h2>

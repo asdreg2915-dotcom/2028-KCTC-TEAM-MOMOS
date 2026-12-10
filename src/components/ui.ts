@@ -44,11 +44,11 @@ export const field =
 export const metrics = "grid grid-cols-3 gap-2";
 
 /** 상태 칩 */
-export const chip = "inline-flex items-center gap-1 rounded-full bg-raised px-2 py-1 text-cap font-semibold uppercase";
+export const chip = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-raised px-2 py-1 text-cap font-semibold uppercase";
 
 /** 고르는 알약 (꾸미기 · 데모 시나리오). 고른 것은 잉크로 채우고 ✓ */
 export const choice = (on: boolean) =>
-  `inline-flex min-h-12 items-center justify-center gap-1 rounded-full px-4 text-body font-semibold active:opacity-80 ${on ? "bg-accent text-on-accent" : "bg-raised text-text"}`;
+  `inline-flex min-h-12 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-4 text-body font-semibold active:opacity-80 ${on ? "bg-accent text-on-accent" : "bg-raised text-text"}`;
 
 /** 훈련 종류 색 (코칭 앱처럼 종류마다 한 색): 8세트 = accent, 6세트 = alt */
 export const TYPE = {

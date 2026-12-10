@@ -46,18 +46,18 @@ export default function ProfilePage() {
                   setActiveProfile(p.id);
                   router.push("/");
                 }}
-                className="flex min-h-12 flex-1 items-center gap-3 text-left"
+                className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
               >
                 <span className={`flex size-14 shrink-0 items-center justify-center rounded-full bg-ivory ${active ? "ring-2 ring-accent" : ""}`}>
                   <Mascot look={loadLook(p.id)} className="size-14" />
                 </span>
-                <span className="flex-1">
-                  <span className="flex items-center gap-2 text-lead font-bold">
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lead font-bold">
                     {p.name}
                     {active && <span className={`${chip} text-accent`}>사용 중</span>}
                   </span>
                   <span className="text-cap text-sub">
-                    LV {lv.level} · 정답률 {acc.rate === null ? "—" : `${acc.rate}%`}
+                    LV {lv.level} · <span className="whitespace-nowrap">정답률 {acc.rate === null ? "—" : `${acc.rate}%`}</span>
                   </span>
                 </span>
               </button>
