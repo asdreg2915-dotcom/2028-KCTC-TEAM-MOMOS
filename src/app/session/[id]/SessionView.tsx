@@ -9,6 +9,7 @@ import MoreMenu from "@/components/MoreMenu";
 import NoteField from "@/components/NoteField";
 import Placement from "@/components/Placement";
 import Lobby from "@/components/room/Lobby";
+import { closeRoom } from "@/lib/rooms";
 import ResultCard from "@/components/ResultCard";
 import ShareButtons from "@/components/ShareButtons";
 import { ReadyScreen, RunningClock } from "@/components/Timer";
@@ -16,7 +17,7 @@ import TopBar from "@/components/TopBar";
 import { cardBase, chip, field, primaryBtn, shellPlain } from "@/components/ui";
 import { koDate } from "@/lib/calendar";
 import { limitMs } from "@/lib/rules";
-import { score } from "@/lib/score";
+import { score, sessionSig } from "@/lib/score";
 import { cycleMark, deleteSession, patchSession, patchSet, setTime, skipTimer, startTimer, submitSession, useDb } from "@/lib/store";
 import type { CupIndex } from "@/lib/types";
 import { syncNow } from "@/lib/sync/client";
@@ -29,6 +30,8 @@ export default function SessionView() {
   const [editTitle, setEditTitle] = useState(false);
   const [sound, setSound] = useState(true);
   const [saved, setSaved] = useState(false);
+  /** 노트를 치는 중(자동 저장 0.5초 전)에도 저장 버튼을 켠다 */
+  const [typing, setTyping] = useState(false);
 
   const session = db?.sessions.find((s) => s.id === id);
   const timer = useCountdown(session, sound);
@@ -69,33 +72,34 @@ export default function SessionView() {
 
   const submit = () => {
     const missing = session.sets.length - picked;
-    if (missing > 0 && !confirm(`O 표시가 없는 세트가 ${missing}개 있어요. 그대로 제출할까요?`)) return;
+    if (missing > 0 && !confirm(`O나 △ 표시가 없는 세트가 ${missing}개 있어요. 그대로 제출할까요?`)) return;
     submitSession(session.id, limit);
   };
 
-  /** 저장: 쓰던 노트까지 남기고(칸을 벗어나면 저장됨) 팀 저장을 켠 기기면 바로 보낸 뒤 홈(새 세션 시작 화면)으로 */
+  /** 저장: 자동 저장과 별개로, 고친 게 있으면 켜진다. 쓰던 노트까지 남기고(칸을 벗어나면 저장됨) 바로 보낸 뒤 홈으로 */
+  const dirty = typing || session.savedSig !== sessionSig(session);
   const save = () => {
     (document.activeElement as HTMLElement | null)?.blur();
-    setSaved(true);
-    void syncNow();
-    setTimeout(() => router.push("/"), 700);
+    // 노트가 blur 로 저장된 뒤의 내용으로 서명
+    setTimeout(() => {
+      patchSession(session.id, (s) => ({ ...s, savedSig: sessionSig(s) }));
+      setTyping(false);
+      setSaved(true);
+      void syncNow();
+      setTimeout(() => router.push("/"), 700);
+    }, 0);
   };
 
   const menu = [
     { label: "이름·날짜 수정", onSelect: () => setEditTitle(true) },
-    ...(answering
-      ? []
-      : [
-          {
-            label: "답안 다시 고치기",
-            onSelect: () => confirm("답안을 다시 고칠까요? 채점 기록은 그대로 남아요.") && patchSession(session.id, (s) => ({ ...s, status: "answering" })),
-          },
-        ]),
     {
       label: "기록 삭제",
       danger: true,
       onSelect: () => {
         if (!confirm("이 기록을 삭제할까요?")) return;
+        // 방장이 지우면 방도 닫는다 (남은 사람 기록은 그대로)
+        const room = db.rooms.find((r) => r.id === session.roomId);
+        if (room && room.hostId === session.profileId && !room.closedAt) closeRoom(room.id);
         deleteSession(session.id);
         router.replace("/");
       },
@@ -162,12 +166,12 @@ export default function SessionView() {
         <section className={`${cardBase} gap-3`} aria-label="답안지">
           <div className="flex items-center justify-between">
             <h2 className="label">답안지</h2>
-            <span className="text-cap text-sub">{answering ? `O ${picked}/${session.setCount}` : `${session.setCount * 3}잔`}</span>
+            <span className="text-cap text-sub">{answering ? `답 ${picked}/${session.setCount}` : `${session.setCount * 3}잔`}</span>
           </div>
           <AnswerGrid sets={session.sets} mode={answering ? "answer" : "grade"} onTap={onTap} />
           <p className="text-cap text-sub">
             {answering
-              ? "누를 때마다 O → X → △ → 빈칸. O가 내 답, 세트마다 하나."
+              ? "누를 때마다 O → △ → 빈칸. 세트마다 하나, O든 △든 표시한 컵이 내 답. 제출하면 바꿀 수 없어요."
               : "다 같이 정답 컵을 짚을 때 그 칸을 눌러 채점. 초록 테두리 맞힘, 빨강 테두리 틀린 O, 초록 점선 정답 위치."}
           </p>
         </section>
@@ -176,17 +180,17 @@ export default function SessionView() {
       {answering ? (
         !ready && (
           <button type="button" onClick={submit} className={`${primaryBtn} portrait:sticky portrait:bottom-[max(env(safe-area-inset-bottom),1rem)]`}>
-            {running ? "타임 · 제출" : "제출"} <span className="font-semibold opacity-70">O {picked}/{session.setCount}</span>
+            {running ? "타임 · 제출" : "제출"} <span className="font-semibold opacity-70">답 {picked}/{session.setCount}</span>
           </button>
         )
       ) : (
         <>
           {sc.done && <Placement session={session} correct={sc.correct} />}
           <BeanSet beans={session.beans} suggestions={beanNames} onChange={(beans) => patchSession(session.id, (s) => ({ ...s, beans }))} />
-          <NoteField value={session.note} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
+          <NoteField value={session.note} onEdit={() => setTyping(true)} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
           <ShareButtons session={session} author={author} />
-          <button type="button" onClick={save} disabled={saved} className={primaryBtn}>
-            {saved ? "✓ 저장 완료" : "저장"}
+          <button type="button" onClick={save} disabled={saved || !dirty} className={primaryBtn}>
+            {saved ? "✓ 저장 완료" : dirty ? "저장" : "✓ 저장됨"}
           </button>
         </>
       )}

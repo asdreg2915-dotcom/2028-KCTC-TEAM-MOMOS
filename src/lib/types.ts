@@ -40,6 +40,8 @@ export interface Session {
   timeMs: number | null;
   /** 함께 푼 방(세션 만들기)의 id. 같은 방 = 같은 세션으로 순위를 묶는다. 예전 기록은 없음 */
   roomId?: string;
+  /** 마지막으로 '저장'을 누른 때의 내용 서명 (sessionSig). 다르면 저장 버튼이 켜진다 */
+  savedSig?: string;
 }
 
 /** 세션 방: 한 명이 만들면 다른 기기 홈에 '참여하기'가 뜬다. 시작·제출은 각자 */

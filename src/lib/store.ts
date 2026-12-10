@@ -177,23 +177,26 @@ export function patchSet(id: string, index: number, patch: Partial<SetRecord>) {
   }));
 }
 
-const CYCLE: Mark[] = [null, "o", "x", "tri"];
+const CYCLE: Mark[] = [null, "o", "tri"];
 
-/** 칸을 누를 때마다 빈칸 → O → X → △ → 빈칸. 세트에 O가 이미 있으면 O는 건너뛴다. */
+/**
+ * 칸을 누를 때마다 빈칸 → O → △ → 빈칸. 세트마다 표시는 하나: 다른 컵에 표시하면 먼저 것은 지워진다.
+ * O(확신)든 △(애매)든 표시한 컵이 내 답(pick). 제출한 뒤에는 바꿀 수 없다.
+ */
 export function cycleMark(id: string, index: number, cup: CupIndex) {
-  patchSession(id, (s) => ({
-    ...s,
-    sets: s.sets.map((set, i) => {
-      if (i !== index) return set;
-      const otherHasO = set.marks.some((m, c) => c !== cup && m === "o");
-      let at = CYCLE.indexOf(set.marks[cup]);
-      do at = (at + 1) % CYCLE.length;
-      while (otherHasO && CYCLE[at] === "o");
-      const marks = set.marks.map((m, c) => (c === cup ? CYCLE[at] : m)) as SetRecord["marks"];
-      const o = marks.indexOf("o");
-      return { ...set, marks, pick: o === -1 ? null : (o as CupIndex) };
-    }),
-  }));
+  patchSession(id, (s) => {
+    if (s.status !== "answering") return s;
+    return {
+      ...s,
+      sets: s.sets.map((set, i) => {
+        if (i !== index) return set;
+        const cur = set.marks[cup] === "x" ? null : set.marks[cup];
+        const next = CYCLE[(CYCLE.indexOf(cur) + 1) % CYCLE.length];
+        const marks = [0, 1, 2].map((c) => (c === cup ? next : null)) as SetRecord["marks"];
+        return { ...set, marks, pick: next ? cup : null };
+      }),
+    };
+  });
 }
 
 /** 타이머 시작 (이미 시작했으면 그대로) */

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
+import LevelCard from "@/components/progress/LevelCard";
 import PushCard from "@/components/PushCard";
 import ProfileForm from "@/components/ProfileForm";
 import Mascot from "@/components/shelf/Mascot";
@@ -9,6 +10,7 @@ import SyncCard from "@/components/SyncCard";
 import TopBar from "@/components/TopBar";
 import { card, cardBase, chip, shellPlain, textBtn } from "@/components/ui";
 import { loadLook, useShelfDb } from "@/lib/shelf/store";
+import { finishedCount, levelOf } from "@/lib/progress";
 import { accuracy } from "@/lib/stats";
 import { deleteProfile, renameProfile, setActiveProfile, useDb } from "@/lib/store";
 
@@ -23,12 +25,18 @@ export default function ProfilePage() {
       <TopBar back="/shelf" title="프로필 바꾸기" />
       <p className="-mt-2 text-body text-sub">한 기기에서 여러 명이 번갈아 써도 돼요. 캐릭터를 누르면 그 사람으로 바뀌어요.</p>
 
+      {(() => {
+        const me = db.profiles.find((p) => p.id === db.activeProfileId);
+        return me ? <LevelCard count={finishedCount(db.sessions, me.id)} name={me.name} /> : null;
+      })()}
+
       <PushCard />
 
       <ul className="flex flex-col gap-2">
         {db.profiles.map((p) => {
           const active = p.id === db.activeProfileId;
           const list = db.sessions.filter((s) => s.profileId === p.id);
+          const lv = levelOf(finishedCount(db.sessions, p.id));
           const acc = accuracy(list);
           return (
             <li key={p.id} className={`${cardBase} flex-row items-center gap-3 ${active ? "ring-2 ring-accent" : ""}`}>
@@ -49,7 +57,7 @@ export default function ProfilePage() {
                     {active && <span className={`${chip} text-accent`}>사용 중</span>}
                   </span>
                   <span className="text-cap text-sub">
-                    세션 {list.length} · 정답률 {acc.rate === null ? "—" : `${acc.rate}%`}
+                    LV {lv.level} · 정답률 {acc.rate === null ? "—" : `${acc.rate}%`}
                   </span>
                 </span>
               </button>

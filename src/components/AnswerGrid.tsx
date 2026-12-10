@@ -73,7 +73,7 @@ const STATE: Record<State, string> = {
 };
 
 const MARK_NAME: Record<NonNullable<Mark>, string> = { o: "O", x: "X", tri: "세모" };
-const STATE_NAME: Record<State, string> = { none: "", right: " 맞힘", wrong: " 틀린 O", answer: " 정답 위치" };
+const STATE_NAME: Record<State, string> = { none: "", right: " 맞힘", wrong: " 틀린 답", answer: " 정답 위치" };
 
 function Cell({ mark, state, disabled, onClick, label }: { mark: Mark; state: State; disabled: boolean; onClick: () => void; label: string }) {
   return (
@@ -89,7 +89,7 @@ function Cell({ mark, state, disabled, onClick, label }: { mark: Mark; state: St
   );
 }
 
-/** O(내 답) = accent, X = 흐림, △ = 애매(warn) */
+/** O(확신) = accent, △(애매, 그래도 내 답) = warn, X = 예전 기록에만 */
 function MarkIcon({ mark }: { mark: Mark }) {
   if (!mark) return null;
   const color = mark === "o" ? "text-accent" : mark === "x" ? "text-sub" : "text-warn";

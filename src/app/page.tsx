@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
+import Celebrate from "@/components/progress/Celebrate";
+import InProgress from "@/components/room/InProgress";
 import RoomBanner from "@/components/room/RoomBanner";
 import SessionCard from "@/components/SessionCard";
 import Avatar from "@/components/shelf/Avatar";
 import TabBar from "@/components/TabBar";
 import { card, KO_WEEK, metrics, shell, TYPE } from "@/components/ui";
 import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
-import { createRoom } from "@/lib/rooms";
+import { createRoom, myOpenRoom } from "@/lib/rooms";
 import { activeProfile, today, useDb } from "@/lib/store";
 import { useFastSync } from "@/lib/sync/client";
 import type { SetCount } from "@/lib/types";
@@ -40,9 +42,12 @@ export default function Home() {
     );
   }
 
-  const mine = db.sessions
+  const all = db.sessions
     .filter((s) => s.profileId === me.id)
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  // 끝낸(제출한) 세션만 기록 · 통계로, 나머지는 '진행 중'
+  const going = all.filter((s) => s.status !== "submitted" && s.submittedAt === null);
+  const mine = all.filter((s) => !going.includes(s));
   const week = thisWeek(mine);
   const weekAcc = accuracy(week.sessions);
   const days = streak(mine);
@@ -50,7 +55,15 @@ export default function Home() {
   const maxDay = Math.max(1, ...week.perDay);
 
   /** 세션 만들기: 방을 열고 내 답안지로. 다른 기기 홈에는 '참여하기'가 뜬다 */
-  const start = (setCount: SetCount) => router.push(`/session/${createRoom(me.id, setCount).id}`);
+  // 한 사람이 한 번에 방 하나: 이미 연 방(아직 제출 전)이 있으면 그리로
+  const start = (setCount: SetCount) => {
+    const open = myOpenRoom(db, me.id, Date.now());
+    if (open) {
+      if (confirm(`이미 열어 둔 ${open.setCount}세트 방이 있어요. 방은 한 번에 하나만 열 수 있어요.\n그 방으로 갈까요?`)) router.push(`/session/${open.id}`);
+      return;
+    }
+    router.push(`/session/${createRoom(me.id, setCount).id}`);
+  };
 
   return (
     <main className={shell}>
@@ -95,6 +108,8 @@ export default function Home() {
         <StartButton n={6} sub="18잔 · 예선·본선" onClick={() => start(6)} />
       </section>
 
+      <InProgress db={db} sessions={going} />
+
       <div className="mt-2 flex items-center justify-between">
         <h2 className="text-lead font-bold">최근 기록</h2>
         {mine.length > 0 && (
@@ -104,12 +119,13 @@ export default function Home() {
         )}
       </div>
       {mine.length === 0 ? (
-        <p className={`${card} text-body text-sub`}>위에서 세트 수를 골라 세션을 만들어 보세요. 팀원 홈에 '참여하기'가 떠요.</p>
+        <p className={`${card} text-body text-sub`}>끝낸 세션이 여기에 쌓여요. 위에서 세트 수를 골라 세션을 만들면 팀원 홈에 '참여하기'가 떠요.</p>
       ) : (
         mine.map((s) => <SessionCard key={s.id} session={s} />)
       )}
 
       <TabBar />
+      <Celebrate db={db} profileId={me.id} />
     </main>
   );
 }

@@ -30,7 +30,7 @@ export interface MoreStats {
   speedEight: number; speedSix: number; buzzer: number; fullTime: number; speedPerfect: number; t444: number;
   dayStreak: number; weekend: number; monday: number; early: number; night: number;
   notes: number; longestNote: number; beans: number;
-  triangles: number; xs: number; sameSpot: number; zigzag: number; christmas: number; fri13: number;
+  triangles: number; xs: number; os: number; sameSpot: number; zigzag: number; christmas: number; fri13: number;
   filled: number; dark: number; placed: number; teamPlans: number; rsvpYes: number;
 }
 
@@ -96,6 +96,7 @@ export function moreStats(x: Extra | undefined): MoreStats {
     beans: new Set(ss.flatMap((s) => s.beans.map((b) => b.trim().toLowerCase())).filter(Boolean)).size,
     triangles: sum((s) => s.marks.t),
     xs: sum((s) => s.marks.x),
+    os: sum((s) => s.marks.o),
     sameSpot: count((s) => s.setCount >= 6 && s.picks.every((p) => p !== null && p === s.picks[0])),
     zigzag: count((s) => s.setCount >= 6 && s.picks.every((p, i) => p === i % 3)),
     christmas: count((s) => s.date.slice(5) === "12-25"),
@@ -159,7 +160,7 @@ export const MORE_GOALS: MoreGoal[] = [
   g("beans-15", "습관", "원두 도감", "서로 다른 문제 원두 15종", "다이아 무늬 찻잔", "넓은 찻잔과 받침 · 다이아", A("flare", "square", "diamond", "sage", "porcelain", { saucer: true }), (s) => [s.beans, 15, "종"]),
   // 엉뚱
   g("triangle-30", "엉뚱", "세모 애호가", "△ 표시 30번", "세모 지그재그 볼", "넓은 볼 · 손잡이 없음 · 지그재그", A("bowl", "none", "zigzag", "lemon", "plum"), (s) => [s.triangles, 30, "번"]),
-  g("x-100", "엉뚱", "엑스맨", "X 표시 100번", "엑스 체크 머그", "곧은 머그 · 손잡이 두 개 · 체크", A("mug", "double", "checks", "porcelain", "charcoal"), (s) => [s.xs, 100, "번"]),
+  g("o-300", "엉뚱", "동그라미 장인", "O 표시 300번", "동그라미 체크 머그", "곧은 머그 · 손잡이 두 개 · 체크", A("mug", "double", "checks", "porcelain", "charcoal"), (s) => [s.os, 300, "번"]),
   g("same-spot", "엉뚱", "한 우물", "6세트 이상 답안지에서 고른 컵이 전부 같은 자리", "한 점 고블릿", "다리 달린 잔 · 가운데 띠", A("goblet", "none", "band", "teal", "lemon"), (s) => [s.sameSpot, 1, ""]),
   g("zigzag", "엉뚱", "지그재그", "고른 자리가 1·2·3·1·2·3… 차례대로 (6세트 이상)", "물결 데미타스", "작고 둥근 잔 · D 손잡이 · 물결", A("demi", "d", "wave", "lilac", "navy"), (s) => [s.zigzag, 1, ""]),
   g("christmas", "엉뚱", "크리스마스 커핑", "12월 25일에 답안지 제출", "눈송이 레드 머그", "볼록한 통 · 고리 손잡이 · 별 같은 눈", A("barrel", "ring", "stars", "cherry", "porcelain"), (s) => [s.christmas, 1, ""]),

@@ -35,6 +35,12 @@ export function joinable(db: Db, profileId: string, now: number): Room[] {
   return db.rooms.filter((r) => isOpen(r, now) && !mine.has(r.id) && db.profiles.some((p) => p.id === r.hostId));
 }
 
+/** 내가 열어 두고 아직 제출 안 한 방의 내 답안지 (한 사람이 한 번에 방 하나만) */
+export function myOpenRoom(db: Db, hostId: string, now: number): Session | null {
+  const rooms = new Set(db.rooms.filter((r) => r.hostId === hostId && isOpen(r, now)).map((r) => r.id));
+  return db.sessions.find((s) => s.profileId === hostId && s.roomId && rooms.has(s.roomId) && s.status === "answering") ?? null;
+}
+
 /** 세션 만들기: 방 + 만든 사람의 답안지 */
 export function createRoom(hostId: string, setCount: SetCount): Session {
   const room: Room = { id: newId(), hostId, setCount, date: today(), createdAt: Date.now(), closedAt: null };
