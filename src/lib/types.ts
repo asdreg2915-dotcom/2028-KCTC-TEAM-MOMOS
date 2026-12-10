@@ -89,6 +89,31 @@ export interface Rsvp {
   at: number;
 }
 
+/** 대결 (대기실에서 한 사람에게 신청). 결과는 같은 방 두 답안지로 계산한다 (lib/duels) */
+export interface Duel {
+  id: string;
+  roomId: string;
+  fromId: string;
+  toId: string;
+  /** steal = 아이템 뺏기, wish = 소원 내기 */
+  kind: "steal" | "wish";
+  /** 아이템 뺏기에 건 것: 캐릭터 착장 · 컵 */
+  stake?: "look" | "cup";
+  status: "pending" | "accepted" | "declined" | "cancelled";
+  createdAt: number;
+  respondedAt?: number;
+  /** 이긴 사람이 가져간 것 (컵이면 id, 착장이면 look: true). none = 가져올 게 없었음 */
+  claim?: { at: number; cup?: string; look?: boolean; none?: boolean };
+  /** 소원: 이긴 사람이 적은 내용 */
+  wish?: { text: string; at: number };
+  /** 이긴 사람이 '나중에 하기' 누른 때 */
+  deferredAt?: number;
+  /** 소원을 들어줘서 '소진 완료' 누른 때 */
+  usedAt?: number;
+  /** 무승부 · 끝난 대결을 목록에서 치운 때 */
+  closedAt?: number;
+}
+
 export interface Db {
   version: 1;
   profiles: Profile[];
@@ -97,4 +122,5 @@ export interface Db {
   plans: Plan[];
   rsvps: Rsvp[];
   rooms: Room[];
+  duels: Duel[];
 }

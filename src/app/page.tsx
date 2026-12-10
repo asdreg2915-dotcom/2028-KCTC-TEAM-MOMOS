@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Icon from "@/components/Icon";
 import ProfileForm from "@/components/ProfileForm";
 import Celebrate from "@/components/progress/Celebrate";
+import DuelBoard from "@/components/duel/DuelBoard";
 import InProgress from "@/components/room/InProgress";
 import RoomBanner from "@/components/room/RoomBanner";
 import SessionCard from "@/components/SessionCard";
@@ -109,6 +110,7 @@ export default function Home() {
       </section>
 
       <InProgress db={db} sessions={going} />
+      <DuelBoard db={db} me={me.id} />
 
       <div className="mt-2 flex items-center justify-between">
         <h2 className="text-lead font-bold">최근 기록</h2>

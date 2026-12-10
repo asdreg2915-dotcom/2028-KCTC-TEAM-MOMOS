@@ -46,8 +46,14 @@ test("서버는 모르는 키 · 형식을 버린다", () => {
   assert.equal(validSnapshot(null), null);
 });
 
+test("서버는 모든 기록 종류(방 m: · 대결 v: 포함)를 받는다", () => {
+  const keys = ["p:1", "s:1", "n:1", "r:1:2", "m:1", "v:1", "l:1", "c:1", "settings"];
+  const v = validSnapshot({ records: Object.fromEntries(keys.map((k) => [k, { id: k }])), meta: {} });
+  assert.deepEqual(Object.keys(v!.records).sort(), [...keys].sort());
+});
+
 test("받아 적을 때 지금 쓰는 프로필은 이 기기 것을 지킨다", () => {
-  const db = { version: 1 as const, profiles: [{ id: "a", name: "가", createdAt: 1 }, { id: "b", name: "나", createdAt: 2 }], activeProfileId: "b", sessions: [], plans: [], rsvps: [], rooms: [] };
+  const db = { version: 1 as const, profiles: [{ id: "a", name: "가", createdAt: 1 }, { id: "b", name: "나", createdAt: 2 }], activeProfileId: "b", sessions: [], plans: [], rsvps: [], rooms: [], duels: [] };
   const back = toDb(dbRecords(db), { ...db, profiles: [] });
   assert.equal(back.activeProfileId, "b");
   assert.deepEqual(back.profiles.map((p) => p.id), ["a", "b"]);

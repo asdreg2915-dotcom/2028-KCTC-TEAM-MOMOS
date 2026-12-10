@@ -438,6 +438,20 @@
     transform: translateY(-16px) scale(0.96, 1.05);
   }
 }
+/* 눌러서 콩콩 (두 번), 끌어서 돌리기는 Poke 컴포넌트가 transform 으로 */
+.idle.poke-hop {
+  animation: idle-hop 0.7s cubic-bezier(0.3, 0, 0.3, 1) 2;
+}
+.idle-shadow.poke-hop {
+  animation: shadow-hop 0.7s cubic-bezier(0.3, 0, 0.3, 1) 2;
+}
+.poke {
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
 @keyframes shadow-wait {
   50% {
     transform: scaleX(0.85);

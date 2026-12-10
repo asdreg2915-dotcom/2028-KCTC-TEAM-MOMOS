@@ -77,7 +77,31 @@ export function useShelfDb(): ShelfDb | null {
   );
 }
 
-export const loadLook = (profileId: string): Look => toLook(load().looks[profileId]);
+/**
+ * 대결 결과가 선반에 주는 영향 (SyncAgent 가 훈련 기록에서 계산해 넣어 준다, lib/duels)
+ *  - bare: 착장을 빼앗겨 순정인 사람 → 남은 판 수. 이 동안 캐릭터는 소품 없이 그린다
+ *  - lost / won: 대결로 빼앗긴 · 가져온 컵. 판정이 빼앗긴 컵을 다시 주거나 가져온 컵을 회수하지 않게
+ */
+type DuelFx = { bare: Map<string, number>; lost: Map<string, Set<string>>; won: Map<string, Set<string>> };
+let duelFx: DuelFx = { bare: new Map(), lost: new Map(), won: new Map() };
+let duelKey = "";
+export function setDuelEffects(fx: DuelFx) {
+  const key = JSON.stringify([[...fx.bare], [...fx.lost].map(([k, v]) => [k, [...v]]), [...fx.won].map(([k, v]) => [k, [...v]])]);
+  if (key === duelKey) return;
+  duelKey = key;
+  duelFx = fx;
+  cache = { ...load() }; // 캐릭터를 다시 그리게
+  listeners.forEach((l) => l());
+}
+export const bareLeft = (profileId: string) => duelFx.bare.get(profileId) ?? 0;
+
+/** 화면에 그릴 모습: 착장을 빼앗긴 동안은 원두 색만 남긴 순정 */
+export const loadLook = (profileId: string): Look => {
+  const look = toLook(load().looks[profileId]);
+  return duelFx.bare.has(profileId) ? { ...DEFAULT_LOOK, body: look.body } : look;
+};
+/** 저장된 원래 모습 (꾸미기 화면 · 착장 뺏어 입기) */
+export const loadOwnLook = (profileId: string): Look => toLook(load().looks[profileId]);
 export const scopeOf = (db: ShelfDb, scope: string): ShelfState => db.scopes[scope] ?? EMPTY_SHELF;
 
 export function saveLook(profileId: string, look: Look) {
@@ -109,7 +133,10 @@ export function resetScope(scope: string) {
 export function applyResult(scope: string, grade: GradeState | null, awarded: CupId[], revoked: CupId[] = []) {
   patchScope(scope, (s) => {
     const now = Date.now();
-    const gone = new Set(revoked.filter((id) => !awarded.includes(id)));
+    const won = duelFx.won.get(scope);
+    const lost = duelFx.lost.get(scope);
+    awarded = awarded.filter((id) => !lost?.has(id));
+    const gone = new Set(revoked.filter((id) => !awarded.includes(id) && !won?.has(id)));
     const kept = s.owned.filter((c) => !gone.has(c.id));
     const have = new Set(kept.map((c) => c.id));
     const fresh = [...new Set(awarded)].filter((id) => !have.has(id)).map((id) => ({ id, at: now }));
@@ -120,6 +147,23 @@ export function applyResult(scope: string, grade: GradeState | null, awarded: Cu
       owned: [...kept, ...fresh],
       slots: s.slots.map((c) => (c && gone.has(c) ? null : c)),
       revoked: gone.size ? [...(s.revoked ?? []).filter((r) => !gone.has(r.id)), ...[...gone].map((id) => ({ id, at: now }))] : s.revoked,
+    };
+  });
+}
+
+/** 대결로 컵 가져오기: 진 사람 선반에서 빼고(회수 표시) 이긴 사람에게 넣는다 */
+export function transferCup(from: string, to: string, cup: CupId) {
+  const now = Date.now();
+  update((db) => {
+    const a = scopeOf(db, from);
+    const b = scopeOf(db, to);
+    return {
+      ...db,
+      scopes: {
+        ...db.scopes,
+        [from]: { ...a, owned: a.owned.filter((c) => c.id !== cup), slots: a.slots.map((c) => (c === cup ? null : c)), revoked: [...(a.revoked ?? []).filter((r) => r.id !== cup), { id: cup, at: now }] },
+        [to]: b.owned.some((c) => c.id === cup) ? b : { ...b, owned: [...b.owned, { id: cup, at: now }], revoked: (b.revoked ?? []).filter((r) => r.id !== cup) },
+      },
     };
   });
 }

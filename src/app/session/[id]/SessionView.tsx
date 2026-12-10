@@ -8,6 +8,8 @@ import BeanSet from "@/components/BeanSet";
 import MoreMenu from "@/components/MoreMenu";
 import NoteField from "@/components/NoteField";
 import Placement from "@/components/Placement";
+import DuelBoard from "@/components/duel/DuelBoard";
+import DuelPrompt from "@/components/duel/DuelPrompt";
 import Lobby from "@/components/room/Lobby";
 import PotCases from "@/components/room/PotCases";
 import { closeRoom, setRoomBeans } from "@/lib/rooms";
@@ -193,6 +195,8 @@ export default function SessionView() {
       ) : (
         <>
           {sc.done && <Placement session={session} correct={sc.correct} />}
+          {session.roomId && <DuelBoard db={db} me={session.profileId} roomId={session.roomId} />}
+          {session.roomId && <DuelPrompt db={db} me={session.profileId} roomId={session.roomId} />}
           <BeanSet beans={session.beans} suggestions={beanNames} shared={!!session.roomId} onChange={(beans) => setRoomBeans(session.id, beans)} />
           <NoteField value={session.note} onEdit={() => setTyping(true)} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
           <InstaShare db={db} session={session} />

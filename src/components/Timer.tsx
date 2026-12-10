@@ -1,4 +1,4 @@
-import { clock, timeCalls } from "@/lib/rules";
+import { clock } from "@/lib/rules";
 import type { SetCount } from "@/lib/types";
 import Icon from "./Icon";
 import { textBtn, TYPE } from "./ui";
@@ -13,11 +13,6 @@ export function ReadyScreen({ n, limit, sound, onSound, onStart, onSkip }: { n: 
       </p>
       <p className="num-x text-clock landscape:text-hero" aria-label={`제한 시간 ${n}분`}>
         {clock(limit)}
-      </p>
-      <p className="text-body text-sub">
-        시간 알림 {timeCalls(n).map((c) => (c >= 60 ? `${c / 60}분` : `${c}초`)).join(" · ")} 전
-        <br />
-        제출이 곧 &quot;타임&quot;. 그 순간 시간이 멈추고 기록돼요.
       </p>
       <button type="button" onClick={onStart} className="flex size-36 items-center justify-center rounded-full bg-accent text-title font-bold text-on-accent active:scale-95">
         시작
