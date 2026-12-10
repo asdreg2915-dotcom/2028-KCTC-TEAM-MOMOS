@@ -23,7 +23,7 @@ const STATE: Record<MemberState, { label: string; tone: string }> = {
 export default function Lobby({ db, session }: { db: Db; session: Session }) {
   useShelfDb();
   // 누가 들어오는지 바로 보이게 3초마다 맞춘다
-  useFastSync(3_000);
+  useFastSync(1_500);
   const now = useNow(10_000);
   const room = db.rooms.find((r) => r.id === session.roomId);
   if (!room) return null;

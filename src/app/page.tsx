@@ -22,7 +22,7 @@ export default function Home() {
   const db = useDb();
   const router = useRouter();
   // 다른 사람이 연 세션 방이 빨리 보이게 홈에서는 10초마다 맞춘다
-  useFastSync(10_000);
+  useFastSync(4_000);
   if (!db)
     return (
       <main className={shell} aria-busy>

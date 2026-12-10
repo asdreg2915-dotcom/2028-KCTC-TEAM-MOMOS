@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cardBase } from "@/components/ui";
-import { bareProfiles, duelName, duelResult, finished, needsClaim } from "@/lib/duels";
+import { bareProfiles, duelName, duelResult, finished, liveDuels, needsClaim } from "@/lib/duels";
 import { cancelDuel, closeDuel, respond, spendWish } from "@/lib/duelOps";
 import { GOALS } from "@/lib/shelf/goals";
 import type { Db, Duel } from "@/lib/types";
@@ -20,7 +20,7 @@ const small = "min-h-11 rounded-full px-4 text-cap font-bold whitespace-nowrap a
 export default function DuelBoard({ db, me, roomId }: { db: Db; me: string; roomId?: string }) {
   const now = useNow(60_000);
   const [open, setOpen] = useState<string | null>(null);
-  const list = db.duels.filter((d) => (d.fromId === me || d.toId === me) && (!roomId || d.roomId === roomId) && !finished(d, duelResult(db, d), now));
+  const list = liveDuels(db).filter((d) => (d.fromId === me || d.toId === me) && (!roomId || d.roomId === roomId) && !finished(d, duelResult(db, d), now));
   if (!list.length) return null;
   const opened = list.find((d) => d.id === open);
   const openedResult = opened && duelResult(db, opened);

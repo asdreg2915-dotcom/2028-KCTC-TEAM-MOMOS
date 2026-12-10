@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Cup from "@/components/shelf/Cup";
 import Mascot from "@/components/shelf/Mascot";
 import { choice, field, primaryBtn, secondaryBtn } from "@/components/ui";
@@ -31,7 +32,7 @@ export default function ClaimSheet({ db, duel, result, onClose }: { db: Db; duel
     onClose();
   };
 
-  return (
+  return createPortal(
     <div role="dialog" aria-modal aria-label="대결 결과" className="fx-in fixed inset-0 z-50 flex flex-col gap-4 overflow-y-auto bg-ivory px-4 pt-[max(env(safe-area-inset-top),1.5rem)] pb-6 text-center">
       <p className="fx-pop text-title font-bold" style={{ animationDelay: "300ms" }}>
         {result.state === "draw" ? "무승부!" : "대결 승리!"}
@@ -112,6 +113,7 @@ export default function ClaimSheet({ db, duel, result, onClose }: { db: Db; duel
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

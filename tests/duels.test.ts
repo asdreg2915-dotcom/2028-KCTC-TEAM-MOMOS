@@ -1,7 +1,7 @@
 // 대결 판정 테스트: npm test
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bareProfiles, cupTrades, duelResult, needsClaim } from "../src/lib/duels.ts";
+import { bareProfiles, cupTrades, duelResult, gone, needsClaim } from "../src/lib/duels.ts";
 import type { Db, Duel, Session } from "../src/lib/types.ts";
 
 const sheet = (id: string, profileId: string, correct: number, timeMs: number | null, submittedAt = 10): Session => ({
@@ -42,4 +42,15 @@ test("컵을 가져가면 진 사람 lost · 이긴 사람 won, 이긴 사람만
   const r = duelResult(db([sheet("1", "a", 8, 400), sheet("2", "b", 7, 500)], []), open);
   assert.equal(needsClaim(open, r, "a"), true);
   assert.equal(needsClaim(open, r, "b"), false);
+});
+
+test("방이 지워지거나 한 사람이 답안지를 지우면 보상 전 대결은 사라진다", () => {
+  const room = { id: "r", hostId: "a", setCount: 8 as const, date: "2026-12-10", createdAt: 1, closedAt: null };
+  const both = [sheet("1", "a", 6, 400), sheet("2", "b", 7, 500)];
+  const withRoom = (s: Session[], d: Duel) => ({ ...db(s, [d]), rooms: [room] });
+  assert.equal(gone(withRoom(both, duel()), duel()), false);
+  assert.equal(gone(db(both, [duel()]), duel()), true); // 방 없음
+  assert.equal(gone(withRoom([both[0]], duel()), duel()), true); // b 가 답안지를 지움
+  // 이미 보상을 받은 대결은 남는다 (가져간 컵 · 착장 기록)
+  assert.equal(gone(db(both, []), duel({ claim: { at: 1, cup: "x" } })), false);
 });

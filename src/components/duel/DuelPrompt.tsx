@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { duelResult, needsClaim } from "@/lib/duels";
+import { duelResult, liveDuels, needsClaim } from "@/lib/duels";
 import { useFastSync } from "@/lib/sync/client";
 import type { Db } from "@/lib/types";
 import ClaimSheet from "./ClaimSheet";
@@ -10,13 +10,13 @@ import ClaimSheet from "./ClaimSheet";
 export default function DuelPrompt({ db, me, roomId }: { db: Db; me: string; roomId: string }) {
   const [shut, setShut] = useState<string[]>([]);
   // 결과 · 상대의 선택을 기다리는 동안은 3초마다 맞춘다 (화면이 보일 때만)
-  const live = db.duels.some((d) => {
+  const live = liveDuels(db).some((d) => {
     if (d.roomId !== roomId || (d.fromId !== me && d.toId !== me) || d.status !== "accepted") return false;
     const r = duelResult(db, d);
     return r.state === "waiting" || r.state === "playing" || (r.state === "decided" && !d.claim && !d.wish);
   });
-  useFastSync(live ? 3_000 : null);
-  for (const d of db.duels) {
+  useFastSync(live ? 1_500 : null);
+  for (const d of liveDuels(db)) {
     if (d.roomId !== roomId || (d.fromId !== me && d.toId !== me) || shut.includes(d.id)) continue;
     const r = duelResult(db, d);
     const show = (r.state === "decided" && needsClaim(d, r, me) && !d.deferredAt) || (r.state === "draw" && !d.closedAt);

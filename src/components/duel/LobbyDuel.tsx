@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { between, duelName } from "@/lib/duels";
+import { between, duelName, liveDuels } from "@/lib/duels";
 import { cancelDuel, respond } from "@/lib/duelOps";
 import type { Db } from "@/lib/types";
 import ChallengeSheet from "./ChallengeSheet";
@@ -34,7 +34,7 @@ export function DuelSlot({ db, roomId, me, them, can }: { db: Db; roomId: string
 
 /** 대기실 위: 나에게 온 대결 신청 (수락 · 거절) */
 export function DuelInbox({ db, roomId, me }: { db: Db; roomId: string; me: string }) {
-  const inbox = db.duels.filter((d) => d.roomId === roomId && d.toId === me && d.status === "pending");
+  const inbox = liveDuels(db).filter((d) => d.roomId === roomId && d.toId === me && d.status === "pending");
   if (!inbox.length) return null;
   return (
     <ul className="flex flex-col gap-2" aria-label="받은 대결 신청">

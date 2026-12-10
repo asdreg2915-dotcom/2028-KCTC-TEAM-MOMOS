@@ -46,9 +46,17 @@ export function duelResult(db: Db, d: Duel): DuelResult {
   return ta < tb ? { state: "decided", winner: a, loser: b } : { state: "decided", winner: b, loser: a };
 }
 
+/**
+ * 방이 지워졌거나 두 사람 중 누구든 그 방 답안지를 지웠으면, 아직 보상(컵 · 착장 · 소원)을 안 받은 대결은 없던 일.
+ * 화면에서는 이 대결을 보이지 않는다 (이미 가져간 컵 · 착장은 그대로)
+ */
+export const gone = (db: Db, d: Duel) =>
+  !d.claim && !d.wish && !d.usedAt && (!db.rooms.some((r) => r.id === d.roomId) || !sessionOf(db, d, d.fromId) || !sessionOf(db, d, d.toId));
+export const liveDuels = (db: Db) => db.duels.filter((d) => !gone(db, d));
+
 /** 같은 방 두 사람 사이에 살아 있는 대결 (신청 중 · 진행 중) */
 export const between = (db: Db, roomId: string, x: string, y: string) =>
-  db.duels.find((d) => d.roomId === roomId && (d.status === "pending" || d.status === "accepted") && ((d.fromId === x && d.toId === y) || (d.fromId === y && d.toId === x)));
+  liveDuels(db).find((d) => d.roomId === roomId && (d.status === "pending" || d.status === "accepted") && ((d.fromId === x && d.toId === y) || (d.fromId === y && d.toId === x)));
 
 /** 착장을 빼앗겨 순정인 사람 → 남은 판 수. 빼앗긴 뒤 제출한 답안지가 2판이 되면 풀린다 */
 export function bareProfiles(db: Db): Map<string, number> {

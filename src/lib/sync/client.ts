@@ -9,7 +9,7 @@ import { dbRecords, shelfRecords, toDb, toShelf } from "./records.ts";
 /**
  * 팀 저장: 이 기기의 기록을 서버(없으면 구글 시트)와 주고받는다. 기기에는 늘 먼저 저장하고, 앱을 연 기기는 모두 자동으로 보낸다
  * (끄기를 누른 기기만 빼고). 서버가 잠겨 있으면(SYNC_LOCK) 팀 코드를 넣은 기기만.
- * 바뀐 기록에 시각을 찍어 두고(track), 1.5초 모아서 · 화면으로 돌아올 때 · 1분마다 맞춘다.
+ * 바뀐 기록에 시각을 찍어 두고(track), 0.25초 모아서 · 화면으로 돌아올 때 · 1분마다 맞춘다.
  */
 const KEY = "kctc-momos:sync:v1";
 
@@ -65,7 +65,7 @@ export function useSyncState(): SyncState | null {
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
-const schedule = (ms = 1500) => {
+const schedule = (ms = 250) => {
   if (load().off) return;
   clearTimeout(timer);
   timer = setTimeout(() => void syncNow(), ms);

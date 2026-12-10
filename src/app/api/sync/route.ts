@@ -61,6 +61,10 @@ function table(snap: Snapshot): TableRow[] {
     });
 }
 
+/** 이 서버 인스턴스가 들고 있는 합친 기록과 저장소에서 읽은 시각 (인스턴스끼리는 WARM_MS 안에 따라잡는다) */
+let warm: { snap: Snapshot; at: number } | null = null;
+const WARM_MS = 4000;
+
 /** 이 서버 인스턴스가 기기마다 마지막으로 쓴 문서 */
 const written = new Map<string, string>();
 
@@ -89,15 +93,22 @@ export async function POST(request: Request) {
   const mine = validSnapshot(body.snapshot);
   if (!device || !mine) return Response.json({ error: "기록 형식이 올바르지 않아요" }, { status: 400, headers: NO_STORE });
 
-  // 되는 저장소는 모두 읽어 합친다 (서버가 잠깐 안 됐을 때 시트에만 쓴 것도 살린다)
-  const read = await Promise.allSettled(list.map((b) => within(b.readAll())));
+  // 되는 저장소는 모두 읽어 합친다 (서버가 잠깐 안 됐을 때 시트에만 쓴 것도 살린다).
+  // 방금(WARM_MS 안에) 읽었으면 저장소를 다시 읽지 않고 이 인스턴스가 들고 있는 합친 기록에 더한다:
+  // 같은 인스턴스로 오는 기기끼리는 바로 주고받고(지연 ↓), 저장소 읽기 횟수도 줄어든다
+  const fresh = warm && Date.now() - warm.at < WARM_MS;
+  const read: PromiseSettledResult<Snapshot[]>[] = fresh
+    ? list.map(() => ({ status: "fulfilled", value: [] }))
+    : await Promise.allSettled(list.map((b) => within(b.readAll())));
   read.forEach((r, i) => {
     if (r.status === "fulfilled") return;
     console.error(`sync read failed on ${list[i].name}`, r.reason);
     downUntil.set(list[i].name, Date.now() + 60_000);
   });
-  const docs = read.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+  const docs = fresh ? [warm!.snap] : read.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const merged = merge([...docs.map((d) => validSnapshot(d)).filter((d): d is Snapshot => !!d), mine]);
+  if (fresh) warm!.snap = merged;
+  else if (read.some((r) => r.status === "fulfilled")) warm = { snap: merged, at: Date.now() };
 
   // 시간마다 한 번 전체 백업 (실패해도 저장은 계속)
   const hour = hourKey(Date.now());
