@@ -10,7 +10,7 @@ import { score } from "@/lib/score";
 import { accuracy, byBean, byRow, bySet, perfects, personalBests, recentGraded, shortDate } from "@/lib/stats";
 import type { Session } from "@/lib/types";
 
-/** 통계 · 개인: 요약 → 최근 세션 → 세트 번호별 → 정답 컵 위치별 → 원두 표 → 개인 최고 기록 */
+/** 통계 · 개인: 요약 → 최근 세션 → 세트 번호별 → 다른 한 잔이 놓인 줄별 → 원두 표 → 개인 최고 기록 */
 export default function PersonalStats({ all, mine, filter }: { all: Session[]; mine: Session[]; filter: "all" | 8 | 6 }) {
   const acc = accuracy(mine);
   const recent = recentGraded(mine, 12);
@@ -81,16 +81,15 @@ export default function PersonalStats({ all, mine, filter }: { all: Session[]; m
 
           <section className={card}>
             <div>
-              <h2 className="label">정답 컵 위치별</h2>
+              <h2 className="label">다른 한 잔이 놓인 줄별 정답률</h2>
               <p className="mt-1 text-cap text-sub">
-                다른 컵이 그 줄에 있었을 때 맞힌 비율. 한 줄만 낮으면 위치
-                버릇이에요.
+                답안지 한 열(세트)의 세 칸 중, 정답(다른 한 잔)이 맨 위 · 가운데 · 맨 아래에 있었을 때 각각 얼마나 맞혔는지예요. 한 줄만 낮으면 그 자리에 있는 다른 잔을 자주 놓치는 버릇이 있다는 뜻이에요.
               </p>
             </div>
             <MeterList
               rows={byRow(mine).map((r) => ({
                 key: String(r.row),
-                label: `${r.row}번째 줄`,
+                label: ["맨 위 줄", "가운데 줄", "맨 아래 줄"][r.row - 1],
                 value: r.rate,
                 detail: `${r.correct}/${r.graded}`,
               }))}

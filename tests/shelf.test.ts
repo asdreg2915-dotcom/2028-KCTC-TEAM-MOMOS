@@ -140,5 +140,5 @@ test("첫 만점: 6세트 이상 답안지가 전부 채점 · 정답일 때만"
 test("누적 정답 30 · 100문제", () => {
   const g = progress(facts(0, 0, 40, 30), AT);
   assert.equal(g.find((x) => x.id === "indigo-yunomi")?.done, true);
-  assert.equal(g.find((x) => x.id === "black-bowl")?.text, "30 / 100문제");
+  assert.equal(g.find((x) => x.id === "black-bowl")?.text, "30 / 100세트");
 });

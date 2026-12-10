@@ -2,11 +2,11 @@
 
 import { MeterList } from "@/components/Charts";
 import Crown from "@/components/Crown";
-import Mascot from "@/components/shelf/Mascot";
-import { card, chip } from "@/components/ui";
+import ProfileFace from "@/components/ProfileFace";
+import { card } from "@/components/ui";
 import { koDate } from "@/lib/calendar";
 import { clock } from "@/lib/rules";
-import { loadLook, useShelfDb } from "@/lib/shelf/store";
+import { useShelfDb } from "@/lib/shelf/store";
 import { teamRanking, teamSessions, type TeamSession } from "@/lib/team";
 import type { Db, Profile, Session } from "@/lib/types";
 
@@ -40,31 +40,33 @@ export default function TeamStats({ db, me, sessions }: { db: Db; me: Profile; s
         />
       </section>
 
-      <h2 className="mt-2 text-lead font-bold">세션별 비교</h2>
+      <h2 className="mt-4 text-lead font-bold">세션별 비교</h2>
       {groups.map((g) => (
-        <GroupCard key={g.key} group={g} me={me} />
+        <GroupCard key={g.key} db={db} group={g} me={me} />
       ))}
     </>
   );
 }
 
 /** 세션 하나: 한 사람당 한 칸에 순위 · 캐릭터 · 정답 · 시간 · 복기를 함께 */
-function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
+function GroupCard({ db, group, me }: { db: Db; group: TeamSession; me: Profile }) {
   return (
-    <section className={card} aria-label={`${koDate(group.date)} ${group.setCount}세트`}>
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="text-lead font-bold">{koDate(group.date)}</h3>
-          <p className="text-cap text-sub">
+    <section className="mb-4 flex flex-col overflow-hidden rounded-card border-2 border-accent bg-surface" aria-label={`${koDate(group.date)} ${group.setCount}세트`}>
+      <header className="flex items-center justify-between gap-2 bg-accent px-4 py-3 text-on-accent">
+        <div className="min-w-0">
+          <h3 className="text-lead font-bold">
+            {koDate(group.date)} <span className="whitespace-nowrap">· {group.setCount}세트</span>
+          </h3>
+          <p className="text-cap">
             {group.room ? "함께 푼 세션" : "같은 날 기록"} · {group.rows.length}명{group.beans.length ? ` · ${group.beans.join(", ")}` : ""}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <span className={chip}>{group.setCount}세트</span>
-          <span className="text-cap text-sub">팀 {group.rate}%</span>
-        </div>
-      </div>
-
+        <span className="shrink-0 text-right">
+          <span className="num text-title">{group.rate}%</span>
+          <span className="block text-cap">팀 정답률</span>
+        </span>
+      </header>
+      <div className="p-4">
       <ol className="flex flex-col">
         {group.rows.map((r, i) => (
           <li key={r.session.id} className="flex flex-col gap-2 border-t border-line py-3 first:border-0 first:pt-0 last:pb-0">
@@ -73,12 +75,10 @@ function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
                 <Crown rank={i + 1} />
                 <span className={`num text-body ${i < 3 ? "text-text" : "text-sub"}`}>{i + 1}</span>
               </span>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ivory">
-                <Mascot look={loadLook(r.session.profileId)} className="size-10" />
-              </span>
-              <span className="flex-1 text-body font-semibold">
+              <ProfileFace db={db} id={r.session.profileId} />
+              <span className="min-w-0 flex-1 text-body font-semibold">
                 {r.name}
-                {r.session.profileId === me.id && <span className="text-sub"> · 나</span>}
+                {r.session.profileId === me.id && <span className="whitespace-nowrap text-sub"> · 나</span>}
               </span>
               <span className="text-right">
                 <span className="num text-lead">
@@ -90,7 +90,7 @@ function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
               </span>
             </div>
             {r.session.note.trim() ? (
-              <figure className="ml-8 flex flex-col gap-1 rounded-btn bg-raised p-3">
+              <figure className="ml-9 flex flex-col gap-1 rounded-btn bg-raised p-3">
                 <blockquote className="whitespace-pre-line text-body font-semibold">
                   <span className="text-lead text-sub" aria-hidden>“</span>
                   {r.session.note.trim()}
@@ -99,11 +99,12 @@ function GroupCard({ group, me }: { group: TeamSession; me: Profile }) {
                 <figcaption className="self-end text-cap text-sub">— {r.name}</figcaption>
               </figure>
             ) : (
-              <p className="ml-8 rounded-btn bg-raised p-3 text-body text-sub">한줄평 없음</p>
+              <p className="ml-9 rounded-btn bg-raised p-3 text-body text-sub">한줄평 없음</p>
             )}
           </li>
         ))}
       </ol>
+      </div>
     </section>
   );
 }

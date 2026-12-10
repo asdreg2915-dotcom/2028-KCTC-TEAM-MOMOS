@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { finishedCount, levelOf, spoonOf } from "@/lib/progress";
+import { realInputs } from "@/lib/shelf/realInputs";
+import { useShelfDb } from "@/lib/shelf/store";
+import { useEvaluate } from "@/lib/shelf/useEvaluate";
 import { useSyncState } from "@/lib/sync/client";
+import CupReward from "./CupReward";
 import type { Db } from "@/lib/types";
 import LevelUp from "./LevelUp";
 import SpoonReveal from "./SpoonReveal";
 
 /**
- * 홈에서: 이 기기에서 마지막으로 본 레벨 · 배치 수보다 늘었으면 레벨 업 → 스푼 발표 순으로 보여 준다.
+ * 홈에서(세션을 끝내고 '저장'하면 오는 곳): 레벨 업 → 스푼 발표 → 새 컵 순으로 보여 준다.
+ * 레벨 · 배치는 이 기기에서 마지막으로 본 값보다 늘었을 때, 컵은 서버 판정이 새로 준 것.
  * 처음 쓰는 기기는 팀 저장에서 지난 기록을 받아 온 뒤(또는 저장을 끈 기기면 바로) 지금 상태를 본 것으로 적어 두기만 한다.
  * 그래야 새로 설치한 홈 화면 앱에서 지난 기록으로 한꺼번에 터지지 않는다.
  */
@@ -34,7 +39,13 @@ export default function Celebrate({ db, profileId }: { db: Db; profileId: string
   const place = spoon.placements.length;
   const [seen, setSeen] = useState<Seen | null>(null);
   const sync = useSyncState();
+  const sdb = useShelfDb();
+  const me = db.profiles.find((p) => p.id === profileId) ?? null;
+  const real = realInputs(db, sdb, me);
   const settled = !!sync && (sync.off || sync.last !== null || !!sync.error || sync.needCode);
+  // 첫 팀 저장을 받은 뒤에 판정 (안 그러면 새 기기에서 이미 받은 컵을 또 '새 컵'으로 보여 줌)
+  const { awarded } = useEvaluate(profileId, settled ? real.key : null, real.facts);
+  const [cupsDone, setCupsDone] = useState<string>("");
 
   useEffect(() => {
     if (!settled) return;
@@ -61,5 +72,6 @@ export default function Celebrate({ db, profileId }: { db: Db; profileId: string
     const p = spoon.placements[place - 1];
     return <SpoonReveal p={p} prev={spoon.placements[place - 2]?.grade ?? null} onClose={() => mark({ place })} />;
   }
+  if (awarded.length && cupsDone !== awarded.join()) return <CupReward cups={awarded} onClose={() => setCupsDone(awarded.join())} />;
   return null;
 }

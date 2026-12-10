@@ -21,7 +21,7 @@ export default function GoalsView() {
       <TopBar back={back} title="목표와 컵" />
       <DemoBar path="/shelf/goals" scenario={v.scenario} />
       <p className="text-body text-sub">
-        목표 {GOALS.length}개, 컵마다 한 번만 받아요. 스푼 등급이 내려가도 받은 컵은 그대로예요. <b className="text-text">받은 컵 {owned.size} / {GOALS.length}</b>
+        아래 목표를 채우면 컵을 하나씩 받아요. 조건을 채운 세션을 끝내면 홈에서 바로 받고, 받은 컵은 내 선반에 올려 둘 수 있어요. 한 번 받은 컵은 계속 내 거예요. <b className="text-text">받은 컵 {owned.size} / {GOALS.length}</b>
       </p>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="radiogroup" aria-label="목표 종류">
@@ -46,19 +46,19 @@ export default function GoalsView() {
               </div>
               <div className="flex flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <h2 className="text-lead font-bold">
-                    {goal.title} <span className="text-cap font-semibold text-sub">{goal.cat}</span>
-                  </h2>
-                  {at && <span className={`${chip} text-ok`}>✓ 받음</span>}
+                  <h2 className="text-lead font-bold">{goal.title}</h2>
+                  {at ? <span className={`${chip} text-ok`}>✓ 받음</span> : <span className={`${chip} text-sub`}>{goal.cat}</span>}
                 </div>
-                <p className="text-body">{goal.rule}</p>
-                <p className="text-cap font-semibold">→ {goal.cup}</p>
-                <p className="text-cap text-sub">{goal.about}</p>
+                <p className="text-cap text-sub">이렇게 하면 받아요</p>
+                <p className="text-body font-semibold">{goal.rule}</p>
+                <p className="text-cap text-sub">
+                  받는 컵 · <span className="text-text">{goal.cup}</span>
+                </p>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-raised" role="progressbar" aria-valuenow={pctDone} aria-valuemin={0} aria-valuemax={100} aria-label={`${goal.title} 진행도`}>
                   <div className="h-full rounded-full bg-accent" style={{ width: `${pctDone}%` }} />
                 </div>
                 <p className="text-cap text-sub">
-                  {at ? `${new Date(at).toLocaleDateString("ko-KR")}에 받음` : p ? p.text : "확인하는 중…"}
+                  {at ? `${new Date(at).toLocaleDateString("ko-KR")}에 받음` : goal.needsAttendance ? "참석 기록이 앱에 생기면 받을 수 있어요" : p ? (p.text.includes("/") ? `지금 ${p.text}` : p.text === "아직" ? "아직 못 채웠어요" : p.text) : "확인하는 중…"}
                 </p>
               </div>
             </li>

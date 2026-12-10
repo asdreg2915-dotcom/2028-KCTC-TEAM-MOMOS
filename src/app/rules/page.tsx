@@ -16,16 +16,8 @@ const SECTIONS = [
   { id: "ranking", name: "순위" },
   { id: "stage", name: "무대 위 규칙" },
   { id: "spec", name: "커피·장비 규격" },
-  { id: "pot", name: "컵의 경우의 수" },
   { id: "cut", name: "2027 컷라인" },
   { id: "team", name: "모모스 연습 규칙" },
-];
-
-/** 월간커피 [그림 2] 컵의 경우의 수: 맨 윗줄이 다른 컵, 아래 두 줄이 같은 컵 */
-const POTS = [
-  { pots: 2, note: "A×12, B×12", odd: "ABABABAB", pair: "BABABABA" },
-  { pots: 3, note: "A×8, B×8, C×8", odd: "CBACABCC", pair: "AABBCCAB" },
-  { pots: 4, note: "A×6, B×6, C×6, D×6", odd: "DBCDABAC", pair: "AABBCCDD" },
 ];
 
 export default function RulesPage() {
@@ -98,43 +90,25 @@ export default function RulesPage() {
         </dl>
       </Section>
 
-      <Section n={6} id="pot" title="컵의 경우의 수" sub="8세트 24잔을 원두(POT) 수로 나누면">
-        <div className="flex flex-col gap-5">
-          {POTS.map((p) => (
-            <figure key={p.pots} className="flex flex-col gap-2">
-              <figcaption className="flex justify-between text-cap">
-                <span className="font-bold">POT {p.pots}개</span>
-                <span className="text-sub">{p.note}</span>
-              </figcaption>
-              <PotGrid odd={p.odd} pair={p.pair} />
-            </figure>
-          ))}
-        </div>
-        <p className="text-body text-sub">
-          윗줄이 다른 컵, 아래 두 줄이 같은 컵. 원두 수가 정해지면 원두마다 잔 수가 똑같이 나뉜 그림이에요. 채점 후 문제 원두를 POT A·B·C로 적어 두면 우리 테이블도 이렇게 맞아떨어졌는지 복기할 수 있어요.
-        </p>
-        <p className="text-cap text-sub">월간커피 「[그림 2] 컵의 경우의 수」 참고. 공식 규정 조항은 아니고, 실제 컵 위치는 세트 안에서 무작위.</p>
-      </Section>
-
-      <Section n={7} id="cut" title="2027 컷라인" sub="만점은 기본, 시간이 순위를 가른다">
+      <Section n={6} id="cut" title="2027 컷라인" sub="만점은 기본, 시간이 순위를 가른다">
         <CutTable />
         <p className="text-body text-sub">
           예선 만점자만 {count("prelim", 6)}명. 본선에서 준결선 막차는 5/6 · 3:10, 결선 4명은 모두 8/8 · 3:00 안이었어요. 답안지를 채점하면 이 표에 넣어 본 순위를 보여줘요.
         </p>
       </Section>
 
-      <Section n={8} id="team" title="모모스 연습 규칙" sub="우리 테이블에서는">
+      <Section n={7} id="team" title="모모스 연습 규칙" sub="우리 테이블에서는">
         <dl className="flex flex-col">
           <Spec k="배열">8열×3행(8세트) 또는 6열×3행(6세트)으로 깔고 여럿이 같은 테이블을 푼다. 대회와 달리 모두 같은 배치.</Spec>
-          <Spec k="답안지">컵을 밀지 않고 폰 답안지에 표시. 누를 때마다 O → X → △ → 빈칸. O가 내 답, 세트마다 하나.</Spec>
+          <Spec k="답안지">컵을 밀지 않고 폰 답안지에 표시. 누를 때마다 O → △ → 빈칸. 세트마다 하나, O든 △든 표시한 컵이 내 답. 제출하면 못 바꿔요.</Spec>
           <Spec k="시간">답안지의 카운트다운으로 6세트 6분, 8세트 8분. 대회와 같은 시간 알림, 제출이 곧 &quot;타임&quot;이라 그 순간 시간이 기록되고 2027 순위와 비교된다. 0:00이 되면 자동 제출.</Spec>
           <Spec k="채점">제출 후 다 같이 정답 컵을 짚으며 각자 그 컵을 눌러 채점.</Spec>
-          <Spec k="복기">문제 원두(세션 전체 목록), 복기 노트를 적고 팀에 링크로 공유.</Spec>
+          <Spec k="복기">문제 원두(세션 전체 목록)는 방에서 한 사람만 적으면 모두에게 들어가요. 복기 노트는 각자. 컵의 경우의 수(2·3·4팟)는 8세트 방 안의 '컵 경우의 수 보기'.</Spec>
         </dl>
       </Section>
 
       <p className="text-cap text-sub">
-        출처: 2026 월드 컵 테이스터스 챔피언십 규정 및 규칙 한국어 번역본(비플, 2026.8.28 배포) · 2027 KCTC 스코어 기록(예선·본선·준결선·결선) · 월간커피. 규정이 바뀌면 해당 연도 KCTC 선수 공지가 우선이에요.
+        출처: 2026 월드 컵 테이스터스 챔피언십 규정 및 규칙 한국어 번역본(비플, 2026.8.28 배포) · 2027 KCTC 스코어 기록(예선·본선·준결선·결선) · 월간커피(컵의 경우의 수). 규정이 바뀌면 해당 연도 KCTC 선수 공지가 우선이에요.
       </p>
 
       <TabBar />
@@ -166,23 +140,6 @@ function Spec({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-function PotGrid({ odd, pair }: { odd: string; pair: string }) {
-  const rows = [odd, pair, pair];
-  return (
-    <div className="grid grid-cols-8 gap-0.5" aria-hidden>
-      {rows.flatMap((row, r) =>
-        [...row].map((c, i) => (
-          <span
-            key={`${r}-${i}`}
-            className={`num flex h-8 items-center justify-center rounded-mark text-body ${r === 0 ? "bg-accent text-on-accent" : "bg-raised text-sub"}`}
-          >
-            {c}
-          </span>
-        )),
-      )}
-    </div>
-  );
-}
 
 const count = (key: string, correct: number) =>
   entries(KCTC_2027.find((r) => r.key === key)!).filter((e) => e.correct === correct).length;

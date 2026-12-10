@@ -5,12 +5,12 @@ import Icon from "@/components/Icon";
 import LevelCard from "@/components/progress/LevelCard";
 import PushCard from "@/components/PushCard";
 import ProfileForm from "@/components/ProfileForm";
-import Mascot from "@/components/shelf/Mascot";
+import ProfileFace from "@/components/ProfileFace";
 import SyncCard from "@/components/SyncCard";
 import TopBar from "@/components/TopBar";
 import { card, cardBase, chip, shellPlain, textBtn } from "@/components/ui";
-import { loadLook, useShelfDb } from "@/lib/shelf/store";
-import { finishedCount, levelOf } from "@/lib/progress";
+import { useShelfDb } from "@/lib/shelf/store";
+import { finishedCount } from "@/lib/progress";
 import { accuracy } from "@/lib/stats";
 import { deleteProfile, renameProfile, setActiveProfile, useDb } from "@/lib/store";
 
@@ -36,7 +36,6 @@ export default function ProfilePage() {
         {db.profiles.map((p) => {
           const active = p.id === db.activeProfileId;
           const list = db.sessions.filter((s) => s.profileId === p.id);
-          const lv = levelOf(finishedCount(db.sessions, p.id));
           const acc = accuracy(list);
           return (
             <li key={p.id} className={`${cardBase} flex-row items-center gap-3 ${active ? "ring-2 ring-accent" : ""}`}>
@@ -48,16 +47,14 @@ export default function ProfilePage() {
                 }}
                 className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
               >
-                <span className={`flex size-14 shrink-0 items-center justify-center rounded-full bg-ivory ${active ? "ring-2 ring-accent" : ""}`}>
-                  <Mascot look={loadLook(p.id)} className="size-14" />
-                </span>
+                <ProfileFace db={db} id={p.id} size={14} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lead font-bold">
                     {p.name}
                     {active && <span className={`${chip} text-accent`}>사용 중</span>}
                   </span>
                   <span className="text-cap text-sub">
-                    LV {lv.level} · <span className="whitespace-nowrap">정답률 {acc.rate === null ? "—" : `${acc.rate}%`}</span>
+                    <span className="whitespace-nowrap">정답률 {acc.rate === null ? "—" : `${acc.rate}%`}</span>
                   </span>
                 </span>
               </button>

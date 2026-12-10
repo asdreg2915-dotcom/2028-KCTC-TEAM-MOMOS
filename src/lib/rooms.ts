@@ -1,6 +1,6 @@
 "use client";
 
-import { createSession, newId, today, update } from "./store";
+import { activeProfile, createSession, newId, today, update } from "./store";
 import { syncNow } from "./sync/client";
 import type { Db, Room, Session, SetCount } from "./types";
 
@@ -61,4 +61,37 @@ export function joinRoom(db: Db, room: Room, profileId: string): Session {
 
 export function closeRoom(id: string) {
   update((db) => ({ ...db, rooms: db.rooms.map((r) => (r.id === id ? { ...r, closedAt: Date.now() } : r)) }));
+}
+
+/** 방 문제 원두 적기: 방 기록 + 내 답안지. 다른 사람 답안지는 각자 기기가 받아서 맞춘다 (adoptRoomBeans) */
+export function setRoomBeans(sessionId: string, beans: string[]) {
+  update((db) => {
+    const roomId = db.sessions.find((s) => s.id === sessionId)?.roomId;
+    return {
+      ...db,
+      rooms: roomId ? db.rooms.map((r) => (r.id === roomId ? { ...r, beans } : r)) : db.rooms,
+      sessions: db.sessions.map((s) => (s.id === sessionId ? { ...s, beans } : s)),
+    };
+  });
+}
+
+const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * 방에서 누가 원두를 적으면 (팀 저장으로 방 기록이 들어오면) 이 기기 프로필들의 답안지에 그 원두를 넣는다.
+ * 각자 자기 답안지만 고쳐서, 다른 사람의 노트 등을 덮어쓸 일이 없다.
+ */
+export function adoptRoomBeans(db: Db) {
+  const me = activeProfile(db)?.id;
+  const stale = db.sessions.filter((s) => {
+    if (!s.roomId || s.profileId !== me) return false;
+    const beans = db.rooms.find((r) => r.id === s.roomId)?.beans;
+    return !!beans && !same(beans, s.beans);
+  });
+  if (!stale.length) return;
+  const ids = new Set(stale.map((s) => s.id));
+  update((d) => ({
+    ...d,
+    sessions: d.sessions.map((s) => (ids.has(s.id) ? { ...s, beans: d.rooms.find((r) => r.id === s.roomId)?.beans ?? s.beans } : s)),
+  }));
 }

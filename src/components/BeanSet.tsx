@@ -9,10 +9,12 @@ interface Props {
   suggestions?: string[];
   /** 없으면 읽기 전용 */
   onChange?: (beans: string[]) => void;
+  /** 방 세션: 적으면 같이 푼 모두에게 들어간다 */
+  shared?: boolean;
 }
 
 /** 문제 원두: 세션 전체 목록 (8세트 통틀어 N종) = POT A, B, C … */
-export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
+export default function BeanSet({ beans, suggestions = [], onChange, shared }: Props) {
   const listId = useId();
   const [draft, setDraft] = useState("");
 
@@ -51,6 +53,7 @@ export default function BeanSet({ beans, suggestions = [], onChange }: Props) {
       ) : (
         !onChange && <p className="text-body text-sub">적힌 원두가 없어요.</p>
       )}
+      {onChange && shared && <p className="text-cap text-sub">한 사람만 적으면 돼요. 같은 방에서 푼 모두의 기록에 같이 들어가요.</p>}
 
       {onChange && (
         <form

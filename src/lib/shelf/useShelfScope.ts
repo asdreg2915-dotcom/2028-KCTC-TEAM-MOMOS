@@ -4,8 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { activeProfile, useDb } from "../store";
 import { demoFacts, demoPrev, SCENARIOS } from "./demo";
-import { recordFacts, type FactContext } from "./facts";
-import { loadLook, scopeOf, seedScope, useShelfDb } from "./store";
+import { realInputs } from "./realInputs";
+import { scopeOf, seedScope, useShelfDb } from "./store";
 import { useEvaluate } from "./useEvaluate";
 
 /**
@@ -19,7 +19,6 @@ export function useShelfScope() {
   const me = db ? activeProfile(db) : null;
   const scenario = SCENARIOS.find((s) => s.id === params.get("demo")) ?? null;
   const scope = scenario ? `demo:${scenario.id}` : (me?.id ?? "");
-  const mine = db && me ? db.sessions.filter((s) => s.profileId === me.id) : [];
   const seeded = !scenario || !!sdb?.scopes[scope];
 
   useEffect(() => {
@@ -28,15 +27,9 @@ export function useShelfScope() {
     seedScope(scope, { grade: demoPrev(scenario, now), owned: scenario.owned.map((id) => ({ id, at: now - 14 * 86_400_000 })) });
   }, [scenario, sdb, scope]);
 
-  const ctx = (): FactContext | undefined =>
-    db && sdb && me ? { profileId: me.id, plans: db.plans, rsvps: db.rsvps, look: loadLook(me.id), slots: scopeOf(sdb, me.id).slots } : undefined;
-  // 기록 · 꾸미기 · 선반 · 일정이 바뀌면 다시 판정
-  const extraKey = db && sdb && me ? `${JSON.stringify(sdb.looks[me.id] ?? null)}|${scopeOf(sdb, me.id).slots.join()}|${db.plans.length}|${db.rsvps.length}` : "";
-  const dataKey =
-    db && sdb && scope && seeded
-      ? `${scope}|${mine.map((s) => `${s.id}${s.submittedAt}${s.note.length}${s.timeMs}${s.beans.join()}${s.sets.map((x) => `${x.answer}${x.pick}`).join("")}`).join()}|${extraKey}`
-      : null;
-  const result = useEvaluate(scope, dataKey, () => (scenario ? demoFacts(scenario, Date.now()) : recordFacts(mine, ctx())));
+  const real = realInputs(db, sdb, me);
+  const dataKey = scenario ? (sdb && seeded ? `${scope}|demo` : null) : real.key;
+  const result = useEvaluate(scope, dataKey, () => (scenario ? demoFacts(scenario, Date.now()) : real.facts()));
 
   return {
     loading: !db || !sdb,

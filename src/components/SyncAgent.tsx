@@ -1,10 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
+import { adoptRoomBeans } from "@/lib/rooms";
+import { useDb } from "@/lib/store";
 import { startSync } from "@/lib/sync/client";
 
-/** layout 에 하나: 팀 코드를 넣은 기기면 열려 있는 동안 서버(또는 시트)와 기록을 맞춘다 */
+/** layout 에 하나: 열려 있는 동안 서버와 기록을 맞추고, 방에서 누가 적은 문제 원두를 내 답안지에도 넣는다 */
 export default function SyncAgent() {
+  const db = useDb();
   useEffect(() => startSync(), []);
+  useEffect(() => {
+    if (db) adoptRoomBeans(db);
+  }, [db]);
   return null;
 }

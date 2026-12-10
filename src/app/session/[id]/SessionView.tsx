@@ -9,7 +9,8 @@ import MoreMenu from "@/components/MoreMenu";
 import NoteField from "@/components/NoteField";
 import Placement from "@/components/Placement";
 import Lobby from "@/components/room/Lobby";
-import { closeRoom } from "@/lib/rooms";
+import PotCases from "@/components/room/PotCases";
+import { closeRoom, setRoomBeans } from "@/lib/rooms";
 import ResultCard from "@/components/ResultCard";
 import ShareButtons from "@/components/ShareButtons";
 import { ReadyScreen, RunningClock } from "@/components/Timer";
@@ -143,6 +144,7 @@ export default function SessionView() {
       )}
 
       {ready && session.roomId && <Lobby db={db} session={session} />}
+      {session.roomId && session.setCount === 8 && <PotCases />}
 
       {ready && (
         <ReadyScreen
@@ -186,7 +188,7 @@ export default function SessionView() {
       ) : (
         <>
           {sc.done && <Placement session={session} correct={sc.correct} />}
-          <BeanSet beans={session.beans} suggestions={beanNames} onChange={(beans) => patchSession(session.id, (s) => ({ ...s, beans }))} />
+          <BeanSet beans={session.beans} suggestions={beanNames} shared={!!session.roomId} onChange={(beans) => setRoomBeans(session.id, beans)} />
           <NoteField value={session.note} onEdit={() => setTyping(true)} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
           <ShareButtons session={session} author={author} />
           <button type="button" onClick={save} disabled={saved || !dirty} className={primaryBtn}>

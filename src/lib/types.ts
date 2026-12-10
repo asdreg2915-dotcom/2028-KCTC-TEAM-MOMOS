@@ -54,6 +54,8 @@ export interface Room {
   createdAt: number;
   /** 만든 사람이 닫은 시각 (닫으면 더 못 들어옴) */
   closedAt: number | null;
+  /** 문제 원두: 방에서 누가 적든 들어온 모두의 답안지에 같이 들어간다 */
+  beans?: string[];
 }
 
 export interface Profile {
