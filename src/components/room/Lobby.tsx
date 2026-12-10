@@ -8,6 +8,9 @@ import { useFastSync } from "@/lib/sync/client";
 import type { Db, Session } from "@/lib/types";
 import { useNow } from "./useNow";
 
+/** 상태마다 제자리 움직임: 대기 = 천천히 들썩, 풀이 중 = 갸웃갸웃, 제출 = 콩콩 뛰기 */
+const IDLE: Record<MemberState, string> = { waiting: "idle-wait", solving: "idle-think", done: "idle-hop" };
+
 const STATE: Record<MemberState, { label: string; tone: string }> = {
   waiting: { label: "대기", tone: "text-sub" },
   solving: { label: "풀이 중", tone: "text-accent" },
@@ -25,6 +28,8 @@ export default function Lobby({ db, session }: { db: Db; session: Session }) {
   const people = members(db, room.id);
   const host = room.hostId === session.profileId;
   const open = isOpen(room, now);
+  // 3칸씩 줄을 채우고, 입장 중이면 한 칸은 늘 비워 둔다
+  const empty = open ? 3 - (people.length % 3) : (3 - (people.length % 3)) % 3;
   const name = (id: string) => db.profiles.find((p) => p.id === id)?.name ?? "알 수 없음";
 
   return (
@@ -33,18 +38,30 @@ export default function Lobby({ db, session }: { db: Db; session: Session }) {
         <h2 className="label">함께하는 사람 {people.length}명</h2>
         <span className={`${chip} ${open ? "text-accent" : "text-sub"}`}>{open ? "입장 중" : "입장 마감"}</span>
       </div>
-      <ul className="flex flex-col gap-2" aria-live="polite">
-        {people.map(({ session: s, state }) => (
-          <li key={s.id} className="flex items-center gap-3">
-            <span className="rounded-full bg-ivory">
-              <Mascot look={loadLook(s.profileId)} className="size-10" />
-            </span>
-            <span className="flex-1 text-body font-semibold">
-              {name(s.profileId)}
-              {s.profileId === room.hostId && <span className="text-cap text-sub"> · 방장</span>}
-              {s.id === session.id && <span className="text-cap text-sub"> · 나</span>}
-            </span>
-            <span className={`text-cap font-bold ${STATE[state].tone}`}>{STATE[state].label}</span>
+      {/* 한 사람 한 칸: 전신 캐릭터가 제자리에서 숨 쉬듯 들썩이며 기다린다. 빈 칸은 점선 */}
+      <ul className="grid grid-cols-3 gap-2" aria-live="polite">
+        {people.map(({ session: s, state }, i) => {
+          const me = s.id === session.id;
+          return (
+            <li key={s.id} className={`fx-land flex flex-col items-center gap-1 rounded-card bg-ivory px-1 pt-3 pb-2 ${me ? "ring-2 ring-accent" : ""}`}>
+              <span className="relative flex h-24 w-full items-end justify-center">
+                <span className={`idle-shadow absolute bottom-0 h-2 w-12 rounded-full bg-ivory-deep ${IDLE[state]}`} style={{ animationDelay: `${i * 230}ms` }} aria-hidden />
+                <span className={`idle relative ${IDLE[state]}`} style={{ animationDelay: `${i * 230}ms` }}>
+                  <Mascot look={loadLook(s.profileId)} className="size-24" />
+                </span>
+              </span>
+              <span className="w-full truncate text-center text-body font-semibold">{name(s.profileId)}</span>
+              <span className="flex flex-wrap justify-center gap-x-1 text-cap">
+                <span className={`font-bold whitespace-nowrap ${STATE[state].tone}`}>{STATE[state].label}</span>
+                {s.profileId === room.hostId && <span className="whitespace-nowrap text-sub">· 방장</span>}
+                {me && <span className="whitespace-nowrap text-sub">· 나</span>}
+              </span>
+            </li>
+          );
+        })}
+        {Array.from({ length: empty }, (_, i) => (
+          <li key={`e${i}`} className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-card border-2 border-dashed border-line text-cap text-sub">
+            {open ? "빈 자리" : "마감"}
           </li>
         ))}
       </ul>
