@@ -32,7 +32,7 @@ export default function WalkView() {
   const [pace, setPace] = useState<Pace>("stop");
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
-  const { status, steps } = useStreetWalk(view, place, pace);
+  const { status, steps, detail } = useStreetWalk(view, place, pace);
   const look = me ? loadLook(me.id) : DEFAULT_LOOK;
 
   return (
@@ -50,7 +50,10 @@ export default function WalkView() {
       <section className="relative aspect-[4/5] overflow-hidden rounded-card bg-raised" aria-label={`${place.name} 로드뷰`}>
         <div ref={view} className="absolute inset-0" />
         {status !== "ready" && (
-          <p className="absolute inset-x-0 top-0 p-4 text-center text-cap text-sub">{NOTE[status]}</p>
+          <div className="absolute inset-x-0 top-0 flex flex-col gap-1 p-4 text-center">
+            <p className="text-cap text-sub">{NOTE[status]}</p>
+            {detail && <p className="text-cap font-semibold text-text">{detail}</p>}
+          </div>
         )}
         <Walker look={look} pace={status === "ready" ? pace : "stop"} name={me?.name ?? "나"} />
       </section>

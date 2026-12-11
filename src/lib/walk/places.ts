@@ -15,12 +15,12 @@ export type WalkPlace = {
 };
 
 export const WALK_PLACES: WalkPlace[] = [
-  { id: "yeongdo", name: "영도점 근처", sub: "모모스커피 · 봉래나루로", lat: 35.0925, lng: 129.0445, query: "모모스커피 영도", address: "부산 영도구 봉래나루로 160", radius: 150 },
-  { id: "oncheonjang", name: "온천장점 근처", sub: "모모스커피 본점 · 오시게로", lat: 35.2215, lng: 129.0875, query: "모모스커피 온천장", address: "부산 금정구 오시게로 20", radius: 150 },
-  { id: "marine", name: "마린시티 근처", sub: "모모스커피 · 해운대 마린시티", lat: 35.1567, lng: 129.1446, query: "모모스커피 마린시티", radius: 150 },
-  { id: "domoheon", name: "도모헌 안", sub: "옛 부산시장 관사 · 남천동", lat: 35.1437, lng: 129.1098, query: "도모헌", address: "부산 수영구 황령산로7번길 60", radius: 120 },
-  { id: "bukhang", name: "북항", sub: "북항 친수공원", lat: 35.1062, lng: 129.0422, query: "북항 친수공원", radius: 300 },
-  { id: "oncheoncheon", name: "온천천", sub: "온천천 시민공원 산책로", lat: 35.2005, lng: 129.0858, query: "온천천시민공원", radius: 300 },
+  { id: "yeongdo", name: "영도점 근처", sub: "모모스커피 · 봉래나루로", lat: 35.0925, lng: 129.0445, query: "모모스커피 영도", address: "부산 영도구 봉래나루로 160", radius: 300 },
+  { id: "oncheonjang", name: "온천장점 근처", sub: "모모스커피 본점 · 오시게로", lat: 35.2215, lng: 129.0875, query: "모모스커피 온천장", address: "부산 금정구 오시게로 20", radius: 300 },
+  { id: "marine", name: "마린시티 근처", sub: "모모스커피 · 해운대 마린시티", lat: 35.1567, lng: 129.1446, query: "모모스커피 마린시티", radius: 300 },
+  { id: "domoheon", name: "도모헌 안", sub: "옛 부산시장 관사 · 남천동", lat: 35.1437, lng: 129.1098, query: "도모헌", address: "부산 수영구 황령산로7번길 60", radius: 300 },
+  { id: "bukhang", name: "북항", sub: "북항 친수공원", lat: 35.1062, lng: 129.0422, query: "북항 친수공원", radius: 500 },
+  { id: "oncheoncheon", name: "온천천", sub: "온천천 시민공원 산책로", lat: 35.2005, lng: 129.0858, query: "온천천시민공원", radius: 500 },
 ];
 
 /** 걷기 · 달리기: 다음 거리뷰 칸으로 넘어가는 간격(ms) */

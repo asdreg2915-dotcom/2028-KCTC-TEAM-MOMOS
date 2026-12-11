@@ -41,8 +41,20 @@ export function loadKakao(): Promise<Kakao> {
     const s = document.createElement("script");
     s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KAKAO_KEY)}&autoload=false&libraries=services`;
     s.async = true;
-    s.onload = () => (w.kakao?.maps ? w.kakao.maps.load(() => ok(w.kakao as Kakao)) : fail(new Error("load")));
+    // 도메인이 등록 안 됐거나 카카오맵이 꺼져 있으면 sdk.js 가 401 로 실패하거나 kakao.maps 가 비어 있다
+    const t = window.setTimeout(() => {
+      loading = null;
+      fail(new Error("timeout"));
+    }, 12_000);
+    s.onload = () =>
+      w.kakao?.maps
+        ? w.kakao.maps.load(() => {
+            window.clearTimeout(t);
+            ok(w.kakao as Kakao);
+          })
+        : (window.clearTimeout(t), (loading = null), fail(new Error("empty")));
     s.onerror = () => {
+      window.clearTimeout(t);
       loading = null;
       fail(new Error("load"));
     };

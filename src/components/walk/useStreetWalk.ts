@@ -14,6 +14,7 @@ export type WalkStatus = "loading" | "ready" | "none" | "nokey" | "error";
 export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place: WalkPlace, pace: Pace) {
   const [status, setStatus] = useState<WalkStatus>("loading");
   const [steps, setSteps] = useState(0);
+  const [detail, setDetail] = useState(""); // 안 될 때 원인을 짚는 한 줄 (열쇠 · 도메인 · 위치)
   const rv = useRef<KRoadview | null>(null);
   const kk = useRef<Kakao | null>(null);
   const pan = useRef(0); // 넘어간 뒤에도 보던 방향 그대로
@@ -23,12 +24,24 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
     let off = false;
     setStatus("loading");
     setSteps(0);
+    setDetail("");
     (async () => {
       let k: Kakao;
       try {
         k = await loadKakao();
       } catch (e) {
-        if (!off) setStatus((e as Error).message === "no-key" ? "nokey" : "error");
+        const why = (e as Error).message;
+        if (off) return;
+        setStatus(why === "no-key" ? "nokey" : "error");
+        setDetail(
+          why === "load"
+            ? "카카오 SDK 요청이 거절됐어요 → JavaScript SDK 도메인에 이 주소가 있는지 확인"
+            : why === "empty"
+              ? "SDK는 왔는데 지도가 비어 있어요 → 카카오맵 사용 설정(ON) 확인"
+              : why === "timeout"
+                ? "12초 동안 응답이 없어요 → 인터넷 · 도메인 등록 확인"
+                : "",
+        );
         return;
       }
       kk.current = k;
@@ -37,6 +50,7 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
       if (off || !el.current) return;
       if (id === null) {
         setStatus("none");
+        setDetail(`찾은 위치 ${at.getLat().toFixed(4)}, ${at.getLng().toFixed(4)} · 반경 ${place.radius}m 안에 로드뷰 없음`);
         return;
       }
       if (!rv.current) {
@@ -87,5 +101,5 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
     return () => window.clearInterval(id);
   }, [pace, status]);
 
-  return { status, steps };
+  return { status, steps, detail };
 }
