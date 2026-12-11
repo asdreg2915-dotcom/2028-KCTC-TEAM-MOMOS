@@ -1,8 +1,9 @@
 /**
  * 단체 사진 = '오늘 함께 연습했어요' 인증: 머리글(브랜드 · 날짜 · 함께한 사람 수) + 사람 배치 4가지.
- * 등수는 넣지 않는다(이름 · 기록만, 순서도 이름순). 나란히 서기 · 다같이 점프 · 둘러앉기 · 단체 셀카
+ * 점수 · 시간 · 등수는 넣지 않는다(이름표는 이름만, 이름순) + 아래 기분 좋은 한 줄(한마디를 쓰면 그것으로).
+ * 나란히 서기 · 다같이 점프 · 둘러앉기 · 단체 셀카
  */
-import { brand, caption, mmss, type Pen, type Person, plate, type PosterData, shadow, stand, text, type Theme } from "./kit";
+import { brand, caption, type Pen, type Person, plate, type PosterData, shadow, stand, text, type Theme } from "./kit";
 import { back, type Scene } from "./scenes";
 
 export type GroupPose = "line" | "jump" | "circle" | "selfie";
@@ -15,25 +16,36 @@ export const GROUP_POSES: { id: GroupPose; name: string }[] = [
 
 const head = (d: PosterData) => `${d.date} · ${d.setCount}세트`;
 
-/** 캐릭터 아래 이름표: 이름 · 기록 (등수 없음) */
+/** 함께한 날의 기분 좋은 한 줄: 날짜로 골라 같은 날은 늘 같은 문장 */
+export const CHEERS = [
+  "오늘도 한 잔씩 더 맞히는 중",
+  "혀끝이 조금 더 예민해진 날",
+  "같은 컵, 다른 감각, 함께 자라는 중",
+  "맞힌 잔보다 함께한 시간이 더 진했던 날",
+  "커핑 테이블은 오늘도 따뜻했어요",
+  "한 모금씩, 2028까지 같이 가는 중",
+  "셋 중 하나를 찾는 우리, 오늘도 한 걸음",
+];
+export const cheer = (date: string) => CHEERS[[...date].reduce((a, c) => a + c.charCodeAt(0), 0) % CHEERS.length];
+
+/** 캐릭터 아래 이름표: 이름만 */
 function tag(p: Pen, person: Person, cx: number, y: number, t: Theme, w: number, s = 1) {
-  plate(p, cx, y - 40 * s, w - 12, 112 * s, t);
-  text(p, person.name, cx, y + 4 * s, { size: 34 * s, color: t.ink, align: "center", max: w - 12 });
-  text(p, `${person.correct}/${person.graded} · ${mmss(person.timeMs)}`, cx, y + 48 * s, { size: 30 * s, color: t.ink, align: "center", num: true, alpha: 0.75 });
+  plate(p, cx, y - 38 * s, w - 12, 64 * s, t);
+  text(p, person.name, cx, y + 6 * s, { size: 34 * s, color: t.ink, align: "center", max: w - 24 });
 }
 
 export function group(p: Pen, d: PosterData, t: Theme, pose: GroupPose, scene: Scene) {
   const story = p.h > 1500;
   const people = [...d.people].sort((a, b) => a.name.localeCompare(b.name, "ko")).slice(0, 8);
   // 사람들이 딛는 바닥선: 이름표 자리를 남기고 아래쪽에
-  const ground = p.h - (story ? 470 : 330) - (d.caption.trim() ? 110 : 0);
+  const ground = p.h - (story ? 470 : 330) - 60;
   back(p, scene, t, ground);
 
   let y = story ? 150 : 80;
   brand(p, t, y);
   y += story ? 160 : 120;
   text(p, `${people.length}명이 함께 연습했어요`, p.w / 2, y, { size: 56, color: t.ink, align: "center" });
-  text(p, `${head(d)}${d.teamRate !== null ? ` · 팀 정답률 ${d.teamRate}%` : ""}`, p.w / 2, y + 56, {
+  text(p, head(d), p.w / 2, y + 56, {
     size: 32,
     color: t.ink,
     align: "center",
@@ -111,10 +123,10 @@ export function group(p: Pen, d: PosterData, t: Theme, pose: GroupPose, scene: S
     names(p, people, t, ground);
   }
 
-  caption(p, d.caption, t, p.h - (story ? 150 : 90));
+  caption(p, d.caption.trim() || cheer(d.date), t, p.h - (story ? 170 : 110));
 }
 
-/** 바닥선 아래 이름표 줄: 이름순 '이름 · 8/8 · 7:35' 를 두 줄까지 */
+/** 바닥선 아래 이름표 줄: 이름순으로 두 줄까지 */
 function names(p: Pen, people: Person[], t: Theme, y: number) {
   const per = people.length <= 4 ? people.length : Math.ceil(people.length / 2);
   const w = (p.w - 80) / per;
@@ -122,6 +134,6 @@ function names(p: Pen, people: Person[], t: Theme, y: number) {
     const r = Math.floor(i / per);
     const inRow = Math.min(per, people.length - r * per);
     const cx = p.w / 2 + ((i % per) - (inRow - 1) / 2) * w;
-    tag(p, m, cx, y + 70 + r * 130, t, w, people.length > 4 ? 0.85 : 1);
+    tag(p, m, cx, y + 70 + r * 84, t, w, people.length > 4 ? 0.85 : 1);
   });
 }

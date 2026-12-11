@@ -32,11 +32,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" suppressHydrationWarning className={`${barlow.variable} ${condensed.variable} ${noto.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <script dangerouslySetInnerHTML={{ __html: splashGate }} />
-        <Splash />
-        <SyncAgent />
-        <ZoomLock />
         <PortraitOnly />
-        {children}
+        {/* 평소엔 없는 상자(display: contents), 가로로 돌렸을 때만 세로 화면의 스크롤 상자 (globals.css) */}
+        <div className="app-frame">
+          <Splash />
+          <SyncAgent />
+          <ZoomLock />
+          {children}
+        </div>
       </body>
     </html>
   );
