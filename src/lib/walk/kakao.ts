@@ -33,13 +33,25 @@ export type Kakao = {
 
 let loading: Promise<Kakao> | null = null;
 
-export function loadKakao(): Promise<Kakao> {
+/** 빌드 때 넣은 열쇠, 없으면 서버(/api/walk)가 실행 중에 읽은 열쇠 */
+async function appKey() {
+  if (KAKAO_KEY) return KAKAO_KEY;
+  try {
+    const r = await fetch("/api/walk", { cache: "no-store" });
+    return ((await r.json()) as { key?: string }).key ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export async function loadKakao(): Promise<Kakao> {
   const w = window as unknown as { kakao?: Kakao };
-  if (w.kakao?.maps?.Roadview) return Promise.resolve(w.kakao);
-  if (!KAKAO_KEY) return Promise.reject(new Error("no-key"));
+  if (w.kakao?.maps?.Roadview) return w.kakao;
+  const key = await appKey();
+  if (!key) throw new Error("no-key");
   loading ??= new Promise<Kakao>((ok, fail) => {
     const s = document.createElement("script");
-    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KAKAO_KEY)}&autoload=false&libraries=services`;
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&autoload=false&libraries=services`;
     s.async = true;
     // 도메인이 등록 안 됐거나 카카오맵이 꺼져 있으면 sdk.js 가 401 로 실패하거나 kakao.maps 가 비어 있다
     const t = window.setTimeout(() => {

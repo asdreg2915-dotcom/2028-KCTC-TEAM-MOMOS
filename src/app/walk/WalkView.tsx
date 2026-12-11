@@ -14,7 +14,7 @@ import { type Pace, WALK_PLACES } from "@/lib/walk/places";
 const NOTE: Record<Exclude<WalkStatus, "ready">, string> = {
   loading: "로드뷰를 불러오는 중…",
   none: "이 근처에는 로드뷰가 없어요. 다른 장소를 골라 주세요.",
-  nokey: "카카오맵 열쇠(NEXT_PUBLIC_KAKAO_JS_KEY)를 넣으면 로드뷰가 열려요.",
+  nokey: "카카오맵 열쇠를 못 찾았어요. Vercel 환경변수 NEXT_PUBLIC_KAKAO_JS_KEY(Production 체크) 확인 후 다시 배포해 주세요.",
   error: "카카오맵을 불러오지 못했어요. 열쇠 · 사이트 도메인 등록 · 인터넷을 확인해 주세요.",
 };
 
