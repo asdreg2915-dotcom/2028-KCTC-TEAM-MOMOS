@@ -22,6 +22,12 @@ export function Defs() {
       <pattern id="wp-stripe" width="16" height="16" patternUnits="userSpaceOnUse">
         <rect width="8" height="16" fill="var(--porcelain)" />
       </pattern>
+      <pattern id="wp-mural" width="72" height="60" patternUnits="userSpaceOnUse">
+        <circle cx="16" cy="18" r="12" fill="var(--butter)" />
+        <circle cx="52" cy="40" r="14" fill="var(--rose)" />
+        <path d="M0 50 q18 -14 36 0 t36 0" fill="none" stroke="var(--sky-deep)" strokeWidth={5} />
+        <path d="M40 6 l10 14 l-18 0 z" fill="var(--mint-glass)" />
+      </pattern>
       <pattern id="wp-tile" width="14" height="10" patternUnits="userSpaceOnUse">
         <path d="M0 10 q7 -8 14 0" {...faint} />
       </pattern>

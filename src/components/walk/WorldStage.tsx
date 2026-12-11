@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Mascot from "@/components/shelf/Mascot";
 import type { Look } from "@/lib/shelf/look.ts";
 import { camera, frontIndex, sortObjs, SPEED, step, UNIT_PER_M, type World } from "@/lib/walk/world";
+import MiniMap from "./MiniMap";
 import { Ground, Labels, Thing } from "./WorldArt";
 
 const KEYS: Record<string, [number, number]> = {
@@ -23,6 +24,7 @@ export default function WorldStage({ world, look, run, onMeters, children }: { w
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
+  const dot = useRef<SVGCircleElement>(null);
   const pos = useRef({ ...world.start });
   const input = useRef({ x: 0, y: 0 });
   const keys = useRef(new Set<string>());
@@ -89,6 +91,8 @@ export default function WorldStage({ world, look, run, onMeters, children }: { w
       const c = camera(world, pos.current, (el?.clientWidth ?? 390) / ZOOM, (el?.clientHeight ?? 600) / ZOOM);
       if (cam.current) cam.current.style.transform = `scale(${ZOOM}) translate3d(${-c.x}px, ${-c.y}px, 0)`;
       if (hero.current) hero.current.style.transform = `translate3d(${pos.current.x - 48}px, ${pos.current.y - 90}px, 0)`;
+      dot.current?.setAttribute("cx", String(pos.current.x));
+      dot.current?.setAttribute("cy", String(pos.current.y));
       const f = frontIndex(things, pos.current.y);
       if (f !== seen.front) setFront((seen.front = f));
       const m = Math.floor(dist / UNIT_PER_M);
@@ -161,6 +165,7 @@ export default function WorldStage({ world, look, run, onMeters, children }: { w
           <div className="absolute top-8 left-8 size-12 rounded-full bg-surface/90" style={{ transform: `translate(${stick.kx}px, ${stick.ky}px)` }} />
         </div>
       )}
+      <MiniMap world={world} dot={dot} />
       {children}
     </section>
   );

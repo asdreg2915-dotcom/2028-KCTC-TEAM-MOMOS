@@ -25,7 +25,7 @@ export type Bldg = {
   wall: string;
   style?: BldgStyle;
   /** 벽 무늬: 붉은 벽돌 · 골함석 · 유리 띠 */
-  pat?: "brick" | "metal" | "glass";
+  pat?: "brick" | "metal" | "glass" | "mural";
   /** 지붕 위: 옥상 물탱크(부산 주택) · 안테나 · 옥상 정원 · 첨탑 · 유리 돔 */
   top?: "tank" | "antenna" | "garden" | "crown" | "dome";
   sign?: string;
@@ -41,10 +41,11 @@ export type Tree = { t: "tree"; x: number; y: number; kind: "round" | "pine" | "
 export type PropKind =
   | "bench" | "lamp" | "crane" | "boat" | "flowers" | "rock" | "footbath" | "sails" | "cruise"
   | "silo" | "bollard" | "ship" | "yacht" | "pergola" | "platform" | "table" | "sculpture" | "reeds"
-  | "fountain" | "gym" | "heron" | "duck" | "cat" | "fence";
+  | "fountain" | "gym" | "heron" | "duck" | "cat" | "fence"
+  | "car" | "bus" | "busstop" | "vending" | "stall" | "lighthouse" | "pavilion" | "trash";
 export type Prop = { t: "prop"; x: number; y: number; kind: PropKind };
 /** 늘 캐릭터 위에 그리는 것(고가 철길 · 큰 다리): 밑으로 지나다닐 수 있음 */
-export type Over = { t: "over"; x: number; y: number; w: number; kind: "rail" | "bridge" | "suspension" | "deck" };
+export type Over = { t: "over"; x: number; y: number; w: number; kind: "rail" | "bridge" | "suspension" | "deck" | "ropeway" };
 export type Obj = Bldg | Tree | Prop | Over;
 
 export type Label = { x: number; y: number; text: string };
@@ -111,6 +112,17 @@ export function solid(o: Obj): Rect | null {
       return { x: o.x - 20, y: o.y - 8, w: 40, h: 10 };
     case "fence":
       return { x: o.x - 60, y: o.y - 4, w: 120, h: 6 };
+    case "busstop":
+      return { x: o.x - 34, y: o.y - 10, w: 68, h: 12 };
+    case "vending":
+    case "trash":
+      return { x: o.x - 14, y: o.y - 8, w: 28, h: 10 };
+    case "stall":
+      return { x: o.x - 38, y: o.y - 12, w: 76, h: 14 };
+    case "lighthouse":
+      return { x: o.x - 18, y: o.y - 10, w: 36, h: 12 };
+    case "pavilion":
+      return { x: o.x - 70, y: o.y - 40, w: 140, h: 42 };
     default:
       return null;
   }

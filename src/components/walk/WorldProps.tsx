@@ -1,5 +1,6 @@
 import { line, open, PEN } from "@/components/shelf/MascotParts";
 import type { Prop } from "@/lib/walk/world";
+import StreetProp from "./StreetProps";
 
 /** 그림 지도 소품: 바닥선(y)이 발 자리. 손그림 선(PEN)으로 캐릭터와 같은 느낌 */
 export function PropArt({ p }: { p: Prop }) {
@@ -201,5 +202,7 @@ export function PropArt({ p }: { p: Prop }) {
           {[-60, -30, 0, 30, 60].map((d) => <path key={d} d={`M${x + d} ${y} V${y - 26}`} {...open} strokeWidth={2.4} />)}
         </g>
       );
+    default:
+      return <StreetProp p={p} />;
   }
 }

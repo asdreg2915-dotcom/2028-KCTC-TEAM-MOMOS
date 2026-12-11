@@ -22,6 +22,20 @@ export default function OverArt({ o }: { o: Over }) {
       </g>
     );
   }
+  if (o.kind === "ropeway") {
+    // 금강공원 케이블카: 늘어진 줄 위로 곤돌라가 오감
+    return (
+      <g>
+        <path d={`M${x} ${y} Q${x + w / 2} ${y + 40} ${x + w} ${y}`} {...open} strokeWidth={2.4} />
+        <g>
+          <animateMotion dur="12s" repeatCount="indefinite" path={`M${x} ${y} Q${x + w / 2} ${y + 40} ${x + w} ${y}`} />
+          <path d="M0 0 V14" {...open} strokeWidth={2} />
+          <rect x={-18} y={14} width={36} height={28} rx={8} fill="var(--cherry)" {...line} />
+          <rect x={-12} y={19} width={24} height={10} rx={3} fill="var(--sky)" />
+        </g>
+      </g>
+    );
+  }
   if (o.kind === "deck") {
     // 공중 보행 덱: 나무 바닥 + 난간 + 가는 기둥
     return (

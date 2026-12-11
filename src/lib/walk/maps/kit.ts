@@ -56,3 +56,12 @@ export function stairs(x: number, y0: number, y1: number, w: number): Area[] {
 /** 담장 한 줄(가로 · 세로) */
 export const wallX = (x: number, y: number, w: number) => B(x, y, w, 10, 24, "clay", "ivory", { style: "wall", win: false });
 export const wallY = (x: number, y: number, h: number) => B(x, y, 12, h - 24, 24, "clay", "ivory", { style: "wall", win: false });
+
+/** 가로 도로 위 횡단보도(세로 줄무늬) */
+export function crossing(x: number, y: number, h = 80): Area[] {
+  return row(6, (i) => A(x + i * 16, y + 6, 10, h - 12, C.line));
+}
+/** 세로 도로 위 횡단보도(가로 줄무늬) */
+export function crossingY(x: number, y: number, w = 70): Area[] {
+  return row(6, (i) => A(x + 6, y + i * 16, w - 12, 10, C.line));
+}
