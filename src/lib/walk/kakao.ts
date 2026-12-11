@@ -80,10 +80,13 @@ export async function loadKakao(): Promise<Kakao> {
 
 /** 카카오가 거절한 이유 문장(도메인 불일치 · 키 오류 등)을 읽어 본다. 못 읽으면 빈 글자. 열쇠는 지운다 */
 async function why(src: string) {
+  const key = new URL(src).searchParams.get("appkey") ?? "";
   try {
-    const r = await fetch(src, { cache: "no-store" });
-    const text = (await r.text()).replace(/appkey=[^&\s"']+/gi, "appkey=…").slice(0, 160);
-    return `:${r.status} ${text}`;
+    // 서버가 우리 주소로 카카오에 대신 물어본 답 (브라우저는 거절 이유를 못 읽음)
+    const r = await fetch("/api/walk", { method: "POST", body: JSON.stringify({ key }), cache: "no-store" });
+    const d = (await r.json()) as { len: number; head: string; hex: boolean; origin?: string; status: number; body: string };
+    const shape = `열쇠 ${d.head}… ${d.len}자${d.len === 32 && d.hex ? "" : " (JavaScript 키는 보통 32자 영문 · 숫자)"}`;
+    return `:${shape} · 주소 ${d.origin ?? "?"} · 카카오 ${d.status}${d.body ? ` ${d.body}` : d.status === 200 ? " 정상(서버에서는 통과)" : ""}`;
   } catch {
     return "";
   }
