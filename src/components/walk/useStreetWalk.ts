@@ -11,7 +11,8 @@ export type WalkStatus = "loading" | "ready" | "none" | "nokey" | "error";
  * 카카오 로드뷰는 '옆 칸 길' 목록을 주지 않으므로, 지금 보는 방향으로 12 · 22 · 35m 앞을 차례로 찍어
  * 그 근처의 다른 로드뷰가 있으면 그리로 넘어간다. 손가락으로 화면을 돌리면 그쪽으로, 길이 끝나면 뒤돌기.
  */
-export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place: WalkPlace, pace: Pace) {
+/** on = 로드뷰 화면일 때만 카카오를 부름(그림 지도 땐 아무것도 안 함). 다시 켜면 새 상자에 새로 띄움 */
+export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place: WalkPlace, pace: Pace, on = true) {
   const [status, setStatus] = useState<WalkStatus>("loading");
   const [steps, setSteps] = useState(0);
   const [hops, setHops] = useState(0); // 칸을 넘은 횟수: 카메라 '앞으로' 연출을 칸마다 다시 시작
@@ -22,6 +23,8 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
 
   // 장소가 바뀌면 그 근처 로드뷰를 새로 찾는다
   useEffect(() => {
+    rv.current = null;
+    if (!on) return;
     let off = false;
     setStatus("loading");
     setSteps(0);
@@ -66,7 +69,7 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
     return () => {
       off = true;
     };
-  }, [el, place]);
+  }, [el, place, on]);
 
   // 걷기 · 달리기: 한 걸음씩 (앞 걸음을 찾는 중이면 이번 박자는 건너뜀)
   useEffect(() => {

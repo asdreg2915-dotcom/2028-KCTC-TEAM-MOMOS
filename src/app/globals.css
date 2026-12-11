@@ -83,6 +83,14 @@
   --charcoal: #4a4a4f;
   --clay: #c9744c;
   --navy: #2f3f66;
+  /* 그림 지도(산책) */
+  --lawn: #a9d68a;
+  --lawn-deep: #86bd6c;
+  --sea: #7cc3e8;
+  --sea-deep: #4f9acb;
+  --asphalt: #9a9ea6;
+  --pave: #f1e6cc;
+  --ground: #ebe3d1;
 }
 
 @theme inline {
