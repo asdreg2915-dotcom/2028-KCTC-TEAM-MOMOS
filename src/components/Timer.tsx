@@ -11,7 +11,7 @@ export function ReadyScreen({ n, limit, sound, onSound, onStart, onSkip }: { n: 
       <p className={`text-cap font-bold ${type.text}`}>
         {type.name} 규격 · {n}세트 {n * 3}잔
       </p>
-      <p className="num-x text-clock landscape:text-hero" aria-label={`제한 시간 ${n}분`}>
+      <p className="num-x text-clock" aria-label={`제한 시간 ${n}분`}>
         {clock(limit)}
       </p>
       <button type="button" onClick={onStart} className="flex size-36 items-center justify-center rounded-full bg-accent text-title font-bold text-on-accent active:scale-95">
@@ -27,7 +27,7 @@ export function ReadyScreen({ n, limit, sound, onSound, onStart, onSkip }: { n: 
   );
 }
 
-/** 풀이 중 위에 붙는 남은 시간. 가로 화면에서는 작게 */
+/** 풀이 중 위에 붙는 남은 시간 */
 export function RunningClock({ n, limit, remaining, call, sound, onSound }: { n: SetCount; limit: number; remaining: number; call: string; sound: boolean; onSound: (v: boolean) => void }) {
   const shown = clock(remaining + 999);
   return (
@@ -39,7 +39,7 @@ export function RunningClock({ n, limit, remaining, call, sound, onSound }: { n:
         </span>
         <SoundToggle on={sound} onChange={onSound} />
       </div>
-      <p className="num-x text-center text-clock landscape:text-stat" role="timer" aria-label={`남은 시간 ${shown}`}>
+      <p className="num-x text-center text-clock" role="timer" aria-label={`남은 시간 ${shown}`}>
         {shown}
       </p>
       <div className="h-1 overflow-hidden rounded-full bg-raised" aria-hidden>

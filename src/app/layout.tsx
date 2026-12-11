@@ -3,6 +3,7 @@ import { Barlow, Barlow_Condensed, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import Splash, { splashGate } from "@/components/Splash";
 import SyncAgent from "@/components/SyncAgent";
+import PortraitOnly from "@/components/PortraitOnly";
 import ZoomLock from "@/components/ZoomLock";
 
 const barlow = Barlow({ weight: ["400", "500", "600", "700"], subsets: ["latin"], variable: "--font-barlow", display: "swap" });
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Splash />
         <SyncAgent />
         <ZoomLock />
+        <PortraitOnly />
         {children}
       </body>
     </html>

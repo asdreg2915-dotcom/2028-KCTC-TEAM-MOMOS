@@ -8,6 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "컵테이스터스 대회 대비 트라이앵귤레이션 훈련 기록·분석",
     start_url: "/",
     display: "standalone",
+    orientation: "portrait",
     background_color: "#f4f4f4",
     theme_color: "#f4f4f4",
     icons: [

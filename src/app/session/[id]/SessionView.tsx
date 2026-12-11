@@ -113,7 +113,7 @@ export default function SessionView() {
   ];
 
   return (
-    <main className={`${shellPlain} landscape:max-w-3xl`}>
+    <main className={shellPlain}>
       <TopBar back="/" title={session.title || `${session.setCount}세트`} right={<MoreMenu items={menu} />} />
 
       <div className="-mt-2 flex flex-wrap items-center gap-2 text-cap text-sub">
