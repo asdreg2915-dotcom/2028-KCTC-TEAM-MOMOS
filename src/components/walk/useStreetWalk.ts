@@ -34,8 +34,8 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
         if (off) return;
         setStatus(why === "no-key" ? "nokey" : "error");
         setDetail(
-          why === "load"
-            ? "카카오 SDK 요청이 거절됐어요 → ① 카카오맵 사용 설정 ON ② JavaScript 키(REST 키 아님)인지 ③ JavaScript SDK 도메인 확인"
+          why.startsWith("load")
+            ? `카카오 SDK 요청이 거절됐어요 → ① 카카오맵 사용 설정 ON ② JavaScript 키(REST 키 아님)인지 ③ JavaScript SDK 도메인 확인${why.length > 5 ? ` · 카카오 답: ${why.slice(5)}` : ""}`
             : why === "empty"
               ? "SDK는 왔는데 지도가 비어 있어요 → 카카오맵 사용 설정(ON) 확인"
               : why === "timeout"

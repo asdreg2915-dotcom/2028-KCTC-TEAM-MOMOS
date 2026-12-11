@@ -68,14 +68,25 @@ export async function loadKakao(): Promise<Kakao> {
             ok(w.kakao as Kakao);
           })
         : (window.clearTimeout(t), (loading = null), fail(new Error("empty")));
-    s.onerror = () => {
+    s.onerror = async () => {
       window.clearTimeout(t);
       loading = null;
-      fail(new Error("load"));
+      fail(new Error(`load${await why(s.src)}`));
     };
     document.head.appendChild(s);
   });
   return loading;
+}
+
+/** 카카오가 거절한 이유 문장(도메인 불일치 · 키 오류 등)을 읽어 본다. 못 읽으면 빈 글자. 열쇠는 지운다 */
+async function why(src: string) {
+  try {
+    const r = await fetch(src, { cache: "no-store" });
+    const text = (await r.text()).replace(/appkey=[^&\s"']+/gi, "appkey=…").slice(0, 160);
+    return `:${r.status} ${text}`;
+  } catch {
+    return "";
+  }
 }
 
 /** 장소 찾기: 카카오 장소 검색(키워드) → 주소 검색 → 기본 좌표 순서 */
