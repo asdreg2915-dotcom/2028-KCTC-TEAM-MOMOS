@@ -1,6 +1,6 @@
 /**
  * 카카오맵 로드뷰 SDK 를 한 번만 불러온다. 열쇠 = NEXT_PUBLIC_KAKAO_JS_KEY (카카오 디벨로퍼스 'JavaScript 키').
- * 카카오 디벨로퍼스 앱 설정에서 '카카오맵' 사용을 켜고, 플랫폼 > Web 사이트 도메인에 이 앱 주소를 넣어야 열린다.
+ * 카카오 디벨로퍼스 앱에서 '카카오맵' 사용을 켜고, [앱] > [플랫폼 키] > JavaScript 키의 'JavaScript SDK 도메인'에 이 앱 주소를 넣어야 열린다.
  * 로드뷰 그림은 저장 · 공유 이미지에 쓰지 않고 화면에 띄우기만 한다(카카오 표시는 가리지 않음).
  */
 export const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY ?? "";
