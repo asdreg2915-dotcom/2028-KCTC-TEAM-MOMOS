@@ -1,0 +1,73 @@
+/**
+ * 카카오맵 로드뷰 SDK 를 한 번만 불러온다. 열쇠 = NEXT_PUBLIC_KAKAO_JS_KEY (카카오 디벨로퍼스 'JavaScript 키').
+ * 카카오 디벨로퍼스 앱 설정에서 '카카오맵' 사용을 켜고, 플랫폼 > Web 사이트 도메인에 이 앱 주소를 넣어야 열린다.
+ * 로드뷰 그림은 저장 · 공유 이미지에 쓰지 않고 화면에 띄우기만 한다(카카오 표시는 가리지 않음).
+ */
+export const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY ?? "";
+
+export type KLatLng = { getLat(): number; getLng(): number };
+export type KViewpoint = { pan: number; tilt: number; zoom: number };
+export type KRoadview = {
+  setPanoId(id: number, pos: KLatLng): void;
+  getPanoId(): number;
+  getPosition(): KLatLng;
+  getViewpoint(): KViewpoint;
+  setViewpoint(v: KViewpoint): void;
+  relayout(): void;
+};
+type Place = { x: string; y: string };
+export type Kakao = {
+  maps: {
+    load(cb: () => void): void;
+    LatLng: new (lat: number, lng: number) => KLatLng;
+    Roadview: new (el: HTMLElement) => KRoadview;
+    RoadviewClient: new () => { getNearestPanoId(pos: KLatLng, radius: number, cb: (id: number | null) => void): void };
+    event: { addListener(target: object, type: string, fn: () => void): void };
+    services: {
+      Status: { OK: string };
+      Places: new () => { keywordSearch(q: string, cb: (r: Place[], s: string) => void): void };
+      Geocoder: new () => { addressSearch(q: string, cb: (r: Place[], s: string) => void): void };
+    };
+  };
+};
+
+let loading: Promise<Kakao> | null = null;
+
+export function loadKakao(): Promise<Kakao> {
+  const w = window as unknown as { kakao?: Kakao };
+  if (w.kakao?.maps?.Roadview) return Promise.resolve(w.kakao);
+  if (!KAKAO_KEY) return Promise.reject(new Error("no-key"));
+  loading ??= new Promise<Kakao>((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(KAKAO_KEY)}&autoload=false&libraries=services`;
+    s.async = true;
+    s.onload = () => (w.kakao?.maps ? w.kakao.maps.load(() => ok(w.kakao as Kakao)) : fail(new Error("load")));
+    s.onerror = () => {
+      loading = null;
+      fail(new Error("load"));
+    };
+    document.head.appendChild(s);
+  });
+  return loading;
+}
+
+/** 장소 찾기: 카카오 장소 검색(키워드) → 주소 검색 → 기본 좌표 순서 */
+export async function findPlace(k: Kakao, p: { query?: string; address?: string; lat: number; lng: number }): Promise<KLatLng> {
+  const sv = k.maps.services;
+  const first = (run: (cb: (r: Place[], s: string) => void) => void) =>
+    new Promise<Place | null>((ok) => {
+      try {
+        run((r, s) => ok(s === sv.Status.OK && r[0] ? r[0] : null));
+      } catch {
+        ok(null);
+      }
+    });
+  const hit =
+    (p.query ? await first((cb) => new sv.Places().keywordSearch(p.query as string, cb)) : null) ??
+    (p.address ? await first((cb) => new sv.Geocoder().addressSearch(p.address as string, cb)) : null);
+  return hit ? new k.maps.LatLng(Number(hit.y), Number(hit.x)) : new k.maps.LatLng(p.lat, p.lng);
+}
+
+/** pos 근처(반경 m) 가장 가까운 로드뷰 번호, 없으면 null */
+export const nearestPano = (k: Kakao, pos: KLatLng, radius: number) =>
+  new Promise<number | null>((ok) => new k.maps.RoadviewClient().getNearestPanoId(pos, radius, (id) => ok(id ?? null)));
