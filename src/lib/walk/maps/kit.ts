@@ -13,6 +13,7 @@ export const C = {
   sand: "var(--sand)",
   line: "var(--porcelain)",
   stone: "var(--stone)",
+  rattan: "var(--rattan)",
 } as const;
 
 /** 바닥 면 */
@@ -44,3 +45,14 @@ export function roadY(x: number, y0: number, y1: number, w = 70): Area[] {
 
 /** 일정 간격으로 늘어놓기 */
 export const row = <O extends Obj | Area>(n: number, f: (i: number) => O): O[] => Array.from({ length: n }, (_, i) => f(i));
+
+/** 계단 골목: 세로 길에 가로 디딤 줄 */
+export function stairs(x: number, y0: number, y1: number, w: number): Area[] {
+  const out = [A(x, y0, w, y1 - y0, C.pave)];
+  for (let y = y0 + 8; y < y1; y += 16) out.push(A(x, y, w, 3, C.stone));
+  return out;
+}
+
+/** 담장 한 줄(가로 · 세로) */
+export const wallX = (x: number, y: number, w: number) => B(x, y, w, 10, 24, "clay", "ivory", { style: "wall", win: false });
+export const wallY = (x: number, y: number, h: number) => B(x, y, 12, h - 24, 24, "clay", "ivory", { style: "wall", win: false });

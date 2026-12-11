@@ -8,12 +8,43 @@ export type Rect = { x: number; y: number; w: number; h: number };
 /** 바닥 면: 칠하는 순서대로. water = 못 들어감, walk = 물 위라도 걸을 수 있음(다리 · 징검다리) */
 export type Area = Rect & { fill: string; r?: number; kind?: "water" | "walk" };
 
-export type Bldg = { t: "bldg"; x: number; y: number; w: number; d: number; tall: number; roof: string; wall: string; sign?: string; win?: boolean };
-export type Tree = { t: "tree"; x: number; y: number; kind: "round" | "pine" | "cherry" };
-export type PropKind = "bench" | "lamp" | "crane" | "boat" | "flowers" | "rock" | "footbath" | "sails" | "cruise";
+/**
+ * 건물 모양(실제와 닮게, 하지만 귀엽게):
+ * box = 평지붕 · gable = 앞으로 뾰족한 박공 집 · hip = 낮은 모임지붕 · arch = 둥근 지붕 창고 ·
+ * curve = 허리가 휜 초고층 · wave = 물결 지붕 · wall = 담장
+ */
+export type BldgStyle = "box" | "gable" | "hip" | "arch" | "curve" | "wave" | "wall";
+export type Bldg = {
+  t: "bldg";
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  tall: number;
+  roof: string;
+  wall: string;
+  style?: BldgStyle;
+  /** 벽 무늬: 붉은 벽돌 · 골함석 · 유리 띠 */
+  pat?: "brick" | "metal" | "glass";
+  /** 지붕 위: 옥상 물탱크(부산 주택) · 안테나 · 옥상 정원 · 첨탑 · 유리 돔 */
+  top?: "tank" | "antenna" | "garden" | "crown" | "dome";
+  sign?: string;
+  /** 간판을 앞면 위(top) 또는 1층(base)에 */
+  signAt?: "top" | "base";
+  /** 1층 줄무늬 차양 색(토큰 이름) */
+  awning?: string;
+  /** 큰 셔터 문(창고) */
+  roll?: boolean;
+  win?: boolean;
+};
+export type Tree = { t: "tree"; x: number; y: number; kind: "round" | "pine" | "cherry" | "bamboo" | "topiary" };
+export type PropKind =
+  | "bench" | "lamp" | "crane" | "boat" | "flowers" | "rock" | "footbath" | "sails" | "cruise"
+  | "silo" | "bollard" | "ship" | "yacht" | "pergola" | "platform" | "table" | "sculpture" | "reeds"
+  | "fountain" | "gym" | "heron" | "duck" | "cat" | "fence";
 export type Prop = { t: "prop"; x: number; y: number; kind: PropKind };
 /** 늘 캐릭터 위에 그리는 것(고가 철길 · 큰 다리): 밑으로 지나다닐 수 있음 */
-export type Over = { t: "over"; x: number; y: number; w: number; kind: "rail" | "bridge" };
+export type Over = { t: "over"; x: number; y: number; w: number; kind: "rail" | "bridge" | "suspension" | "deck" };
 export type Obj = Bldg | Tree | Prop | Over;
 
 export type Label = { x: number; y: number; text: string };
@@ -62,6 +93,24 @@ export function solid(o: Obj): Rect | null {
       return { x: o.x - 50, y: o.y - 34, w: 100, h: 36 };
     case "sails":
       return { x: o.x - 110, y: o.y - 60, w: 220, h: 62 };
+    case "silo":
+      return { x: o.x - 26, y: o.y - 14, w: 52, h: 16 };
+    case "bollard":
+    case "sculpture":
+      return { x: o.x - 8, y: o.y - 6, w: 16, h: 8 };
+    case "ship":
+      return { x: o.x - 90, y: o.y - 30, w: 180, h: 32 };
+    case "pergola":
+      return { x: o.x - 40, y: o.y - 4, w: 80, h: 6 };
+    case "platform":
+    case "table":
+      return { x: o.x - 30, y: o.y - 22, w: 60, h: 24 };
+    case "fountain":
+      return { x: o.x - 40, y: o.y - 30, w: 80, h: 32 };
+    case "gym":
+      return { x: o.x - 20, y: o.y - 8, w: 40, h: 10 };
+    case "fence":
+      return { x: o.x - 60, y: o.y - 4, w: 120, h: 6 };
     default:
       return null;
   }
