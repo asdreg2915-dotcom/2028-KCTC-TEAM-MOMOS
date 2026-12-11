@@ -504,3 +504,47 @@ html.rot-90 body {
 html.rot-270 body {
   transform: rotate(90deg) translateY(-100%);
 }
+
+/* 캐릭터 산책(/walk): 걷기 = 뒤뚱뒤뚱, 달리기 = 빠르게 통통 + 앞으로 */
+.idle.walk-step {
+  animation: walk-step 0.9s ease-in-out infinite;
+}
+.idle.walk-run {
+  animation: walk-run 0.42s ease-in-out infinite;
+}
+.idle-shadow.walk-step {
+  animation: shadow-wait 0.45s ease-in-out infinite;
+}
+.idle-shadow.walk-run {
+  animation: shadow-hop 0.42s ease-in-out infinite;
+}
+@keyframes walk-step {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  25% {
+    transform: translateY(-8px) rotate(-6deg);
+  }
+  75% {
+    transform: translateY(-8px) rotate(6deg);
+  }
+}
+@keyframes walk-run {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-8deg) scale(1.04, 0.96);
+  }
+  50% {
+    transform: translateY(-20px) rotate(-12deg) scale(0.97, 1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle.walk-step,
+  .idle.walk-run,
+  .idle-shadow.walk-step,
+  .idle-shadow.walk-run {
+    animation: none;
+  }
+}

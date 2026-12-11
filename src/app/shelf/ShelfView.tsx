@@ -57,9 +57,14 @@ export default function ShelfView() {
               <span className="text-cap font-bold">{last ? GRADE_NAMES[last.grade] : "스푼 배치 전"}</span>
             </div>
           )}
-          <Link href="/shelf/dress" className={`${secondaryBtn} w-full`}>
-            꾸미기
-          </Link>
+          <div className="grid w-full grid-cols-2 gap-2">
+            <Link href="/shelf/dress" className={secondaryBtn}>
+              꾸미기
+            </Link>
+            <Link href="/walk" className={secondaryBtn}>
+              산책
+            </Link>
+          </div>
         </div>
       </section>
 
