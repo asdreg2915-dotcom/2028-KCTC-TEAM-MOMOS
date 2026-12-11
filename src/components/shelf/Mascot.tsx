@@ -10,7 +10,8 @@ import { Glasses, Hair, Hat, Hold, Neck, Outfit, line, open, PEN } from "./Masco
 const BODY = { light: "var(--roast-light)", medium: "var(--roast-medium)", dark: "var(--roast-dark)" } as const;
 const SHAPE = "M100 50 C 141 49, 170 81, 170 120 C 171 158, 141 184, 100 183 C 59 184, 30 159, 30 121 C 29 80, 60 51, 100 50 Z";
 
-export default function Mascot({ look, className, label }: { look: Look; className?: string; label?: string }) {
+/** back = 뒷모습(산책 화면: 거리 안으로 걸어 들어감). 얼굴 · 안경 · 목 장식 · 손에 든 것 · 앞이 보이는 옷(줄무늬 티만 남김)은 앞쪽이라 그리지 않는다 */
+export default function Mascot({ look, className, label, back = false }: { look: Look; className?: string; label?: string; back?: boolean }) {
   const id = useId().replace(/:/g, "");
   const body = BODY[look.body];
   const dark = look.body === "dark";
@@ -34,12 +35,15 @@ export default function Mascot({ look, className, label }: { look: Look; classNa
         <path d="M86 60 C 95 70, 95 83, 88 92" {...open} strokeWidth={2.4} opacity={dark ? 0.7 : 0.45} />
         <path d="M54 92 C 52 104, 53 112, 56 118" stroke="var(--porcelain)" strokeWidth={4} strokeLinecap="round" fill="none" opacity={dark ? 0.35 : 0.55} />
 
-        {look.outfit && <Outfit kind={look.outfit} clip={`url(#${id}b)`} />}
+        {look.outfit && (!back || look.outfit === "stripe") && <Outfit kind={look.outfit} clip={`url(#${id}b)`} />}
+        {back && <path d="M100 56 C 92 92, 108 140, 100 180" {...open} strokeWidth={2.6} opacity={dark ? 0.7 : 0.5} />}
 
         {/* 팔 */}
         <path d="M35 128 C 24 134, 22 147, 31 151" {...open} />
         <path d="M165 128 C 176 134, 178 147, 169 151" {...open} />
 
+        {!back && (
+          <>
         {/* 얼굴: 강배전은 눈 둘레를 밝게 해서 표정이 묻히지 않게 */}
         <ellipse cx="70" cy="135" rx="8.5" ry="5" fill="var(--blush)" opacity={dark ? 0.9 : 0.75} />
         <ellipse cx="130" cy="135" rx="8.5" ry="5" fill="var(--blush)" opacity={dark ? 0.9 : 0.75} />
@@ -58,6 +62,8 @@ export default function Mascot({ look, className, label }: { look: Look; classNa
         {look.glasses && <Glasses kind={look.glasses} />}
         {look.neck && <Neck kind={look.neck} clip={`url(#${id}b)`} />}
         {look.hold && <Hold kind={look.hold} skin={body} />}
+          </>
+        )}
         {look.hair && <Hair kind={look.hair} />}
         {look.hat && <Hat kind={look.hat} />}
       </g>

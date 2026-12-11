@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { findPlace, type Kakao, type KRoadview, loadKakao, nearestPano } from "@/lib/walk/kakao";
 import { ahead, PACE, type Pace, STRIDES, type WalkPlace } from "@/lib/walk/places";
 
@@ -14,6 +14,7 @@ export type WalkStatus = "loading" | "ready" | "none" | "nokey" | "error";
 export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place: WalkPlace, pace: Pace) {
   const [status, setStatus] = useState<WalkStatus>("loading");
   const [steps, setSteps] = useState(0);
+  const [hops, setHops] = useState(0); // 칸을 넘은 횟수: 카메라 '앞으로' 연출을 칸마다 다시 시작
   const [detail, setDetail] = useState(""); // 안 될 때 원인을 짚는 한 줄 (열쇠 · 도메인 · 위치)
   const rv = useRef<KRoadview | null>(null);
   const kk = useRef<Kakao | null>(null);
@@ -88,6 +89,7 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
           if (next !== null && next !== now) {
             r.setPanoId(next, at);
             setSteps((s) => s + m);
+            setHops((h) => h + 1);
             return;
           }
         }
@@ -101,5 +103,14 @@ export function useStreetWalk(el: React.RefObject<HTMLDivElement | null>, place:
     return () => window.clearInterval(id);
   }, [pace, status]);
 
-  return { status, steps, detail };
+  /** 몸 돌리기(도): 화면을 옆으로 끌거나 ◀ ▶ 버튼 */
+  const turn = useCallback((deg: number) => {
+    const r = rv.current;
+    if (!r) return;
+    const v = r.getViewpoint();
+    pan.current = (((v.pan + deg) % 360) + 360) % 360;
+    r.setViewpoint({ ...v, pan: pan.current, tilt: 0 });
+  }, []);
+
+  return { status, steps, hops, detail, turn };
 }
