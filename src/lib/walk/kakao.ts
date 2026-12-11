@@ -34,11 +34,14 @@ export type Kakao = {
 let loading: Promise<Kakao> | null = null;
 
 /** 빌드 때 넣은 열쇠, 없으면 서버(/api/walk)가 실행 중에 읽은 열쇠 */
+/** 환경변수에 붙여 넣다 따라 들어간 공백 · 따옴표를 뗀다 */
+const clean = (k: string) => k.trim().replace(/^["']+|["']+$/g, "").trim();
+
 async function appKey() {
-  if (KAKAO_KEY) return KAKAO_KEY;
+  if (clean(KAKAO_KEY)) return clean(KAKAO_KEY);
   try {
     const r = await fetch("/api/walk", { cache: "no-store" });
-    return ((await r.json()) as { key?: string }).key ?? "";
+    return clean(((await r.json()) as { key?: string }).key ?? "");
   } catch {
     return "";
   }
