@@ -29,6 +29,7 @@
 | 2D 바닥 · 길 · 미니맵 | `town/TownGround.tsx` |
 | 3D 화면(three.js, 뒤따라가는 카메라, 벽 앞에서 당겨짐) / 3D 장면 / 3D 건물(벽 무늬 텍스처 · 지붕 꾸밈) | `town/TownStage3D.tsx` / `town/scene3d.ts` / `town/bldg3d.ts` |
 | 조작(조이스틱 · 키보드) | `walk/useStick.tsx` |
+| 영도 로스터리 안(배치 · 부딪힘 = 가구 사각형을 건물로 쓴 `Town`) / 방 껍데기 / 가구 그림 | `src/lib/walk/interior.ts` / `walk/interior/RoomShell.tsx` / `walk/interior/FurnArt.tsx` (`TownStage2D interior`, 들어가기 · 나가기는 `app/walk/WalkView.tsx`) |
 | 나무 · 소품 그림(새 소품은 여기) | `walk/WorldArt.tsx` · `WorldProps.tsx` · `StreetProps.tsx`, 종류 `lib/walk/world.ts` |
 
 ## 지켜야 할 것
@@ -43,12 +44,15 @@
 1. `npm test` — `tests/town.test.ts`: 모든 장소 데이터가 있고, 시작 자리가 막히지 않았고, 30% 넘게 걸어 다닐 수 있는지.
 2. `npm run build` — 디자인 규칙 통과.
 3. `PORT=3123 npx next start &` 뒤 `node scripts/walk-shots.cjs <번호> [장소 이름…]` → `.preview/<번호>-*-평면.png` · `-2D.png` · `-3D.png`. 열어서 확인(건물이 길 · 물을 덮음, 글자 겹침, 캐릭터 안 보임, 3D 가 벽만 보임)하고 바뀐 장소 캡처를 사용자에게 보낸다. 서버는 그 프로세스만 끈다.
+   로스터리 안을 바꿨으면 `node scripts/walk-inside.cjs <번호>`(들어가기 · 로스팅 · 커피 바 · 나가기 확인, `tests/interior.test.ts` = 모든 자리 앞까지 걸어감).
 4. `CLAUDE.md` '캐릭터 산책' 줄과 아래 할 일 목록 갱신 → 커밋 → `claude/sweet-hawking-ll3ypp` 에 푸시(자동 배포) → `gh api repos/asdreg2915-dotcom/2028-kctc-team-momos/commits/<sha>/status` 로 배포 성공 확인.
 
 ## 할 일 목록 (위에서부터, 하면 [x])
 
 - [x] 실물 데이터(Overture) 6곳 2D · 3D, 미니맵, 출처 표시
 - [x] 건물 종류(브이월드 용도) · 평면 보기 · 2D/3D 종류별 모양(3D 창 무늬 · 첨탑 · 굴뚝 · 경사 지붕)
+- [x] 영도 로스터리 안 들어가기(2D 실내: 생두 창고 → 로스팅 → 포장 → 커피 바, 탁자 · 원두 진열장)
+- [ ] 로스터리 안: 손님 · 바리스타 캐릭터, 커피 주문하기(컵을 들고 다님), 온천장점 · 마린시티점 안
 - [ ] 3D: 모모스 간판 · 코랄 차양, 빌라 옥상 물탱크, 상가 1층 차양
 - [ ] 3D: 캐릭터를 3D 안 그림(스프라이트)으로 넣어 건물 뒤로 가려지게, 카메라를 손가락으로 돌리기
 - [ ] 영도: 범위를 서쪽 영도대교 · 깡깡이마을까지(hx 키우기), 바다에 배 더, 부두 크레인 소품

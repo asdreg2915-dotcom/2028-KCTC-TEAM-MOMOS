@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Segmented from "@/components/Segmented";
 import TopBar from "@/components/TopBar";
-import { choice, shellPlain } from "@/components/ui";
+import { choice, primaryBtn, shellPlain } from "@/components/ui";
 import { useStreetWalk, type WalkStatus } from "@/components/walk/useStreetWalk";
 import Stage from "@/components/walk/Stage";
 import TownStage2D from "@/components/walk/town/TownStage2D";
@@ -12,7 +12,12 @@ import { DEFAULT_LOOK } from "@/lib/shelf/look.ts";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
-import { loadTown, type Town } from "@/lib/walk/town";
+import { DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
+import { bbox, loadTown, type Town } from "@/lib/walk/town";
+
+/** 안으로 들어갈 수 있는 가게(지금은 영도 로스터리) */
+const ENTER: Record<string, string> = { yeongdo: "로스터리 안으로 들어가기" };
+const EXIT_DOOR = { box: [DOOR[0], ROOM_H - 170, DOOR[1], ROOM_H] as [number, number, number, number], near: 40 };
 
 const NOTE: Record<Exclude<WalkStatus, "ready">, string> = {
   loading: "로드뷰를 불러오는 중…",
@@ -54,10 +59,23 @@ export default function WalkView() {
   const [town, setTown] = useState<Town | null>(null);
   const [speed, setSpeed] = useState<"walk" | "run">("walk");
   const [meters, setMeters] = useState(0);
+  const [inside, setInside] = useState(false);
+  const [near, setNear] = useState(false);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
   const look = me ? loadLook(me.id) : DEFAULT_LOOK;
+
+  /** 가게 건물(모모스) 앞마당(둘레 55m) 안이면 '들어가기' — 시작 자리가 가게 앞 트인 곳이라 거기서부터 보이게 */
+  const door = useMemo(() => {
+    const b = ENTER[place.id] && town?.id === place.id ? town.bldgs.find((x) => x.k === "momos") : undefined;
+    return b ? { box: bbox(b.p), near: 55 * (town?.upm ?? 6) } : undefined;
+  }, [town, place.id]);
+
+  const go = (into: boolean) => {
+    setInside(into);
+    setNear(false);
+  };
 
   useEffect(() => {
     let live = true;
@@ -72,13 +90,13 @@ export default function WalkView() {
         <div className="absolute inset-x-0 top-0 flex flex-col gap-2 p-3" onPointerDown={(e) => e.stopPropagation()}>
           <div className="-mx-3 flex gap-2 overflow-x-auto px-3" role="group" aria-label="장소">
             {WALK_PLACES.map((p) => (
-              <button key={p.id} type="button" className={`${choice(p.id === placeId)} ${p.id === placeId ? "" : "bg-surface/85"}`} aria-pressed={p.id === placeId} onClick={() => { setPlaceId(p.id); setMeters(0); }}>
+              <button key={p.id} type="button" className={`${choice(p.id === placeId)} ${p.id === placeId ? "" : "bg-surface/85"}`} aria-pressed={p.id === placeId} onClick={() => { setPlaceId(p.id); setMeters(0); go(false); }}>
                 {p.name}
               </button>
             ))}
           </div>
           <div className="pointer-events-none flex items-center justify-between gap-2 self-stretch rounded-full bg-surface/85 px-4 py-2">
-            <span className="min-w-0 truncate text-cap font-semibold">{place.sub}</span>
+            <span className="min-w-0 truncate text-cap font-semibold">{inside ? "모모스커피 로스터리 & 커피바 안" : place.sub}</span>
             <span className="num text-body whitespace-nowrap">{m}m</span>
           </div>
           {mode === "photo" && status !== "ready" && (
@@ -88,6 +106,15 @@ export default function WalkView() {
             </div>
           )}
         </div>
+  );
+
+  /** 입구 앞에서만 뜨는 들어가기 · 나가기 */
+  const doorBtn = (label: string, on: () => void) => (
+    <div className="absolute inset-x-0 top-28 flex justify-center px-4" onPointerDown={(e) => e.stopPropagation()}>
+      <button type="button" className={`${primaryBtn} fx-rise`} onClick={on}>
+        {label}
+      </button>
+    </div>
   );
 
   return (
@@ -100,13 +127,20 @@ export default function WalkView() {
         </Stage>
       ) : town?.id !== place.id ? (
         <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
-      ) : mode !== "3d" ? (
-        <TownStage2D key={`${place.id}-${mode}`} town={town} look={look} run={speed === "run"} flat={mode === "flat"} onMeters={setMeters}>
+      ) : inside ? (
+        <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={speed === "run"} interior={ROASTERY} zoom={0.85} door={EXIT_DOOR} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
+          {near && doorBtn("밖으로 나가기", () => go(false))}
+        </TownStage2D>
+      ) : mode !== "3d" ? (
+        <TownStage2D key={`${place.id}-${mode}`} town={town} look={look} run={speed === "run"} flat={mode === "flat"} door={door} onNear={setNear} onMeters={setMeters}>
+          {top(meters)}
+          {near && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage2D>
       ) : (
-        <TownStage3D key={place.id} town={town} look={look} run={speed === "run"} onMeters={setMeters}>
+        <TownStage3D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
+          {near && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage3D>
       )}
 

@@ -1,0 +1,156 @@
+import { memo } from "react";
+import type { Furn } from "@/lib/walk/interior";
+import { pen } from "../town/frontParts";
+
+const thin = { stroke: "var(--pen)", strokeWidth: 1.6, strokeLinejoin: "round" as const };
+
+/** 가구 위 작은 이름표 */
+function Tag({ x, y, text }: { x: number; y: number; text: string }) {
+  const w = text.length * 15 + 22;
+  return (
+    <g>
+      <rect x={x - w / 2} y={y - 22} width={w} height={24} rx={12} fill="var(--porcelain)" {...thin} />
+      <text x={x} y={y - 5} textAnchor="middle" fontSize={14} fontWeight={800} fill="var(--pen)">
+        {text}
+      </text>
+    </g>
+  );
+}
+
+/** 생두 자루 하나(삼베 · 꿰맨 줄 · 찍힌 글자) */
+function Sack({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <path d={`M${x} ${y}q-4 -30 6 -44q24 -8 48 0q10 14 6 44Z`} fill="var(--rattan)" {...thin} />
+      <path d={`M${x + 8} ${y - 40}q22 6 44 0`} fill="none" {...thin} opacity={0.6} />
+      <text x={x + 30} y={y - 14} textAnchor="middle" fontSize={9} fontWeight={800} fill="var(--espresso)">
+        COFFEE
+      </text>
+    </g>
+  );
+}
+
+/**
+ * 로스터리 가구(정면 그림, 바닥 상자의 아랫변에 세움): 커피 바(에스프레소 머신 · 그라인더 · 컵 · 드립 주전자),
+ * 포장대(봉투 · 저울), 로스터(드럼 · 호퍼 · 굴뚝 · 도는 냉각판), 유리 칸막이, 생두 자루 팔레트, 원두 진열장, 큰 나무 탁자, 화분
+ */
+export default memo(function FurnArt({ f }: { f: Furn }) {
+  const { x, y, w, h } = f;
+  const base = y + h;
+  const cx = x + w / 2;
+  switch (f.k) {
+    case "bar":
+      return (
+        <g>
+          <rect x={x} y={y} width={w} height={h} fill="var(--stone)" {...pen} />
+          <rect x={x} y={base - 70} width={w} height={70} fill="var(--rattan)" {...pen} />
+          <path d={Array.from({ length: Math.floor(w / 24) }, (_, i) => `M${x + (i + 1) * 24} ${base - 66}v62`).join("")} stroke="var(--rattan-deep)" strokeWidth={2} />
+          <rect x={x - 4} y={base - 78} width={w + 8} height={10} fill="var(--porcelain)" {...pen} />
+          {/* 에스프레소 머신 */}
+          <rect x={x + 40} y={base - 130} width={130} height={52} rx={6} fill="var(--metal)" {...pen} />
+          <path d={`M${x + 70} ${base - 78}v-10M${x + 140} ${base - 78}v-10`} {...pen} strokeWidth={5} />
+          <rect x={x + 54} y={base - 118} width={102} height={10} rx={3} fill="var(--alt)" {...thin} />
+          {[x + 210, x + 250].map((gx) => (
+            <g key={gx}>
+              <rect x={gx} y={base - 120} width={26} height={42} rx={3} fill="var(--charcoal)" {...thin} />
+              <path d={`M${gx - 2} ${base - 120}l15 -24l15 24Z`} fill="var(--sky)" {...thin} />
+            </g>
+          ))}
+          <path d={`M${x + 300} ${base - 78}v-26h22v26M${x + 322} ${base - 98}q14 -4 16 -14`} fill="var(--metal-hi)" {...thin} />
+          {[x + 360, x + 384, x + 408].map((cx2) => (
+            <path key={cx2} d={`M${cx2} ${base - 78}l2 -16h16l2 16Z`} fill="var(--porcelain)" {...thin} />
+          ))}
+          {f.label && <Tag x={cx} y={base - 150} text={f.label} />}
+        </g>
+      );
+    case "pack":
+      return (
+        <g>
+          <rect x={x} y={base - 50} width={w} height={16} fill="var(--rattan)" {...pen} />
+          <path d={`M${x + 10} ${base - 34}v34M${x + w - 10} ${base - 34}v34`} {...pen} strokeWidth={5} />
+          {[0, 1, 2, 3].map((i) => (
+            <path key={i} d={`M${x + 20 + i * 34} ${base - 50}v-32l6 -6h16l6 6v32Z`} fill={i % 2 ? "var(--porcelain)" : "var(--butter-deep)"} {...thin} />
+          ))}
+          <rect x={x + w - 70} y={base - 64} width={50} height={14} rx={3} fill="var(--metal-hi)" {...thin} />
+          <rect x={x + w - 60} y={base - 60} width={18} height={6} fill="var(--mint-glass)" />
+          {f.label && <Tag x={cx} y={base - 96} text={f.label} />}
+        </g>
+      );
+    case "roaster":
+      return (
+        <g>
+          <path d={`M${x + 150} ${base - 150}V${y - 120}`} fill="none" stroke="var(--metal)" strokeWidth={14} />
+          <path d={`M${x + 150} ${base - 150}V${y - 120}`} fill="none" stroke="var(--pen)" strokeWidth={2} strokeDasharray="2 30" />
+          <rect x={x + 60} y={base - 160} width={180} height={120} rx={10} fill="var(--charcoal)" {...pen} />
+          <rect x={x + 80} y={base - 40} width={140} height={40} fill="var(--glaze-black)" {...pen} />
+          <circle cx={x + 110} cy={base - 100} r={34} fill="var(--metal)" {...pen} />
+          <circle cx={x + 110} cy={base - 100} r={20} fill="var(--sky-deep)" {...thin} />
+          <rect x={x + 170} y={base - 140} width={50} height={30} rx={4} fill="var(--porcelain)" {...thin} />
+          <circle cx={x + 184} cy={base - 125} r={5} fill="var(--alt)" />
+          <circle cx={x + 204} cy={base - 125} r={5} fill="var(--leaf)" />
+          <path d={`M${x + 120} ${base - 160}l-20 -46h60l-20 46Z`} fill="var(--metal-hi)" {...pen} />
+          {/* 냉각판(돌아가는 팔) */}
+          <ellipse cx={x + 40} cy={base - 30} rx={44} ry={18} fill="var(--metal)" {...pen} />
+          <ellipse cx={x + 40} cy={base - 34} rx={38} ry={13} fill="var(--roast-medium)" {...thin} />
+          <g>
+            <path d={`M${x + 40} ${base - 34}h34`} {...pen} strokeWidth={3} />
+            <animateTransform attributeName="transform" type="rotate" from={`0 ${x + 40} ${base - 34}`} to={`360 ${x + 40} ${base - 34}`} dur="3s" repeatCount="indefinite" />
+          </g>
+          {f.label && <Tag x={cx + 20} y={base - 214} text={f.label} />}
+        </g>
+      );
+    case "glass":
+      return <rect x={x} y={y - 60} width={w} height={h + 60} fill="var(--sky)" opacity={0.55} {...thin} />;
+    case "sacks":
+      return (
+        <g>
+          {[0, 1, 2].map((p) => (
+            <g key={p}>
+              <rect x={x + p * 96} y={base - 14} width={88} height={14} fill="var(--rattan-deep)" {...thin} />
+              <Sack x={x + 6 + p * 96} y={base - 14} />
+              <Sack x={x + 26 + p * 96} y={base - 46} />
+            </g>
+          ))}
+          {f.label && <Tag x={cx} y={base - 104} text={f.label} />}
+        </g>
+      );
+    case "shelf":
+      return (
+        <g>
+          <rect x={x} y={base - 110} width={w} height={110} fill="var(--ivory)" {...pen} />
+          {[base - 76, base - 40].map((sy) => (
+            <g key={sy}>
+              <path d={`M${x} ${sy}h${w}`} {...pen} />
+              {Array.from({ length: Math.floor(w / 30) }, (_, i) => (
+                <rect key={i} x={x + 8 + i * 30} y={sy - 26} width={20} height={26} rx={2} fill={["var(--butter-deep)", "var(--sage)", "var(--rose)", "var(--sky-deep)"][i % 4]} {...thin} />
+              ))}
+            </g>
+          ))}
+          {f.label && <Tag x={cx} y={base - 118} text={f.label} />}
+        </g>
+      );
+    case "table":
+      return (
+        <g>
+          <rect x={x} y={y} width={w} height={h - 30} fill="var(--rattan)" {...pen} />
+          <rect x={x} y={y + h - 30} width={w} height={10} fill="var(--rattan-deep)" {...pen} />
+          <path d={`M${x + 14} ${y + h - 20}v20M${x + w - 14} ${y + h - 20}v20`} {...pen} strokeWidth={5} />
+          {[0.2, 0.45, 0.7].map((u) => (
+            <g key={u}>
+              <ellipse cx={x + w * u} cy={y + 18} rx={9} ry={5} fill="var(--porcelain)" {...thin} />
+              <circle cx={x + w * u + 34} cy={base + 4} r={12} fill="var(--charcoal)" {...thin} />
+            </g>
+          ))}
+        </g>
+      );
+    case "plant":
+      return (
+        <g>
+          <path d={`M${x + 8} ${base}l-4 -30h${w - 8}l-4 30Z`} fill="var(--clay)" {...thin} />
+          <path d={`M${cx} ${base - 30}q-30 -30 -10 -70q6 30 10 70q-4 -50 24 -70q6 40 -24 70`} fill="var(--leaf)" {...thin} />
+        </g>
+      );
+    default:
+      return null;
+  }
+});

@@ -3,8 +3,11 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import Mascot from "@/components/shelf/Mascot";
 import type { Look } from "@/lib/shelf/look.ts";
+import type { Furn } from "@/lib/walk/interior";
 import { bbox, startOf, type Town, townStep } from "@/lib/walk/town";
 import type { Obj, Tree } from "@/lib/walk/world";
+import FurnArt from "../interior/FurnArt";
+import RoomShell from "../interior/RoomShell";
 import { StickRing, useStick } from "../useStick";
 import { Labels, Thing } from "../WorldArt";
 import BldgFront from "./BldgFront";
@@ -18,16 +21,16 @@ export const TOWN_SPEED = { walk: 110, run: 240 } as const;
 /** 이 크기 칸을 넘어갈 때만 화면에 그릴 물건을 다시 고름 */
 const CHUNK = 300;
 
-type Item = { base: bbox4; i: number; b?: Town["bldgs"][number]; o?: Obj };
+type Item = { base: bbox4; i: number; b?: Town["bldgs"][number]; bi?: number; o?: Obj };
 type bbox4 = [number, number, number, number];
 const TREE_KINDS: Tree["kind"][] = ["round", "round", "cherry", "pine"];
 
 /** 건물 · 나무 · 소품을 바닥선(남쪽 끝) 순서로 */
 function items(t: Town): (Item & { y: number })[] {
   const out: (Item & { y: number })[] = [];
-  t.bldgs.forEach((b) => {
+  t.bldgs.forEach((b, bi) => {
     const bb = bbox(b.p);
-    out.push({ base: bb, y: bb[3], b, i: out.length });
+    out.push({ base: bb, y: bb[3], b, bi, i: out.length });
   });
   for (let k = 0; k < t.trees.length; k += 2) {
     const x = t.trees[k];
@@ -42,7 +45,24 @@ function items(t: Town): (Item & { y: number })[] {
  * 실물 지도 2D 산책: 건물 발자국을 비스듬히 세운 동네(flat 이면 맨 처음 그림 지도처럼 정면 그림 건물)를 조이스틱으로 걸음.
  * 캐릭터 둘레만 그리고(칸이 바뀔 때만 다시 고름), 캐릭터보다 남쪽 물건은 앞 층에.
  */
-export default function TownStage2D({ town, look, run, flat, onMeters, children }: { town: Town; look: Look; run: boolean; flat?: boolean; onMeters: (m: number) => void; children?: ReactNode }) {
+type Props = {
+  town: Town;
+  look: Look;
+  run: boolean;
+  /** 정면 그림 건물(평면 보기) */
+  flat?: boolean;
+  /** 건물 안(가구 = town.bldgs 와 같은 순서) */
+  interior?: Furn[];
+  /** 화면 배율(기본 ZOOM) */
+  zoom?: number;
+  /** 이 상자 둘레 near 단위 안에 들어오면 onNear(true) */
+  door?: { box: bbox4; near: number };
+  onNear?: (near: boolean) => void;
+  onMeters: (m: number) => void;
+  children?: ReactNode;
+};
+
+export default function TownStage2D({ town, look, run, flat, interior, zoom = ZOOM, door, onNear, onMeters, children }: Props) {
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
@@ -52,6 +72,8 @@ export default function TownStage2D({ town, look, run, flat, onMeters, children 
   const pos = useRef(start);
   const runRef = useRef(run);
   const meterCb = useRef(onMeters);
+  const nearCb = useRef(onNear);
+  const doorRef = useRef(door);
   const all = useMemo(() => items(town), [town]);
   const { read, stick, handlers } = useStick();
   const [chunk, setChunk] = useState(() => [Math.floor(start.x / CHUNK), Math.floor(start.y / CHUNK)]);
@@ -63,6 +85,8 @@ export default function TownStage2D({ town, look, run, flat, onMeters, children 
   useEffect(() => {
     runRef.current = run;
     meterCb.current = onMeters;
+    nearCb.current = onNear;
+    doorRef.current = door;
   });
 
   const visible = useMemo(() => {
@@ -79,7 +103,7 @@ export default function TownStage2D({ town, look, run, flat, onMeters, children 
     let raf = 0;
     let last = performance.now();
     let dist = 0;
-    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, cx: -1, cy: -1 };
+    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, cx: -1, cy: -1, near: false };
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -101,12 +125,12 @@ export default function TownStage2D({ town, look, run, flat, onMeters, children 
       if (moved > 0.01 !== seen.moving) setMoving((seen.moving = moved > 0.01));
       const { x, y } = pos.current;
       const el = box.current;
-      const vw = (el?.clientWidth ?? 390) / ZOOM;
-      const vh = (el?.clientHeight ?? 600) / ZOOM;
+      const vw = (el?.clientWidth ?? 390) / zoom;
+      const vh = (el?.clientHeight ?? 600) / zoom;
       const fit = (c: number, view: number, size: number) => (size <= view ? (size - view) / 2 : Math.min(Math.max(c, 0), size - view));
       const cx = fit(x - vw / 2, vw, town.w);
       const cy = fit(y - vh * 0.58, vh, town.h);
-      if (cam.current) cam.current.style.transform = `scale(${ZOOM}) translate3d(${-cx}px, ${-cy}px, 0)`;
+      if (cam.current) cam.current.style.transform = `scale(${zoom}) translate3d(${-cx}px, ${-cy}px, 0)`;
       const at = `translate3d(${x - 40}px, ${y - 76}px, 0)`;
       if (hero.current) hero.current.style.transform = at;
       if (ghost.current) ghost.current.style.transform = at;
@@ -120,24 +144,28 @@ export default function TownStage2D({ town, look, run, flat, onMeters, children 
         [seen.cx, seen.cy] = [kx, ky];
         setChunk([kx, ky]);
       }
+      const d = doorRef.current;
+      const near = !!d && x > d.box[0] - d.near && x < d.box[2] + d.near && y > d.box[1] - d.near && y < d.box[3] + d.near;
+      if (near !== seen.near) nearCb.current?.((seen.near = near));
       const m = Math.floor(dist / town.upm);
       if (m !== seen.m) meterCb.current((seen.m = m));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [town, read]);
+  }, [town, read, zoom]);
 
   const motion = moving ? (run ? "walk-run" : "walk-step") : "idle-wait";
   const layer = { width: town.w, height: town.h, viewBox: `0 0 ${town.w} ${town.h}` };
   const Bldg = flat ? BldgFront : BldgPoly;
-  const draw = (it: Item) => (it.b ? <Bldg key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />);
+  const draw = (it: Item) =>
+    it.b ? interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <Bldg key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />;
 
   return (
     <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers}>
       <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w, height: town.h }}>
         <svg {...layer} className="absolute inset-0" aria-hidden>
-          <TownGround town={town} />
+          {interior ? <RoomShell /> : <TownGround town={town} />}
           {visible.slice(0, split).map(draw)}
         </svg>
         <div ref={hero} className="absolute top-0 left-0 flex w-20 flex-col items-center">
@@ -160,8 +188,8 @@ export default function TownStage2D({ town, look, run, flat, onMeters, children 
         </div>
       </div>
       <StickRing stick={stick} />
-      <TownMiniMap town={town} dot={dot} />
-      <p className="pointer-events-none absolute bottom-3 left-3 max-w-60 rounded-mark bg-surface/85 px-2 text-cap text-sub">{town.src}</p>
+      {!interior && <TownMiniMap town={town} dot={dot} />}
+      {town.src && <p className="pointer-events-none absolute bottom-3 left-3 max-w-60 rounded-mark bg-surface/85 px-2 text-cap text-sub">{town.src}</p>}
       {children}
     </section>
   );

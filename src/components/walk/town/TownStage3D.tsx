@@ -21,13 +21,26 @@ const TURN = 1.9;
  * 위로 끌면 앞으로, 아래로 끌면 뒤로, 옆으로 끌면 그쪽으로 몸을 돌림(키보드 ↑↓ · ←→ 같음).
  * 캐릭터는 늘 화면 아래 가운데라 2D 그림(움직임 포함)을 그대로 겹쳐 그린다.
  */
-export default function TownStage3D({ town, look, run, onMeters, children }: { town: Town; look: Look; run: boolean; onMeters: (m: number) => void; children?: ReactNode }) {
+type Props = {
+  town: Town;
+  look: Look;
+  run: boolean;
+  /** 이 상자 둘레 near 단위 안에 들어오면 onNear(true) (가게 입구) */
+  door?: { box: [number, number, number, number]; near: number };
+  onNear?: (near: boolean) => void;
+  onMeters: (m: number) => void;
+  children?: ReactNode;
+};
+
+export default function TownStage3D({ town, look, run, door, onNear, onMeters, children }: Props) {
   const box = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dot = useRef<SVGCircleElement>(null);
   const start = useMemo(() => startOf(town), [town]);
   const runRef = useRef(run);
   const meterCb = useRef(onMeters);
+  const nearCb = useRef(onNear);
+  const doorRef = useRef(door);
   const { read, stick, handlers } = useStick();
   const [moving, setMoving] = useState(false);
   const [back, setBack] = useState(true);
@@ -37,6 +50,8 @@ export default function TownStage3D({ town, look, run, onMeters, children }: { t
   useEffect(() => {
     runRef.current = run;
     meterCb.current = onMeters;
+    nearCb.current = onNear;
+    doorRef.current = door;
   });
 
   useEffect(() => {
@@ -70,7 +85,7 @@ export default function TownStage3D({ town, look, run, onMeters, children }: { t
     let dist = 0;
     let last = performance.now();
     let raf = 0;
-    const seen = { moving: false, back: true, lean: 0, m: 0 };
+    const seen = { moving: false, back: true, lean: 0, m: 0, near: false };
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -103,6 +118,9 @@ export default function TownStage3D({ town, look, run, onMeters, children }: { t
       renderer.render(built.scene, cam);
       dot.current?.setAttribute("cx", String(pos.x));
       dot.current?.setAttribute("cy", String(pos.y));
+      const dr = doorRef.current;
+      const near = !!dr && pos.x > dr.box[0] - dr.near && pos.x < dr.box[2] + dr.near && pos.y > dr.box[1] - dr.near && pos.y < dr.box[3] + dr.near;
+      if (near !== seen.near) nearCb.current?.((seen.near = near));
       const m = Math.floor(dist / town.upm);
       if (m !== seen.m) meterCb.current((seen.m = m));
       raf = requestAnimationFrame(tick);

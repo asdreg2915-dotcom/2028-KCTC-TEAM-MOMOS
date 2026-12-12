@@ -87,6 +87,7 @@ async function build(place) {
     bldgs.length = 0;
     bldgs.push(...official, ...kept);
   }
+  markStore(id, bldgs, W / 2, H / 2);
   const sea = coastWater(coast, W, H);
   areas.push(...sea.water.map((p) => ({ k: "water", p, sea: 1 })), ...sea.land.map((p) => ({ k: "land", p })));
   areas.sort((a, z) => (ORDER[a.k] ?? 9) - (ORDER[z.k] ?? 9));
@@ -115,6 +116,17 @@ function vworldBldgs(id, P) {
     }
   }
   return out;
+}
+
+/** 가게 장소(가운데 = 가게 좌표)는 그 자리를 덮는 건물을 모모스로(낮은 건물만 모양까지, 높은 건물은 이름만). 겹친 작은 건물은 뺌 */
+const STORES = new Set(["yeongdo", "oncheonjang", "marine"]);
+function markStore(id, bldgs, x, y) {
+  if (!STORES.has(id) || bldgs.some((b) => b.k === "momos")) return;
+  const hit = bldgs.filter((b) => inside(b.p, [x, y])).sort((a, z) => polyArea(z.p) - polyArea(a.p))[0];
+  if (!hit) return;
+  hit.n = "모모스커피";
+  if (hit.lv <= 3) hit.k = "momos";
+  for (let i = bldgs.length - 1; i >= 0; i--) if (bldgs[i] !== hit && inside(hit.p, mid(bldgs[i].p))) bldgs.splice(i, 1);
 }
 
 const mid = (p) => {
