@@ -66,7 +66,7 @@ export const TownMiniMap = memo(function TownMiniMap({ town, dot }: { town: Town
   const r = Math.max(town.w, town.h) / 40;
   const groups = roadGroups(town).filter((g) => g.k !== "foot");
   return (
-    <div className={`pointer-events-none absolute right-3 bottom-10 ${town.h > town.w * 1.5 ? "w-10" : "w-16"} overflow-hidden rounded-mark border-2 border-surface bg-surface`} aria-hidden>
+    <div className={`pointer-events-none absolute right-3 bottom-3 ${town.h > town.w * 1.5 ? "w-10" : "w-16"} overflow-hidden rounded-mark border-2 border-surface bg-surface`} aria-hidden>
       <svg viewBox={`0 0 ${town.w} ${town.h}`} className="block w-full">
         <rect width={town.w} height={town.h} fill="var(--ground)" />
         {town.areas.map((a, i) => (

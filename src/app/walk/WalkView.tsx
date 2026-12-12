@@ -8,6 +8,7 @@ import { useStreetWalk, type WalkStatus } from "@/components/walk/useStreetWalk"
 import Stage from "@/components/walk/Stage";
 import TownStage2D from "@/components/walk/town/TownStage2D";
 import TownStage3D from "@/components/walk/town/TownStage3D";
+import { credit } from "@/components/walk/town/TownGround";
 import { DEFAULT_LOOK } from "@/lib/shelf/look.ts";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
@@ -149,6 +150,7 @@ export default function WalkView() {
         </TownStage3D>
       )}
 
+      {mode !== "photo" && town?.src && !inside && <p className="text-cap text-sub">{credit(town.src)}</p>}
       <Segmented label="보기" items={MODES} value={mode} onChange={setMode} />
       {mode === "photo" ? <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong /> : <Segmented label="속도" items={SPEEDS} value={speed} onChange={setSpeed} strong />}
     </main>

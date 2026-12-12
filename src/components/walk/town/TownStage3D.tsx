@@ -8,7 +8,7 @@ import { bldgTall3d, inBldg, inPoly, openYaw, startOf, type Town, townStep } fro
 import { StickRing, useStick } from "../useStick";
 import { screenOf } from "./bend3d";
 import { buildScene } from "./scene3d";
-import { credit, TownMiniMap } from "./TownGround";
+import { TownMiniMap } from "./TownGround";
 import { TOWN_SPEED } from "./TownStage2D";
 
 /** 캐릭터 뒤 · 위 카메라(m, 동물의 숲처럼 높이서 내려다봄). 뒤에 건물이 있으면 그 앞까지 당겨 옴 */
@@ -164,7 +164,6 @@ export default function TownStage3D({ town, look, run, door, onNear, onMeters, c
       </div>
       <StickRing stick={stick} />
       <TownMiniMap town={town} dot={dot} />
-      <p className="pointer-events-none absolute right-2 bottom-2 left-2 w-fit rounded-mark bg-surface/70 px-2 text-cap text-sub">{credit(town.src)}</p>
       {children}
     </section>
   );

@@ -39,8 +39,8 @@ export default memo(function BldgFront({ b, upm }: { b: TownBldg; upm: number })
   const roofRx = k === "shed" ? Math.min(D / 2, 18) : 3;
   return (
     <g>
-      <path d={`M${b.p.join(" ")}Z`} fill={roof} {...pen} strokeWidth={1.6} />
-      <path d={`M${b.p.join(" ")}Z`} fill="var(--pen)" opacity={0.12} />
+      {/* 발자국 = 건물 앞마당(옅은 보도 색). 지붕 색으로 깔면 정면 그림 뒤로 조각처럼 삐져나와 지저분함 */}
+      <path d={`M${b.p.join(" ")}Z`} fill="var(--pave)" stroke="var(--pen)" strokeWidth={1.2} strokeOpacity={0.25} />
       <rect x={x} y={f.y} width={w} height={T} fill={wall} {...pen} />
       {k === "villa" && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-brick)" />}
       {(k === "factory" || k === "shed") && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-metal)" />}

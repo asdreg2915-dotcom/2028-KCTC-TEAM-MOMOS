@@ -11,7 +11,7 @@ import RoomShell from "../interior/RoomShell";
 import { StickRing, useStick } from "../useStick";
 import { Labels, Thing } from "../WorldArt";
 import BldgFront from "./BldgFront";
-import { credit, TownGround, TownMiniMap } from "./TownGround";
+import { TownGround, TownMiniMap } from "./TownGround";
 
 /** 화면에 그리는 배율 */
 const ZOOM = 0.7;
@@ -185,7 +185,6 @@ export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, do
       </div>
       <StickRing stick={stick} />
       {!interior && <TownMiniMap town={town} dot={dot} />}
-      {town.src && <p className="pointer-events-none absolute right-2 bottom-2 left-2 w-fit rounded-mark bg-surface/70 px-2 text-cap text-sub">{credit(town.src)}</p>}
       {children}
     </section>
   );
