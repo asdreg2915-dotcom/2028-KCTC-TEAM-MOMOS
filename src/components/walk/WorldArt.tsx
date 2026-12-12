@@ -1,32 +1,7 @@
 import { memo } from "react";
 import { line, open, PEN } from "@/components/shelf/MascotParts";
-import type { Label, Obj, Tree, World } from "@/lib/walk/world";
-import BldgArt, { Defs } from "./BldgArt";
-import OverArt from "./OverArt";
+import type { Label, Obj, Tree } from "@/lib/walk/world";
 import { PropArt } from "./WorldProps";
-
-/** 바닥: 땅 → 잔디 · 길 · 물(물결) 순서대로 */
-export const Ground = memo(function Ground({ world }: { world: World }) {
-  return (
-    <g>
-      <Defs />
-      <rect width={world.w} height={world.h} fill={world.base} />
-      {world.areas.map((a, i) => (
-        <rect key={i} x={a.x} y={a.y} width={a.w} height={a.h} rx={a.r} fill={a.fill} />
-      ))}
-      {world.areas
-        .filter((a) => a.kind === "water")
-        .flatMap((a, i) =>
-          Array.from({ length: Math.floor(a.w / 150) * Math.floor(a.h / 100) }, (_, k) => {
-            const cols = Math.floor(a.w / 150);
-            const x = a.x + 30 + (k % cols) * 150 + (Math.floor(k / cols) % 2) * 60;
-            const y = a.y + 50 + Math.floor(k / cols) * 100;
-            return <path key={`${i}-${k}`} d={`M${x} ${y} q 12 -9 24 0 t 24 0`} {...open} stroke="var(--porcelain)" strokeWidth={2.6} opacity={0.7} />;
-          }),
-        )}
-    </g>
-  );
-});
 
 /** 나무 윗부분: 동그란 나무 · 소나무 · 벚나무 · 대나무 숲 · 다듬은 조형 소나무 */
 function Crown({ t }: { t: Tree }) {
@@ -81,9 +56,7 @@ function TreeArt({ t }: { t: Tree }) {
 
 /** 앞뒤가 있는 물건 하나 */
 export const Thing = memo(function Thing({ o }: { o: Obj }) {
-  if (o.t === "bldg") return <BldgArt b={o} />;
   if (o.t === "tree") return <TreeArt t={o} />;
-  if (o.t === "over") return <OverArt o={o} />;
   return <PropArt p={o} />;
 });
 

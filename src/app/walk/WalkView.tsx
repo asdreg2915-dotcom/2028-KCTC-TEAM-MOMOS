@@ -1,17 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Segmented from "@/components/Segmented";
 import TopBar from "@/components/TopBar";
 import { choice, shellPlain } from "@/components/ui";
 import { useStreetWalk, type WalkStatus } from "@/components/walk/useStreetWalk";
 import Stage from "@/components/walk/Stage";
-import WorldStage from "@/components/walk/WorldStage";
+import TownStage2D from "@/components/walk/town/TownStage2D";
+import TownStage3D from "@/components/walk/town/TownStage3D";
 import { DEFAULT_LOOK } from "@/lib/shelf/look.ts";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
-import { WORLDS } from "@/lib/walk/maps";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
+import { loadTown, type Town } from "@/lib/walk/town";
 
 const NOTE: Record<Exclude<WalkStatus, "ready">, string> = {
   loading: "로드뷰를 불러오는 중…",
@@ -26,6 +27,13 @@ const PACES: { key: Pace; label: string }[] = [
   { key: "run", label: "달리기" },
 ];
 
+type Mode = "2d" | "3d" | "photo";
+const MODES: { key: Mode; label: string }[] = [
+  { key: "2d", label: "2D 지도" },
+  { key: "3d", label: "3D 지도" },
+  { key: "photo", label: "로드뷰" },
+];
+
 const SPEEDS: { key: "walk" | "run"; label: string }[] = [
   { key: "walk", label: "걷기" },
   { key: "run", label: "달리기" },
@@ -33,21 +41,30 @@ const SPEEDS: { key: "walk" | "run"; label: string }[] = [
 
 /**
  * 캐릭터 산책(모모스커피 근처 · 도모헌 · 북항 · 온천천).
- * 기본 = 그림 지도: 실제 장소 배치를 우리 그림으로 다시 짠 동네를 끌어서 걸어 다님.
- * '로드뷰' = 카카오 로드뷰 사진 속을 걷기(띄우기만, 저장 · 공유 안 함)
+ * 2D · 3D 지도 = OpenStreetMap · Overture 실물 데이터(건물 · 길 · 물 · 공원)를 우리 그림으로 다시 짠 동네를 끌어서 걸어 다님.
+ * '로드뷰' = 카카오 로드뷰 사진 속을 걷기(띄우기만, 저장 · 공유 안 함 — 카카오 데이터는 지도 만들기에 쓰지 않음)
  */
 export default function WalkView() {
   const db = useDb();
   const me = db ? activeProfile(db) : null;
   const [placeId, setPlaceId] = useState(WALK_PLACES[0].id);
   const [pace, setPace] = useState<Pace>("stop");
-  const [mode, setMode] = useState<"draw" | "photo">("draw");
+  const [mode, setMode] = useState<Mode>("2d");
+  const [town, setTown] = useState<Town | null>(null);
   const [speed, setSpeed] = useState<"walk" | "run">("walk");
   const [meters, setMeters] = useState(0);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
   const look = me ? loadLook(me.id) : DEFAULT_LOOK;
+
+  useEffect(() => {
+    let live = true;
+    loadTown(place.id).then((t) => live && setTown(t), () => live && setTown(null));
+    return () => {
+      live = false;
+    };
+  }, [place.id]);
 
   /** 위 머리띠: 장소 고르기 + 지금 장소 · 걸은 거리 (게임 화면 위 표시처럼) */
   const top = (m: number) => (
@@ -74,27 +91,26 @@ export default function WalkView() {
 
   return (
     <main className={`${shellPlain} h-dvh`}>
-      <TopBar
-        back="/shelf"
-        title="캐릭터 산책"
-        right={
-          <button type="button" className={`${choice(false)} min-h-11`} onClick={() => setMode(mode === "draw" ? "photo" : "draw")}>
-            {mode === "draw" ? "로드뷰" : "그림 지도"}
-          </button>
-        }
-      />
+      <TopBar back="/shelf" title="캐릭터 산책" />
 
-      {mode === "draw" ? (
-        <WorldStage key={place.id} world={WORLDS[place.id]} look={look} run={speed === "run"} onMeters={setMeters}>
-          {top(meters)}
-        </WorldStage>
-      ) : (
+      {mode === "photo" ? (
         <Stage view={view} look={look} pace={pace} hops={hops} ready={status === "ready"} turn={turn}>
           {top(steps)}
         </Stage>
+      ) : town?.id !== place.id ? (
+        <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
+      ) : mode === "2d" ? (
+        <TownStage2D key={place.id} town={town} look={look} run={speed === "run"} onMeters={setMeters}>
+          {top(meters)}
+        </TownStage2D>
+      ) : (
+        <TownStage3D key={place.id} town={town} look={look} run={speed === "run"} onMeters={setMeters}>
+          {top(meters)}
+        </TownStage3D>
       )}
 
-      {mode === "draw" ? <Segmented label="속도" items={SPEEDS} value={speed} onChange={setSpeed} strong /> : <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong />}
+      <Segmented label="보기" items={MODES} value={mode} onChange={setMode} />
+      {mode === "photo" ? <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong /> : <Segmented label="속도" items={SPEEDS} value={speed} onChange={setSpeed} strong />}
     </main>
   );
 }

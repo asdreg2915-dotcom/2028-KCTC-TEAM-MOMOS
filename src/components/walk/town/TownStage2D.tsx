@@ -1,0 +1,166 @@
+"use client";
+
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import Mascot from "@/components/shelf/Mascot";
+import type { Look } from "@/lib/shelf/look.ts";
+import { bbox, startOf, type Town, townStep } from "@/lib/walk/town";
+import type { Obj, Tree } from "@/lib/walk/world";
+import { StickRing, useStick } from "../useStick";
+import { Labels, Thing } from "../WorldArt";
+import BldgPoly from "./BldgPoly";
+import { TownGround, TownMiniMap } from "./TownGround";
+
+/** 화면에 그리는 배율 */
+const ZOOM = 0.7;
+/** 초당 그림 단위 */
+export const TOWN_SPEED = { walk: 110, run: 240 } as const;
+/** 이 크기 칸을 넘어갈 때만 화면에 그릴 물건을 다시 고름 */
+const CHUNK = 300;
+
+type Item = { base: bbox4; i: number; b?: Town["bldgs"][number]; o?: Obj };
+type bbox4 = [number, number, number, number];
+const TREE_KINDS: Tree["kind"][] = ["round", "round", "cherry", "pine"];
+
+/** 건물 · 나무 · 소품을 바닥선(남쪽 끝) 순서로 */
+function items(t: Town): (Item & { y: number })[] {
+  const out: (Item & { y: number })[] = [];
+  t.bldgs.forEach((b) => {
+    const bb = bbox(b.p);
+    out.push({ base: bb, y: bb[3], b, i: out.length });
+  });
+  for (let k = 0; k < t.trees.length; k += 2) {
+    const x = t.trees[k];
+    const y = t.trees[k + 1];
+    out.push({ base: [x - 34, y - 110, x + 34, y], y, o: { t: "tree", x, y, kind: TREE_KINDS[(x * 3 + y) % 4] }, i: out.length });
+  }
+  for (const p of t.props) out.push({ base: [p.x - 100, p.y - 140, p.x + 100, p.y + 20], y: p.y, o: { t: "prop", x: p.x, y: p.y, kind: p.k }, i: out.length });
+  return out.sort((a, z) => a.y - z.y);
+}
+
+/**
+ * 실물 지도 2D 산책: OSM · Overture 건물 발자국을 비스듬히 세운 동네를 조이스틱으로 걸음.
+ * 캐릭터 둘레만 그리고(칸이 바뀔 때만 다시 고름), 캐릭터보다 남쪽 물건은 앞 층에.
+ */
+export default function TownStage2D({ town, look, run, onMeters, children }: { town: Town; look: Look; run: boolean; onMeters: (m: number) => void; children?: ReactNode }) {
+  const box = useRef<HTMLElement>(null);
+  const cam = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLDivElement>(null);
+  const dot = useRef<SVGCircleElement>(null);
+  const start = useMemo(() => startOf(town), [town]);
+  const pos = useRef(start);
+  const runRef = useRef(run);
+  const meterCb = useRef(onMeters);
+  const all = useMemo(() => items(town), [town]);
+  const { read, stick, handlers } = useStick();
+  const [chunk, setChunk] = useState(() => [Math.floor(start.x / CHUNK), Math.floor(start.y / CHUNK)]);
+  const [heroY, setHeroY] = useState(start.y);
+  const [moving, setMoving] = useState(false);
+  const [back, setBack] = useState(true);
+  const [lean, setLean] = useState(0);
+
+  useEffect(() => {
+    runRef.current = run;
+    meterCb.current = onMeters;
+  });
+
+  const visible = useMemo(() => {
+    const vw = 1400;
+    const vh = 1700;
+    const cx = (chunk[0] + 0.5) * CHUNK;
+    const cy = (chunk[1] + 0.5) * CHUNK;
+    return all.filter((it) => it.base[2] > cx - vw && it.base[0] < cx + vw && it.base[3] > cy - vh && it.base[1] < cy + vh);
+  }, [all, chunk]);
+  const front = visible.findIndex((it) => it.y > heroY);
+  const split = front < 0 ? visible.length : front;
+
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    let dist = 0;
+    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, cx: -1, cy: -1 };
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const { x: ix, y: iy } = read();
+      const mag = Math.min(1, Math.hypot(ix, iy));
+      const p = pos.current;
+      let moved = 0;
+      if (mag > 0.15) {
+        const sp = TOWN_SPEED[runRef.current ? "run" : "walk"] * Math.max(0.45, mag) * dt;
+        const n = townStep(town, p, (ix / mag) * sp, (iy / mag) * sp);
+        moved = Math.hypot(n.x - p.x, n.y - p.y);
+        pos.current = n;
+        dist += moved;
+        const isBack = iy < 0 && Math.abs(iy) > Math.abs(ix) * 0.5;
+        if (isBack !== seen.back) setBack((seen.back = isBack));
+        const l = ix > 0.3 ? 8 : ix < -0.3 ? -8 : 0;
+        if (l !== seen.lean) setLean((seen.lean = l));
+      } else if (seen.lean !== 0) setLean((seen.lean = 0));
+      if (moved > 0.01 !== seen.moving) setMoving((seen.moving = moved > 0.01));
+      const { x, y } = pos.current;
+      const el = box.current;
+      const vw = (el?.clientWidth ?? 390) / ZOOM;
+      const vh = (el?.clientHeight ?? 600) / ZOOM;
+      const fit = (c: number, view: number, size: number) => (size <= view ? (size - view) / 2 : Math.min(Math.max(c, 0), size - view));
+      const cx = fit(x - vw / 2, vw, town.w);
+      const cy = fit(y - vh * 0.58, vh, town.h);
+      if (cam.current) cam.current.style.transform = `scale(${ZOOM}) translate3d(${-cx}px, ${-cy}px, 0)`;
+      const at = `translate3d(${x - 40}px, ${y - 76}px, 0)`;
+      if (hero.current) hero.current.style.transform = at;
+      if (ghost.current) ghost.current.style.transform = at;
+      dot.current?.setAttribute("cx", String(x));
+      dot.current?.setAttribute("cy", String(y));
+      const ry = Math.round(y);
+      if (ry !== seen.y) setHeroY((seen.y = ry));
+      const kx = Math.floor(x / CHUNK);
+      const ky = Math.floor(y / CHUNK);
+      if (kx !== seen.cx || ky !== seen.cy) {
+        [seen.cx, seen.cy] = [kx, ky];
+        setChunk([kx, ky]);
+      }
+      const m = Math.floor(dist / town.upm);
+      if (m !== seen.m) meterCb.current((seen.m = m));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [town, read]);
+
+  const motion = moving ? (run ? "walk-run" : "walk-step") : "idle-wait";
+  const layer = { width: town.w, height: town.h, viewBox: `0 0 ${town.w} ${town.h}` };
+  const draw = (it: Item) => (it.b ? <BldgPoly key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />);
+
+  return (
+    <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers}>
+      <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w, height: town.h }}>
+        <svg {...layer} className="absolute inset-0" aria-hidden>
+          <TownGround town={town} />
+          {visible.slice(0, split).map(draw)}
+        </svg>
+        <div ref={hero} className="absolute top-0 left-0 flex w-20 flex-col items-center">
+          <div className="relative z-10 transition-transform duration-300 ease-out" style={{ transform: `rotate(${lean}deg)` }}>
+            <div className={`idle ${motion}`}>
+              <Mascot look={look} back={back} className="size-20" />
+            </div>
+          </div>
+          <div className={`idle-shadow ${motion} -mt-3 h-3 w-14 rounded-full bg-text/25`} />
+        </div>
+        <svg {...layer} className="absolute inset-0" aria-hidden>
+          {visible.slice(split).map(draw)}
+          <Labels labels={town.labels.map((l) => ({ x: l.x, y: l.y, text: l.t }))} />
+        </svg>
+        {/* 건물 뒤로 가도 어디 있는지 보이게 흐린 그림자 캐릭터를 맨 위에 한 번 더 */}
+        <div ref={ghost} className="absolute top-0 left-0 w-20 opacity-35" aria-hidden>
+          <div className={`idle ${motion}`} style={{ transform: `rotate(${lean}deg)` }}>
+            <Mascot look={look} back={back} className="size-20" />
+          </div>
+        </div>
+      </div>
+      <StickRing stick={stick} />
+      <TownMiniMap town={town} dot={dot} />
+      <p className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-surface/85 px-2 text-cap text-sub">{town.src}</p>
+      {children}
+    </section>
+  );
+}
