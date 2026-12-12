@@ -66,3 +66,9 @@ for (const place of WALK_PLACES) {
     assert.ok(n / (cols * rows) > 0.3, `걸을 수 있는 곳 ${Math.round((n / (cols * rows)) * 100)}%`);
   });
 }
+
+test("서버의 장소 범위(areas.ts)가 데이터 만들기 범위(osm-places.mjs)와 같다", async () => {
+  const { WALK_AREAS } = await import("../src/lib/walk/areas.ts");
+  const { AREAS } = await import("../scripts/osm-places.mjs");
+  assert.deepEqual(WALK_AREAS.map((a) => ({ ...a })), AREAS);
+});
