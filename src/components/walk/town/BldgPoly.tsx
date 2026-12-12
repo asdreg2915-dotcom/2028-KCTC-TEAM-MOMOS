@@ -1,12 +1,16 @@
 import { memo } from "react";
 import { bbox, bldgTall, type TownBldg } from "@/lib/walk/town";
+import { pen } from "./frontParts";
 import { pickRoof, pickWall } from "./palette";
+import { Bands, Mullions, Roller, RoofTop, Sign, Tank, WallAwning, Windows } from "./polyParts";
 
-const pen = { stroke: "var(--pen)", strokeWidth: 2.4, strokeLinejoin: "round" as const };
+const AWNING = ["alt", "teal", "sage", "tangerine", "navy", "rose"];
+const TEX: Partial<Record<TownBldg["k"], string>> = { villa: "url(#wp-brick)", factory: "url(#wp-metal)", shed: "url(#wp-metal)", tower: "url(#wp-glass)" };
 
 /**
  * 실물 지도 건물 한 채(비스듬히 내려다본 모양): 발자국을 앞면 높이만큼 위로 올린 지붕 +
- * 남쪽(보는 쪽)을 향한 벽만 그림. 벽에는 층마다 창, 가게 이름 · 모모스커피 간판
+ * 남쪽(보는 쪽)을 향한 벽만 그림. 종류마다: 빌라 벽돌 · 아파트 발코니 띠와 옥상 계단실 · 고층 유리와 안테나 ·
+ * 상가 1층 차양과 간판 · 공장 톱니 지붕과 굴뚝 · 창고 셔터 · 교회 첨탑 · 학교 깃발 · 주택 기와와 용마루
  */
 export default memo(function BldgPoly({ b, upm }: { b: TownBldg; upm: number }) {
   const p = b.p;
@@ -37,68 +41,33 @@ export default memo(function BldgPoly({ b, upm }: { b: TownBldg; upm: number }) 
   const [x0, , x1] = bbox(p);
   const sign = b.k === "momos" ? "MOMOS COFFEE" : b.k === "shop" && b.n && x1 - x0 > 12 * upm ? b.n.slice(0, 8) : null;
 
+  const [, y0, , y3] = bbox(p);
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y3) / 2 - T;
+  const r = Math.min(x1 - x0, y3 - y0) / 2;
+  const k = b.k;
+  const glass = k === "shop" || k === "apt" || k === "villa" || k === "civic" || k === "house";
+
   return (
     <g>
       {walls.map((w) => (
         <g key={w.key}>
           <path d={w.d} fill={wall} {...pen} />
+          {TEX[k] && <path d={w.d} fill={TEX[k]} />}
           {w.side && <path d={w.d} fill="var(--charcoal)" opacity={0.14} />}
-          {floors > 0 && <Windows w={w} T={T} floors={floors} upm={upm} glass={b.k === "shop" || b.k === "apt"} />}
+          {k === "tower" ? <Mullions w={w} T={T} upm={upm} /> : k !== "factory" && k !== "shed" && floors > 0 && <Windows w={w} T={T} floors={floors} upm={upm} glass={glass} />}
+          {k === "apt" && floors > 2 && <Bands w={w} T={T} floors={floors} band={`var(--${pickRoof(b) === "stone" ? "teal" : "clay"})`} />}
         </g>
       ))}
-      <path d={`M${top}Z`} fill={roof} {...pen} />
-      {b.k === "shed" && <path d={`M${top}Z`} fill="url(#wp-metal)" opacity={0.6} />}
-      {b.k === "house" && <path d={`M${top}Z`} fill="url(#wp-tile)" opacity={0.5} />}
-      {b.k === "apt" && b.lv >= 5 && <Tank x={(x0 + x1) / 2} y={(bbox(p)[1] + bbox(p)[3]) / 2 - T} />}
-      {front && sign && <Sign w={front} text={sign} momos={b.k === "momos"} />}
+      {front && (k === "shop" || k === "momos") && <WallAwning w={front} color={k === "momos" ? "var(--alt)" : `var(--${AWNING[Math.abs((p[0] * 3 + p[1] * 5) | 0) % AWNING.length]})`} />}
+      {front && (k === "shed" || k === "factory") && Math.hypot(front.bx - front.ax, front.by - front.ay) > 8 * upm && <Roller w={front} T={T} />}
+      <path d={`M${top}Z`} fill={roof} {...pen} strokeWidth={k === "temple" ? 4 : 2.4} />
+      {(k === "shed" || k === "factory") && <path d={`M${top}Z`} fill="url(#wp-metal)" opacity={0.6} />}
+      {k === "house" && <path d={`M${top}Z`} fill="url(#wp-tile)" opacity={0.5} />}
+      {k === "temple" && <path d={`M${top}Z`} fill="url(#wp-tile)" opacity={0.7} />}
+      {r > 3 * upm && <RoofTop k={k} cx={cx} cy={cy} r={r} />}
+      {k === "villa" && b.lv >= 3 && r > 2 * upm && <Tank x={cx} y={cy} />}
+      {front && sign && <Sign w={front} text={sign} momos={k === "momos"} />}
     </g>
   );
 });
-
-type Wall = { ax: number; ay: number; bx: number; by: number };
-const at = (w: Wall, u: number, v: number) => `${w.ax + (w.bx - w.ax) * u} ${w.ay + (w.by - w.ay) * u - v}`;
-
-/** 층마다 창(벽 길이 4m 마다 하나, 한 벽에 최대 6열) */
-function Windows({ w, T, floors, upm, glass }: { w: Wall; T: number; floors: number; upm: number; glass: boolean }) {
-  const len = Math.hypot(w.bx - w.ax, w.by - w.ay);
-  const cols = Math.min(6, Math.floor(len / (4 * upm)));
-  if (cols < 1) return null;
-  const rows = Math.min(floors, 7);
-  const fh = (T - 8) / rows;
-  const d: string[] = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const u0 = (c + 0.3) / cols;
-      const u1 = (c + 0.7) / cols;
-      const v0 = 6 + r * fh + fh * 0.3;
-      const v1 = 6 + r * fh + fh * 0.75;
-      d.push(`M${at(w, u0, v0)}L${at(w, u1, v0)}L${at(w, u1, v1)}L${at(w, u0, v1)}Z`);
-    }
-  return <path d={d.join("")} fill={glass ? "var(--sky)" : "var(--sky-deep)"} stroke="var(--pen)" strokeWidth={1.4} opacity={0.85} />;
-}
-
-/** 옥상 물탱크(부산 동네 지붕) */
-function Tank({ x, y }: { x: number; y: number }) {
-  return (
-    <g>
-      <rect x={x - 9} y={y - 16} width={18} height={16} rx={4} fill="var(--sky)" {...pen} strokeWidth={1.8} />
-      <ellipse cx={x} cy={y - 16} rx={9} ry={3} fill="var(--porcelain)" {...pen} strokeWidth={1.6} />
-    </g>
-  );
-}
-
-/** 가장 긴 앞벽 1층 위에 간판(모모스커피는 코랄 차양까지) */
-function Sign({ w, text, momos }: { w: Wall; text: string; momos: boolean }) {
-  const mx = (w.ax + w.bx) / 2;
-  const my = (w.ay + w.by) / 2;
-  const wd = Math.min(Math.hypot(w.bx - w.ax, w.by - w.ay) * 0.9, text.length * 13 + 24);
-  return (
-    <g>
-      {momos && <path d={`M${at(w, 0.1, 4)}L${at(w, 0.9, 4)}L${at(w, 0.9, 16)}L${at(w, 0.1, 16)}Z`} fill="var(--alt)" {...pen} strokeWidth={1.6} />}
-      <rect x={mx - wd / 2} y={my - 44} width={wd} height={22} rx={5} fill={momos ? "var(--espresso)" : "var(--porcelain)"} {...pen} strokeWidth={1.8} />
-      <text x={mx} y={my - 28} textAnchor="middle" fontSize={14} fontWeight={800} fill={momos ? "var(--porcelain)" : "var(--pen)"}>
-        {text}
-      </text>
-    </g>
-  );
-}

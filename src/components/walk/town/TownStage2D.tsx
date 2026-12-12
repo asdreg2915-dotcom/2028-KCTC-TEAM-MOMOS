@@ -7,6 +7,7 @@ import { bbox, startOf, type Town, townStep } from "@/lib/walk/town";
 import type { Obj, Tree } from "@/lib/walk/world";
 import { StickRing, useStick } from "../useStick";
 import { Labels, Thing } from "../WorldArt";
+import BldgFront from "./BldgFront";
 import BldgPoly from "./BldgPoly";
 import { TownGround, TownMiniMap } from "./TownGround";
 
@@ -38,10 +39,10 @@ function items(t: Town): (Item & { y: number })[] {
 }
 
 /**
- * 실물 지도 2D 산책: OSM · Overture 건물 발자국을 비스듬히 세운 동네를 조이스틱으로 걸음.
+ * 실물 지도 2D 산책: 건물 발자국을 비스듬히 세운 동네(flat 이면 맨 처음 그림 지도처럼 정면 그림 건물)를 조이스틱으로 걸음.
  * 캐릭터 둘레만 그리고(칸이 바뀔 때만 다시 고름), 캐릭터보다 남쪽 물건은 앞 층에.
  */
-export default function TownStage2D({ town, look, run, onMeters, children }: { town: Town; look: Look; run: boolean; onMeters: (m: number) => void; children?: ReactNode }) {
+export default function TownStage2D({ town, look, run, flat, onMeters, children }: { town: Town; look: Look; run: boolean; flat?: boolean; onMeters: (m: number) => void; children?: ReactNode }) {
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
@@ -129,7 +130,8 @@ export default function TownStage2D({ town, look, run, onMeters, children }: { t
 
   const motion = moving ? (run ? "walk-run" : "walk-step") : "idle-wait";
   const layer = { width: town.w, height: town.h, viewBox: `0 0 ${town.w} ${town.h}` };
-  const draw = (it: Item) => (it.b ? <BldgPoly key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />);
+  const Bldg = flat ? BldgFront : BldgPoly;
+  const draw = (it: Item) => (it.b ? <Bldg key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />);
 
   return (
     <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers}>

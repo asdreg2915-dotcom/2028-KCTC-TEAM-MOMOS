@@ -5,7 +5,9 @@
  */
 export type TownArea = { k: "lawn" | "forest" | "sand" | "water" | "pave" | "land"; p: number[]; sea?: 1 };
 export type TownRoad = { k: "major" | "road" | "foot" | "rail" | "river"; w: number; p: number[]; b?: 1; l?: number };
-export type TownBldg = { p: number[]; lv: number; k: "momos" | "shed" | "house" | "apt" | "temple" | "shop" | "roof" | "box"; n?: string };
+export type TownBldg = { p: number[]; lv: number; k: BldgKind; n?: string };
+/** 건물 종류: 단독주택 · 빌라(다세대) · 아파트 · 고층(업무 · 숙박) · 상가(근린생활) · 공장 · 창고 · 교회 · 절 · 학교 등 공공 · 지붕만 · 기타 · 모모스 */
+export type BldgKind = "momos" | "house" | "villa" | "apt" | "tower" | "shop" | "factory" | "shed" | "church" | "temple" | "civic" | "roof" | "box";
 export type TownProp = { k: "bench" | "vending" | "trash" | "busstop" | "lamp" | "boat" | "ship"; x: number; y: number };
 export type Town = {
   id: string;

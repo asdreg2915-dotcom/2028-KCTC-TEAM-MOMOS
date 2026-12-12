@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { bldgTall, type Town, type TownArea, type TownRoad } from "@/lib/walk/town";
-import { pickRoof, pickWall } from "./palette";
+import type { Town, TownArea, TownRoad } from "@/lib/walk/town";
+import { buildBuildings } from "./bldg3d";
 
 /**
  * 실물 지도 3D 장면(2D 와 같은 데이터): 1 = 1m, x = 동쪽, z = 남쪽, y = 위.
- * 건물은 발자국을 세운 덩어리 하나로 합치고(색은 꼭짓점마다), 펜 선 테두리를 얹어 손그림 느낌.
+ * 건물은 종류별 모양(bldg3d.ts: 벽 무늬 · 지붕 꾸밈)으로 합치고, 펜 선 테두리를 얹어 손그림 느낌.
  * 나무는 인스턴스(줄기 + 동글한 잎). 색은 CSS 그림 토큰을 읽어 쓴다(코드에 색 값 없음).
  */
 const css = (name: string) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || "gray");
@@ -92,37 +92,10 @@ export function buildScene(t: Town): Built {
   const ground = new THREE.Mesh(mergeGeometries(groundParts), new THREE.MeshLambertMaterial({ vertexColors: true }));
   scene.add(ground);
 
-  const bparts: THREE.BufferGeometry[] = [];
-  for (const b of t.bldgs) {
-    const depth = b.k === "roof" ? 3 : bldgTall(b, t.upm) / t.upm;
-    const g = new THREE.ExtrudeGeometry(shape(b.p, t.upm), { depth, bevelEnabled: false });
-    g.rotateX(-Math.PI / 2);
-    g.deleteAttribute("uv");
-    const roof = css(pickRoof(b));
-    const wall = css(pickWall(b));
-    const n = g.getAttribute("position").count;
-    const col = new Float32Array(n * 3);
-    // ExtrudeGeometry 묶음: 0 = 위 · 아래 뚜껑(지붕), 1 = 옆면(벽)
-    for (const grp of g.groups) {
-      const c = grp.materialIndex === 0 ? roof : wall;
-      for (let i = grp.start; i < grp.start + grp.count; i++) col.set([c.r, c.g, c.b], (g.index ? g.index.getX(i) : i) * 3);
-    }
-    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    bparts.push(g.index ? g.toNonIndexed() : g);
-  }
   const mats: THREE.Material[] = [ground.material as THREE.Material];
   const geos: THREE.BufferGeometry[] = [ground.geometry];
-  if (bparts.length) {
-    const merged = mergeGeometries(bparts);
-    merged.clearGroups();
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    scene.add(new THREE.Mesh(merged, mat));
-    const edges = new THREE.EdgesGeometry(merged, 30);
-    const lmat = new THREE.LineBasicMaterial({ color: css("pen") });
-    scene.add(new THREE.LineSegments(edges, lmat));
-    mats.push(mat, lmat);
-    geos.push(merged, edges);
-  }
+  const bldgs = buildBuildings(t, css);
+  scene.add(...bldgs.objects);
 
   const n = t.trees.length / 2;
   if (n) {
@@ -155,6 +128,7 @@ export function buildScene(t: Town): Built {
     dispose: () => {
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
+      bldgs.dispose();
     },
   };
 }

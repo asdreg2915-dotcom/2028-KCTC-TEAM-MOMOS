@@ -75,3 +75,13 @@ test("서버의 장소 범위(areas.ts)가 데이터 만들기 범위(osm-places
   const { AREAS } = await import("../scripts/osm-places.mjs");
   assert.deepEqual(WALK_AREAS.map((a) => ({ ...a })), AREAS);
 });
+
+test("건물 종류가 정해진 것만 쓰이고, 동네마다 여러 종류(아파트 · 주택 · 상가 등)로 나뉜다", () => {
+  const KINDS = ["momos", "house", "villa", "apt", "tower", "shop", "factory", "shed", "church", "temple", "civic", "roof", "box"];
+  for (const place of WALK_PLACES) {
+    const t: Town = JSON.parse(readFileSync(new URL(`../public/walk/${place.id}.json`, import.meta.url), "utf8"));
+    const kinds = new Set(t.bldgs.map((b) => b.k));
+    for (const k of kinds) assert.ok(KINDS.includes(k), `${place.name}: 모르는 종류 ${k}`);
+    assert.ok(kinds.size >= 4, `${place.name}: 종류 ${[...kinds].join(", ")}`);
+  }
+});

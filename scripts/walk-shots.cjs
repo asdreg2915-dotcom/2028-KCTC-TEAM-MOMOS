@@ -36,16 +36,16 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   for (const name of PLACES) {
     const i = ALL.indexOf(name) + 1;
     await p.getByRole("button", { name, exact: true }).click();
-    for (const mode of ["2D 지도", "3D 지도"]) {
+    for (const mode of ["평면", "2D", "3D"]) {
       await p.getByRole("radio", { name: mode }).click();
       await p.waitForTimeout(1500);
-      await p.screenshot({ path: `${PRE}/${TAG}-${i}-${name}-${mode.slice(0, 2)}.png` });
+      await p.screenshot({ path: `${PRE}/${TAG}-${i}-${name}-${mode}.png` });
       const before = await meter();
       await drag(0, -60, 1500);
       await p.waitForTimeout(300);
       console.log(`${name} ${mode}: 걸은 거리 ${before} → ${await meter()}`);
     }
-    await p.getByRole("radio", { name: "2D 지도" }).click();
+    await p.getByRole("radio", { name: "평면" }).click();
   }
   await b.close();
   if (errs.length) {

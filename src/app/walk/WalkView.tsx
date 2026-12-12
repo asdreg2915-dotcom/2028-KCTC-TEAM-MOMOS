@@ -27,10 +27,11 @@ const PACES: { key: Pace; label: string }[] = [
   { key: "run", label: "달리기" },
 ];
 
-type Mode = "2d" | "3d" | "photo";
+type Mode = "flat" | "2d" | "3d" | "photo";
 const MODES: { key: Mode; label: string }[] = [
-  { key: "2d", label: "2D 지도" },
-  { key: "3d", label: "3D 지도" },
+  { key: "flat", label: "평면" },
+  { key: "2d", label: "2D" },
+  { key: "3d", label: "3D" },
   { key: "photo", label: "로드뷰" },
 ];
 
@@ -41,7 +42,7 @@ const SPEEDS: { key: "walk" | "run"; label: string }[] = [
 
 /**
  * 캐릭터 산책(모모스커피 근처 · 도모헌 · 북항 · 온천천).
- * 2D · 3D 지도 = OpenStreetMap · Overture 실물 데이터(건물 · 길 · 물 · 공원)를 우리 그림으로 다시 짠 동네를 끌어서 걸어 다님.
+ * 평면(정면 그림 건물) · 2D(비스듬) · 3D 지도 = 브이월드 · OpenStreetMap · Overture 실물 데이터(건물 · 길 · 물 · 공원)를 우리 그림으로 다시 짠 동네를 끌어서 걸어 다님.
  * '로드뷰' = 카카오 로드뷰 사진 속을 걷기(띄우기만, 저장 · 공유 안 함 — 카카오 데이터는 지도 만들기에 쓰지 않음)
  */
 export default function WalkView() {
@@ -49,7 +50,7 @@ export default function WalkView() {
   const me = db ? activeProfile(db) : null;
   const [placeId, setPlaceId] = useState(WALK_PLACES[0].id);
   const [pace, setPace] = useState<Pace>("stop");
-  const [mode, setMode] = useState<Mode>("2d");
+  const [mode, setMode] = useState<Mode>("flat");
   const [town, setTown] = useState<Town | null>(null);
   const [speed, setSpeed] = useState<"walk" | "run">("walk");
   const [meters, setMeters] = useState(0);
@@ -99,8 +100,8 @@ export default function WalkView() {
         </Stage>
       ) : town?.id !== place.id ? (
         <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
-      ) : mode === "2d" ? (
-        <TownStage2D key={place.id} town={town} look={look} run={speed === "run"} onMeters={setMeters}>
+      ) : mode !== "3d" ? (
+        <TownStage2D key={`${place.id}-${mode}`} town={town} look={look} run={speed === "run"} flat={mode === "flat"} onMeters={setMeters}>
           {top(meters)}
         </TownStage2D>
       ) : (

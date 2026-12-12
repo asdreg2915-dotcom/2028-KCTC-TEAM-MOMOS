@@ -105,12 +105,13 @@ function vworldBldgs(id, P) {
   if (!existsSync(file)) return [];
   const out = [];
   for (const it of JSON.parse(readFileSync(file, "utf8")).items) {
-    const t = { building: "yes", ...(it.f > 0 ? { "building:levels": it.f } : {}), ...(it.n ? { name: it.n } : {}) };
-    if (/아파트|apt/i.test(it.n)) t.building = "apartments";
+    const f = it.f > 0 ? it.f : it.h > 0 ? Math.max(1, Math.round(it.h / 3.2)) : 0;
+    const t = { building: "yes", ...(f ? { "building:levels": f } : {}), ...(it.n ? { name: it.n } : {}) };
     for (const ring of it.g) {
       if (ring.length < 4) continue;
       const p = ring.slice(0, -1).flatMap(([lon, lat]) => P({ lon, lat }));
-      out.push({ p, lv: levels(t), k: bkind(t), ...(it.n ? { n: it.n } : {}) });
+      const lv = levels(t);
+      out.push({ p, lv, k: useKind(it.u, lv, polyArea(p) / (UPM * UPM), it.n ?? ""), ...(it.n ? { n: it.n } : {}) });
     }
   }
   return out;
@@ -140,14 +141,47 @@ function levels(t) {
 
 function bkind(t) {
   const b = t.building;
-  if (/모모스|momos/i.test(t.name ?? "")) return "momos";
-  if (["warehouse", "industrial", "hangar", "shed"].includes(b)) return "shed";
-  if (["house", "detached", "semidetached_house", "residential"].includes(b)) return "house";
-  if (b === "apartments") return "apt";
-  if (["church", "temple", "chapel", "shrine"].includes(b)) return "temple";
-  if (["commercial", "retail", "office", "hotel", "train_station", "transportation"].includes(b)) return "shop";
+  const n = t.name ?? "";
+  if (/모모스|momos/i.test(n)) return "momos";
+  if (/교회|성당|church/i.test(n) || ["church", "chapel", "cathedral"].includes(b)) return "church";
+  if (/[사암]$|사찰|temple/i.test(n) || ["temple", "shrine"].includes(b)) return "temple";
+  if (["industrial", "factory", "manufacture"].includes(b)) return "factory";
+  if (["warehouse", "hangar", "shed", "storage_tank", "garage", "garages"].includes(b)) return "shed";
+  if (["house", "detached", "semidetached_house"].includes(b)) return "house";
+  if (b === "apartments" || /아파트/.test(n)) return levels(t) >= 6 ? "apt" : "villa";
+  if (b === "residential") return levels(t) >= 6 ? "apt" : levels(t) >= 3 ? "villa" : "house";
+  if (["school", "university", "college", "kindergarten", "hospital", "public", "civic", "government", "train_station", "transportation"].includes(b)) return "civic";
+  if (["office", "hotel"].includes(b)) return levels(t) >= 6 ? "tower" : "shop";
+  if (["commercial", "retail", "supermarket"].includes(b)) return levels(t) >= 8 ? "tower" : "shop";
   if (b === "roof") return "roof";
-  return "box";
+  return levels(t) >= 12 ? "tower" : "box";
+}
+
+/** 브이월드 건축물 용도 코드(대분류) + 층수 · 넓이(m²) · 이름 → 그림 종류 */
+function useKind(u, lv, m2, n) {
+  if (/모모스|momos/i.test(n)) return "momos";
+  if (/교회|성당/.test(n)) return "church";
+  if (/아파트|맨션|타운/.test(n) && lv >= 6) return "apt";
+  switch (u) {
+    case "01000": return lv >= 3 ? "villa" : "house"; // 단독주택(다가구 포함)
+    case "02000": return lv >= 6 ? "apt" : "villa"; // 공동주택
+    case "03000": case "04000": case "07000": return lv >= 8 ? "tower" : "shop"; // 근린생활 · 판매
+    case "14000": case "15000": case "16000": return lv >= 6 ? "tower" : "shop"; // 업무 · 숙박 · 위락
+    case "06000": return /[사암]$|절/.test(n) ? "temple" : "church"; // 종교
+    case "17000": return "factory";
+    case "18000": case "19000": case "20000": case "21000": case "22000": case "26000": return "shed"; // 창고 · 위험물 · 자동차 · 동식물 · 발전
+    case "05000": case "08000": case "09000": case "10000": case "11000": case "12000": case "13000": case "24000": case "25000": return "civic"; // 문화 · 운수 · 의료 · 교육 · 노유자 · 수련 · 운동 · 국방 · 방송
+  }
+  if (lv >= 12) return "tower";
+  if (lv <= 2 && m2 > 600) return "shed";
+  if (lv <= 2 && m2 < 140) return "house";
+  return lv >= 3 && m2 < 400 ? "villa" : "box";
+}
+
+function polyArea(p) {
+  let a = 0;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
+  return Math.abs(a / 2);
 }
 
 const only = process.argv.slice(2);

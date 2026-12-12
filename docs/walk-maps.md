@@ -1,10 +1,10 @@
 # 산책 지도 넓히기 — 에이전트용 작업 안내
 
-`/walk` 산책 지도는 **실물 위치 데이터를 우리 그림으로 다시 짠 동네**다(2D · 3D 둘 다 같은 데이터). 이 문서 하나로 새 세션(사람이 시키든, 매일 도는 예약 작업이든)이 이어서 넓히고 다듬는다. 한 번에 '할 일 목록'의 한 항목만 하고, 끝나면 '끝내기'를 다 지킨다.
+`/walk` 산책 지도는 **실물 위치 데이터를 우리 그림으로 다시 짠 동네**다(평면 · 2D · 3D 모두 같은 데이터). 이 문서 하나로 새 세션(사람이 시키든, 매일 도는 예약 작업이든)이 이어서 넓히고 다듬는다. 한 번에 '할 일 목록'의 한 항목만 하고, 끝나면 '끝내기'를 다 지킨다.
 
 ## 바로 붙여 넣는 요청문
 
-> `docs/walk-maps.md`를 읽고 따라. '할 일 목록'에서 아직 안 한 것 중 맨 위 하나를 골라 산책 지도(2D · 3D)를 넓히거나 다듬어줘. 끝내기 절차대로 검사 · 캡처 · 커밋 · 푸시하고 할 일 목록을 갱신해.
+> `docs/walk-maps.md`를 읽고 따라. '할 일 목록'에서 아직 안 한 것 중 맨 위 하나를 골라 산책 지도(평면 · 2D · 3D)를 넓히거나 다듬어줘. 끝내기 절차대로 검사 · 캡처 · 커밋 · 푸시하고 할 일 목록을 갱신해.
 
 ## 데이터 (실물 → 그림)
 
@@ -15,7 +15,7 @@
   1. `scripts/osm-places.mjs` — 장소마다 가운데 좌표(가게 자리) + 가로 · 세로 반폭(m). **넓히기 = hx · hy 키우기, 새 장소 = 줄 추가**(+ `src/lib/walk/places.ts` 에도 같은 id).
   2. `pip install pyarrow shapely` → `python3 scripts/overture_fetch.py [id…]` — 건물 · 길 · 물(바다 포함) · 땅 · 공원 · 시설을 장소 상자로 잘라 `.cache/overture/<id>.json`(git 제외). 파일 색인은 `.cache/overture/index-<release>.json` 에 남아 다음엔 빠름(처음엔 몇 분).
   3. `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt node scripts/vworld_fetch.mjs [id…]` — 배포된 서버에서 그 장소 건물을 받아 `.cache/vworld/<id>.json`(git 제외). **서버는 `src/lib/walk/areas.ts` 범위만 받으므로, 범위를 넓히면 `osm-places.mjs` 와 `areas.ts` 를 같이 고치고(테스트가 검사) 먼저 푸시 → 배포 끝난 뒤에 받는다.** 받기가 안 되면(서버 오류 등) 이 단계는 건너뛰어도 Overture 건물로 지도가 만들어진다.
-  4. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무, 큰길 가로수, 바다에 배, 길 · 공원 이름표, 모모스 간판). 건물 종류 · 층수는 `osm-build.mjs` 의 `bkind` · `levels`. 브이월드 캐시가 있으면 그 건물을 쓰고, 가운데가 그 안에 들어가지 않는 Overture 건물(과 모모스 건물)만 덧붙인다(`vworldBldgs`).
+  4. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무, 큰길 가로수, 바다에 배, 길 · 공원 이름표, 모모스 간판). 건물 종류 · 층수는 `osm-build.mjs` 의 `useKind`(브이월드 용도 코드) · `bkind`(Overture) · `levels`. 종류를 늘리면 `BldgKind`(town.ts) · `palette.ts` · 평면 `BldgFront` · 2D `BldgPoly`/`polyParts` · 3D `bldg3d.ts` 를 같이 고친다. 브이월드 캐시가 있으면 그 건물을 쓰고, 가운데가 그 안에 들어가지 않는 Overture 건물(과 모모스 건물)만 덧붙인다(`vworldBldgs`).
 - 실물 좌표 찾기(가게 · 명소): Overture places 테마에서 이름으로 찾는다(예: '모모스 로스터리&커피바' 35.0962, 129.0425).
 
 ## 코드
@@ -24,9 +24,10 @@
 |---|---|
 | 데이터 모양 · 부딪힘(건물 · 물 · 다리 · 나무) · 시작 자리 · 높이 | `src/lib/walk/town.ts` |
 | 2D 화면(비스듬히 내려다봄, 캐릭터 둘레만 그림, 남쪽 물건은 앞 층, 가려지면 흐린 캐릭터) | `src/components/walk/town/TownStage2D.tsx` |
-| 2D 건물(지붕 · 남쪽 벽 · 창 · 물탱크 · 간판) / 색 | `town/BldgPoly.tsx` / `town/palette.ts`(2D · 3D 공용) |
+| 평면 건물(정면 그림, 종류별) / 조각 | `town/BldgFront.tsx` / `town/frontParts.tsx` (`TownStage2D flat`) |
+| 2D 건물(지붕 · 남쪽 벽 · 종류별 벽 무늬 · 지붕 꾸밈) / 색 | `town/BldgPoly.tsx` + `town/polyParts.tsx` / `town/palette.ts`(공용) |
 | 2D 바닥 · 길 · 미니맵 | `town/TownGround.tsx` |
-| 3D 화면(three.js, 뒤따라가는 카메라, 벽 앞에서 당겨짐) / 3D 장면 | `town/TownStage3D.tsx` / `town/scene3d.ts` |
+| 3D 화면(three.js, 뒤따라가는 카메라, 벽 앞에서 당겨짐) / 3D 장면 / 3D 건물(벽 무늬 텍스처 · 지붕 꾸밈) | `town/TownStage3D.tsx` / `town/scene3d.ts` / `town/bldg3d.ts` |
 | 조작(조이스틱 · 키보드) | `walk/useStick.tsx` |
 | 나무 · 소품 그림(새 소품은 여기) | `walk/WorldArt.tsx` · `WorldProps.tsx` · `StreetProps.tsx`, 종류 `lib/walk/world.ts` |
 
@@ -41,13 +42,14 @@
 
 1. `npm test` — `tests/town.test.ts`: 모든 장소 데이터가 있고, 시작 자리가 막히지 않았고, 30% 넘게 걸어 다닐 수 있는지.
 2. `npm run build` — 디자인 규칙 통과.
-3. `PORT=3123 npx next start &` 뒤 `node scripts/walk-shots.cjs <번호> [장소 이름…]` → `.preview/<번호>-*-2D.png` · `-3D.png`. 열어서 확인(건물이 길 · 물을 덮음, 글자 겹침, 캐릭터 안 보임, 3D 가 벽만 보임)하고 바뀐 장소 캡처를 사용자에게 보낸다. 서버는 그 프로세스만 끈다.
+3. `PORT=3123 npx next start &` 뒤 `node scripts/walk-shots.cjs <번호> [장소 이름…]` → `.preview/<번호>-*-평면.png` · `-2D.png` · `-3D.png`. 열어서 확인(건물이 길 · 물을 덮음, 글자 겹침, 캐릭터 안 보임, 3D 가 벽만 보임)하고 바뀐 장소 캡처를 사용자에게 보낸다. 서버는 그 프로세스만 끈다.
 4. `CLAUDE.md` '캐릭터 산책' 줄과 아래 할 일 목록 갱신 → 커밋 → `claude/sweet-hawking-ll3ypp` 에 푸시(자동 배포) → `gh api repos/asdreg2915-dotcom/2028-kctc-team-momos/commits/<sha>/status` 로 배포 성공 확인.
 
 ## 할 일 목록 (위에서부터, 하면 [x])
 
 - [x] 실물 데이터(Overture) 6곳 2D · 3D, 미니맵, 출처 표시
-- [ ] 3D: 벽에 층마다 창(텍스처 또는 얇은 상자), 지붕 물탱크, 모모스 간판 · 코랄 차양
+- [x] 건물 종류(브이월드 용도) · 평면 보기 · 2D/3D 종류별 모양(3D 창 무늬 · 첨탑 · 굴뚝 · 경사 지붕)
+- [ ] 3D: 모모스 간판 · 코랄 차양, 빌라 옥상 물탱크, 상가 1층 차양
 - [ ] 3D: 캐릭터를 3D 안 그림(스프라이트)으로 넣어 건물 뒤로 가려지게, 카메라를 손가락으로 돌리기
 - [ ] 영도: 범위를 서쪽 영도대교 · 깡깡이마을까지(hx 키우기), 바다에 배 더, 부두 크레인 소품
 - [ ] 온천장: 북쪽 금강공원 · 허심청까지, 고가 도시철도(railway bridge)를 머리 위 다리로
