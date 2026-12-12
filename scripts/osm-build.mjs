@@ -94,16 +94,62 @@ async function build(place) {
   areas.push(...sea.water.map((p) => ({ k: "water", p, sea: 1 })), ...sea.land.map((p) => ({ k: "land", p })));
   areas.sort((a, z) => (ORDER[a.k] ?? 9) - (ORDER[z.k] ?? 9));
 
-  const world = gridTown({ id, w: W, h: H, upm: UPM, start: [W / 2, H / 2].map(Math.round), areas, roads, bldgs }, UPM);
+  const raw = { id, w: W, h: H, upm: UPM, start: [W / 2, H / 2].map(Math.round), areas, roads, bldgs };
+  if (process.env.DUMP_RAW) writeFileSync(`.cache/raw-${id}.json`, JSON.stringify(raw));
+  const world = gridTown(raw, UPM);
   const { gardens, ...rest } = world;
   Object.keys(world).forEach((k) => delete world[k]);
   Object.assign(world, rest);
   const decor = decorate(world, nodes, labels);
   decor.trees.push(...gardens);
-  const out = { ...world, ...decor, src: `© OpenStreetMap contributors · Overture Maps${official.length ? " · 국토교통부 브이월드" : ""}` };
+  const marks = landmarks(id, world, P);
+  const out = { ...world, ...decor, ...(marks.length ? { marks } : {}), src: `© OpenStreetMap contributors · Overture Maps${official.length ? " · 국토교통부 브이월드" : ""}` };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, `${id}.json`), JSON.stringify(out));
   console.log(`  ${id} 판 ${world.w / (32 * UPM)}×${world.h / (32 * UPM)} · 건물 ${world.bldgs.length} · 길 ${world.roads.length} · 면 ${world.areas.length} · 나무 ${decor.trees.length / 2} · 소품 ${decor.props.length} · 글자 ${decor.labels.length}`);
+}
+
+/**
+ * 동네를 알아볼 대표 장소(사용자 요청: 기본 확대에선 모모스 + 대표 장소 이름만, 나머지는 확대 · 탭할 때).
+ * 이름 · 좌표는 Overture places 실제 자료에서만(지어내지 않음). r = 1 기본 확대에서도 보임, 2 = 확대했을 때만.
+ * bridge = 그 이름의 다리 위(그려진 다리 선에서 장소 좌표와 가장 가까운 점)에 이름표. 가게면 그 건물 간판을 늘 보이게(lm).
+ */
+const LANDMARKS = {
+  yeongdo: [
+    { n: "부산대교", r: 1, bridge: true },
+    { n: "홈플러스 영도점", r: 1 },
+    { n: "영도 마리나", r: 2 },
+  ],
+};
+function landmarks(id, world, P) {
+  const file = join(CACHE, `${id}-places.json`);
+  if (!LANDMARKS[id] || !existsSync(file)) return [];
+  const places = JSON.parse(readFileSync(file, "utf8"));
+  const marks = [];
+  for (const m of LANDMARKS[id]) {
+    const pl = places.find((x) => x.n === m.n);
+    if (!pl) continue;
+    let [x, y] = P({ lon: pl.lon, lat: pl.lat });
+    const b = world.bldgs.find((o) => o.s === m.n);
+    if (b) { b.lm = m.r; continue; }
+    if (m.bridge) {
+      const pl0 = [x, y];
+      let best = Infinity;
+      for (const r of world.roads.filter((o) => o.b && o.k !== "foot"))
+        for (let i = 0; i + 3 < r.p.length; i += 2) {
+          // 선분 위 가장 가까운 점(지도 안쪽만)
+          const [ax, ay, bx, by] = r.p.slice(i, i + 4);
+          for (let k = 0; k <= 20; k++) {
+            const qx = ax + ((bx - ax) * k) / 20, qy = ay + ((by - ay) * k) / 20;
+            if (qx < 60 || qy < 60 || qx > world.w - 60 || qy > world.h - 60) continue;
+            const d = Math.hypot(qx - pl0[0], qy - pl0[1]);
+            if (d < best) [best, x, y] = [d, qx, qy];
+          }
+        }
+    }
+    if (x > 0 && y > 0 && x < world.w && y < world.h) marks.push({ t: m.n, x: Math.round(x), y: Math.round(y), r: m.r });
+  }
+  return marks;
 }
 
 /**

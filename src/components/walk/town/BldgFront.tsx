@@ -2,8 +2,14 @@ import { memo } from "react";
 import { bbox, bldgTall, type TownBldg } from "@/lib/walk/town";
 import { Awning, Bands, type Box, Civic, Door, pen, RoofBox, Sawtooth, Signboard, Steeple, TempleEave, WindowRows } from "./frontParts";
 import { pickRoof, pickWall } from "./palette";
+import { MomosYeongdo, RoofLine, ShopFace, shapeOf } from "./silhouette";
 
 const AWNING = ["alt", "teal", "sage", "tangerine", "navy", "rose"];
+/**
+ * 동네 포인트 색(차양 · 가게 앞): 앱 전체 선 · 밝은 톤은 같고 동네마다 이 몇 가지만 다름.
+ * 영도 = 항구(바다 남색 · 청록, 깡깡이 선박 수리 동네의 녹 주황) — 매장 소개 · 지역 기사 글에서 뽑음
+ */
+const PLACE_ACCENT: Record<string, string[]> = { yeongdo: ["clay", "teal", "navy"] };
 const pickOf = (list: string[], b: TownBldg) => list[Math.abs((b.p[0] * 3 + b.p[1] * 5) | 0) % list.length];
 
 /**
@@ -11,13 +17,16 @@ const pickOf = (list: string[], b: TownBldg) => list[Math.abs((b.p[0] * 3 + b.p[
  * 남쪽 끝에 정면 벽을 세움. 종류마다 모양이 다름 — 단독주택 박공 · 빌라 벽돌 · 아파트 발코니 띠와 동 번호 ·
  * 고층 유리 · 상가 차양 간판 · 공장 톱니 지붕과 굴뚝 · 창고 둥근 지붕과 셔터 · 교회 첨탑 · 절 처마 · 학교 깃발과 시계
  */
-export default memo(function BldgFront({ b, upm, detail = true }: { b: TownBldg; upm: number; detail?: boolean }) {
+type Props = { b: TownBldg; upm: number; detail?: boolean; sign?: boolean; place?: string };
+
+export default memo(function BldgFront({ b, upm, detail = true, sign = detail, place }: Props) {
   const [bx0, by0, bx1, by1] = bbox(b.p);
   const D0 = Math.max(12, by1 - by0);
   // 비스듬히 놓인 건물은 상자보다 좁게(넓이 ÷ 깊이), 가운데는 발자국 가운데
   const w = Math.max(16, Math.min(bx1 - bx0, polyArea(b.p) / Math.max(12, D0 * 0.6)) - 4);
   const x = (bx0 + bx1) / 2 - w / 2;
-  const T = b.k === "roof" ? 10 : bldgTall(b, upm);
+  const shape = shapeOf(b);
+  const T = b.k === "roof" ? 10 : Math.round(bldgTall(b, upm) * shape.hk);
   const base = by1;
   const f: Box = { x, y: base - T, w, h: T };
   const D = Math.min(D0, Math.max(12, Math.min(40, T * 0.35)));
@@ -44,8 +53,9 @@ export default memo(function BldgFront({ b, upm, detail = true }: { b: TownBldg;
       <g>
         {walk}
         <rect x={x} y={f.y} width={w} height={T} fill={wall} {...pen} strokeOpacity={0.6} />
-        <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} strokeOpacity={0.6} />
+        {shape.roof === "flat" ? <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} strokeOpacity={0.6} /> : <RoofLine f={f} roof={shape.roof} color={roof} />}
         <SimpleWindows f={f} />
+        {(b.s ?? b.n) && sign && <Signboard cx={cx} y={(shape.roof === "flat" ? roofTop : f.y - 26) - 34} text={(b.s ?? b.n) as string} />}
       </g>
     );
   return (
@@ -57,12 +67,14 @@ export default memo(function BldgFront({ b, upm, detail = true }: { b: TownBldg;
       {(k === "factory" || k === "shed") && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-metal)" />}
       {k === "tower" && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-glass)" />}
       {k === "house" && <path d={`M${x - 3} ${f.y + 2}L${cx} ${f.y - Math.min(18, w * 0.25)}L${x + w + 3} ${f.y + 2}Z`} fill={roof} {...pen} />}
-      <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} />
+      {k === "momos" && place === "yeongdo" && <MomosYeongdo f={f} cx={cx} />}
+      {shape.roof === "flat" && !(k === "momos" && place === "yeongdo") && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} />}
+      {shape.roof !== "flat" && <RoofLine f={f} roof={shape.roof} color={roof} />}
       {k === "house" && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill="url(#wp-tile)" />}
       {k === "house" && <path d={`M${x + 6} ${roofTop + D / 2}h${w - 12}`} {...pen} />}
       {k === "shed" && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill="url(#wp-metal)" />}
-      <Face b={b} f={f} floors={floors} cx={cx} roofTop={roofTop} />
-      {b.s && <Signboard cx={cx} y={roofTop - 34} text={b.s} momos={k === "momos"} />}
+      {!(k === "momos" && place === "yeongdo") && <Face b={b} f={f} floors={floors} cx={cx} roofTop={roofTop} accent={PLACE_ACCENT[place ?? ""] ?? AWNING} />}
+      {(b.s ?? b.n) && sign && <Signboard cx={cx} y={(k === "momos" && place === "yeongdo" ? f.y - Math.min(46, w * 0.34) : shape.roof === "flat" ? roofTop : f.y - 26) - 34} text={(b.s ?? b.n) as string} momos={k === "momos"} />}
     </g>
   );
 });
@@ -82,7 +94,7 @@ function polyArea(p: number[]) {
   return Math.abs(a / 2);
 }
 
-function Face({ b, f, floors, cx, roofTop }: { b: TownBldg; f: Box; floors: number; cx: number; roofTop: number }) {
+function Face({ b, f, floors, cx, roofTop, accent }: { b: TownBldg; f: Box; floors: number; cx: number; roofTop: number; accent: string[] }) {
   const base = f.y + f.h;
   const colW = 22;
   switch (b.k) {
@@ -127,13 +139,16 @@ function Face({ b, f, floors, cx, roofTop }: { b: TownBldg; f: Box; floors: numb
         </g>
       );
     case "shop":
-    case "momos":
+    case "momos": {
+      const color = b.k === "momos" ? "var(--alt)" : `var(--${pickOf(accent, b)})`;
+      const v = b.k === "momos" ? 0 : (b.v ?? 0);
       return (
         <g>
-          {floors > 1 && <WindowRows f={{ ...f, h: f.h - 34 }} rows={floors - 1} colW={colW} glass />}
-          <Awning f={f} color={b.k === "momos" ? "var(--alt)" : `var(--${pickOf(AWNING, b)})`} />
+          {floors > 1 && <WindowRows f={{ ...f, h: f.h - 38 }} rows={floors - 1} colW={colW} glass />}
+          {v === 0 ? <Awning f={f} color={color} /> : <ShopFace f={f} v={v} color={color} />}
         </g>
       );
+    }
     case "factory":
       return (
         <g>
@@ -143,13 +158,24 @@ function Face({ b, f, floors, cx, roofTop }: { b: TownBldg; f: Box; floors: numb
           {f.h > 40 && <WindowRows f={{ ...f, x: f.x + f.w * 0.45, w: f.w * 0.5, h: 22, y: f.y + 6 }} rows={1} colW={18} />}
         </g>
       );
-    case "shed":
+    case "shed": {
+      // 창고 셔터: 모양 번호마다 자리 · 개수가 다름(가운데 큰 것 · 왼쪽 · 둘 · 작은 문 + 창)
+      const v = b.v ?? 0;
+      const h = Math.min(34, f.h - 6);
+      const sw = Math.min(80, f.w * 0.7);
+      const doors = v === 2 ? [f.x + f.w * 0.08, f.x + f.w * 0.54].map((x) => [x, f.w * 0.38]) : v === 1 ? [[f.x + 8, sw * 0.7]] : v === 3 ? [[f.x + f.w - 8 - 24, 24]] : [[cx - sw / 2, sw]];
       return (
         <g>
-          <rect x={cx - Math.min(40, f.w * 0.35)} y={base - Math.min(34, f.h - 6)} width={Math.min(80, f.w * 0.7)} height={Math.min(34, f.h - 6)} fill="var(--stone)" stroke="var(--pen)" strokeWidth={2} />
-          <rect x={cx - Math.min(40, f.w * 0.35)} y={base - Math.min(34, f.h - 6)} width={Math.min(80, f.w * 0.7)} height={Math.min(34, f.h - 6)} fill="url(#wp-shutter)" />
+          {doors.map(([x, w]) => (
+            <g key={x}>
+              <rect x={x} y={base - h} width={w} height={h} fill="var(--stone)" stroke="var(--pen)" strokeWidth={2} />
+              <rect x={x} y={base - h} width={w} height={h} fill="url(#wp-shutter)" />
+            </g>
+          ))}
+          {v === 3 && <WindowRows f={{ ...f, w: f.w - 40, h: Math.min(26, f.h - 8), y: base - Math.min(30, f.h - 4) }} rows={1} colW={22} />}
         </g>
       );
+    }
     case "church":
       return (
         <g>

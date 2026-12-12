@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Segmented from "@/components/Segmented";
 import TopBar from "@/components/TopBar";
-import { choice, primaryBtn, shellPlain } from "@/components/ui";
+import { choice, shellPlain } from "@/components/ui";
 import { useStreetWalk, type WalkStatus } from "@/components/walk/useStreetWalk";
 import Stage from "@/components/walk/Stage";
 import TownStage2D from "@/components/walk/town/TownStage2D";
@@ -17,7 +17,7 @@ import { DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
 
 /** 안으로 들어갈 수 있는 가게(지금은 영도 로스터리) */
-const ENTER: Record<string, string> = { yeongdo: "로스터리 안으로 들어가기" };
+const ENTER: Record<string, string> = { yeongdo: "로스터리 들어가기" };
 const EXIT_DOOR = { box: [DOOR[0], ROOM_H - 170, DOOR[1], ROOM_H] as [number, number, number, number], near: 40 };
 
 const NOTE: Record<Exclude<WalkStatus, "ready">, string> = {
@@ -116,8 +116,8 @@ export default function WalkView() {
 
   /** 입구 앞에서만 뜨는 들어가기 · 나가기 */
   const doorBtn = (label: string, on: () => void) => (
-    <div className="absolute inset-x-0 top-16 flex justify-center px-4" onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" className={`${primaryBtn} fx-rise`} onClick={on}>
+    <div className="pointer-events-none absolute inset-x-0 bottom-3 flex pr-32 pl-3" onPointerDown={(e) => e.stopPropagation()}>
+      <button type="button" className="fx-rise pointer-events-auto h-12 rounded-full bg-accent px-5 text-body font-semibold whitespace-nowrap text-on-accent" onClick={on}>
         {label}
       </button>
     </div>

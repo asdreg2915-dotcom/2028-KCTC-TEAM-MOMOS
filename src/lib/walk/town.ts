@@ -6,7 +6,8 @@
 export type TownArea = { k: "lawn" | "forest" | "sand" | "water" | "pave" | "land"; p: number[]; sea?: 1 };
 export type TownRoad = { k: "major" | "road" | "foot" | "rail" | "river"; w: number; p: number[]; b?: 1; l?: number };
 /** n = 건물 이름(브이월드), s = 간판(실제 가게 이름, Overture places) */
-export type TownBldg = { p: number[]; lv: number; k: BldgKind; n?: string; s?: string };
+/** v = 모양 번호 0~3(지도 만들 때 정함: 높이 · 지붕 · 가게 앞모양이 달라 같은 건물이 반복돼 보이지 않게) */
+export type TownBldg = { p: number[]; lv: number; k: BldgKind; n?: string; s?: string; v?: number; lm?: number };
 /** 건물 종류: 단독주택 · 빌라(다세대) · 아파트 · 고층(업무 · 숙박) · 상가(근린생활) · 공장 · 창고 · 교회 · 절 · 학교 등 공공 · 지붕만 · 기타 · 모모스 */
 export type BldgKind = "momos" | "house" | "villa" | "apt" | "tower" | "shop" | "factory" | "shed" | "church" | "temple" | "civic" | "roof" | "box";
 export type TownProp = { k: "bench" | "vending" | "trash" | "busstop" | "lamp" | "boat" | "ship"; x: number; y: number };
@@ -22,6 +23,8 @@ export type Town = {
   trees: number[];
   props: TownProp[];
   labels: { x: number; y: number; t: string }[];
+  /** 대표 장소 이름표(실제 장소 자료, r 1 = 늘 · 2 = 확대했을 때만) */
+  marks?: { t: string; x: number; y: number; r: number }[];
   src: string;
 };
 

@@ -12,9 +12,11 @@ import { StickRing, useStick } from "../useStick";
 import { Labels, Thing } from "../WorldArt";
 import BldgFront from "./BldgFront";
 import { TownGround, TownMiniMap } from "./TownGround";
+import { bldgAt, pickSigns } from "./signs2d";
 
-/** 화면에 그리는 배율 */
+/** 화면에 그리는 배율(기본 · '확대' 버튼) */
 const ZOOM = 0.7;
+const CLOSE = 1.1;
 /** 초당 그림 단위(6 = 1m): 걷기는 달리기보다 조금 느리게(사용자 요청), 달리기는 시원하게 */
 export const TOWN_SPEED = { walk: 260, run: 400 } as const;
 /** 이 크기 칸을 넘어갈 때만 화면에 그릴 물건을 다시 고름 */
@@ -61,7 +63,12 @@ type Props = {
   children?: ReactNode;
 };
 
-export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, door, onNear, onMeters, children }: Props) {
+export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, children }: Props) {
+  const [close, setClose] = useState(false);
+  const [tapped, setTapped] = useState(-1);
+  const zoom = !interior && close ? CLOSE : baseZoom;
+  const camAt = useRef({ x: 0, y: 0 });
+  const downAt = useRef({ x: 0, y: 0 });
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
@@ -129,6 +136,7 @@ export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, do
       const fit = (c: number, view: number, size: number) => (size <= view ? (size - view) / 2 : Math.min(Math.max(c, 0), size - view));
       const cx = fit(x - vw / 2, vw, town.w);
       const cy = fit(y - vh * 0.58, vh, town.h);
+      camAt.current = { x: cx, y: cy };
       if (cam.current) cam.current.style.transform = `scale(${zoom}) translate3d(${-cx}px, ${-cy}px, 0)`;
       const at = `translate3d(${x - 40}px, ${y - 76}px, 0)`;
       if (hero.current) hero.current.style.transform = at;
@@ -159,15 +167,32 @@ export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, do
   const ccx = (chunk[0] + 0.5) * CHUNK;
   const ccy = (chunk[1] + 0.5) * CHUNK;
   const near = (it: Item) => it.b?.k === "momos" || Math.hypot((it.base[0] + it.base[2]) / 2 - ccx, it.base[3] - ccy) < DETAIL;
+  const signs = useMemo(
+    () => pickSigns(town, visible.filter((it) => it.b).map((it) => ({ b: it.b as Town["bldgs"][number], bi: it.bi ?? 0 })), { close, tapped, cx: ccx, cy: ccy, near: DETAIL }),
+    [town, visible, close, tapped, ccx, ccy],
+  );
+  useEffect(() => {
+    if (tapped < 0) return;
+    const id = setTimeout(() => setTapped(-1), 3000);
+    return () => clearTimeout(id);
+  }, [tapped]);
+  /** 끌지 않고 톡 누르면 그 건물 이름을 3초 보여 줌 */
+  const tap = (e: React.MouseEvent) => {
+    if (interior || Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 8) return;
+    const r = box.current?.getBoundingClientRect();
+    if (!r) return;
+    const hit = bldgAt(town, (e.clientX - r.left) / zoom + camAt.current.x, (e.clientY - r.top) / zoom + camAt.current.y);
+    if (hit >= 0 && (town.bldgs[hit].s || town.bldgs[hit].n)) setTapped(hit);
+  };
   const draw = (it: Item) =>
     it.b ? (
-      interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <BldgFront key={it.i} b={it.b} upm={town.upm} detail={near(it)} />
+      interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <BldgFront key={it.i} b={it.b} upm={town.upm} detail={near(it)} sign={signs.has(it.bi ?? 0)} place={town.id} />
     ) : (
       <Thing key={it.i} o={it.o as Obj} />
     );
 
   return (
-    <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers}>
+    <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={tap}>
       <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w, height: town.h }}>
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {interior ? <RoomShell /> : <TownGround town={town} />}
@@ -184,7 +209,7 @@ export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, do
         </div>
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {visible.slice(split).map(draw)}
-          <Labels labels={town.labels.map((l) => ({ x: l.x, y: l.y, text: l.t }))} />
+          <Labels labels={[...town.labels.map((l) => ({ x: l.x, y: l.y, text: l.t })), ...(town.marks ?? []).filter((m) => m.r === 1 || close).map((m) => ({ x: m.x, y: m.y, text: m.t }))]} />
         </svg>
         {/* 건물 뒤로 가도 어디 있는지 보이게 흐린 그림자 캐릭터를 맨 위에 한 번 더 */}
         <div ref={ghost} className="absolute top-0 left-0 w-20 opacity-35" aria-hidden>
@@ -194,6 +219,11 @@ export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, do
         </div>
       </div>
       <StickRing stick={stick} />
+      {!interior && (
+        <button type="button" className="absolute right-3 bottom-17 h-11 rounded-full bg-surface/90 px-4 text-cap font-semibold whitespace-nowrap" aria-pressed={close} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), setClose(!close))}>
+          {close ? "기본 보기" : "확대"}
+        </button>
+      )}
       {!interior && <TownMiniMap town={town} dot={dot} />}
       {children}
     </section>
