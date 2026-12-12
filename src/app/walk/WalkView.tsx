@@ -94,7 +94,7 @@ export default function WalkView() {
           <span className="truncate">{inside ? "모모스 로스터리 안" : place.name}</span>
           <span aria-hidden>{pick ? "▴" : "▾"}</span>
         </button>
-        <span className="num pointer-events-none rounded-full bg-surface/90 px-3 py-1 text-body whitespace-nowrap">{m}m</span>
+        <span className="num pointer-events-none rounded-full bg-surface/90 px-3 py-1 text-body whitespace-nowrap">이동 {m < 1000 ? `${m}m` : `${(m / 1000).toFixed(2)}km`}</span>
       </div>
       {pick && (
         <div className="flex flex-wrap gap-2 rounded-card bg-surface/95 p-2" role="group" aria-label="장소">

@@ -22,7 +22,7 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await p.evaluate((db) => localStorage.setItem("kctc-momos:v1", JSON.stringify(db)), DB);
   await p.goto(U + "/walk");
   await p.waitForTimeout(1500);
-  const meter = () => p.getByText(/^\d+m$/).textContent();
+  const meter = () => p.getByText(/^이동 /).textContent();
   const drag = async (dx, dy, ms) => {
     const box = await p.locator("section[aria-label*='산책 지도']").boundingBox();
     const cx = box.x + box.width / 2;

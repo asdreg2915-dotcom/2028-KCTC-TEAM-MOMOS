@@ -11,7 +11,7 @@ const pickOf = (list: string[], b: TownBldg) => list[Math.abs((b.p[0] * 3 + b.p[
  * 남쪽 끝에 정면 벽을 세움. 종류마다 모양이 다름 — 단독주택 박공 · 빌라 벽돌 · 아파트 발코니 띠와 동 번호 ·
  * 고층 유리 · 상가 차양 간판 · 공장 톱니 지붕과 굴뚝 · 창고 둥근 지붕과 셔터 · 교회 첨탑 · 절 처마 · 학교 깃발과 시계
  */
-export default memo(function BldgFront({ b, upm }: { b: TownBldg; upm: number }) {
+export default memo(function BldgFront({ b, upm, detail = true }: { b: TownBldg; upm: number; detail?: boolean }) {
   const [bx0, by0, bx1, by1] = bbox(b.p);
   const D0 = Math.max(12, by1 - by0);
   // 비스듬히 놓인 건물은 상자보다 좁게(넓이 ÷ 깊이), 가운데는 발자국 가운데
@@ -37,10 +37,21 @@ export default memo(function BldgFront({ b, upm }: { b: TownBldg; upm: number })
     );
 
   const roofRx = k === "shed" ? Math.min(D / 2, 18) : 3;
+  // 문 앞에서 길까지 이어지는 짧은 보도(건물이 길을 보고 서 있게)
+  const walk = <rect x={cx - 9} y={base - 2} width={18} height={34} fill="var(--lane)" />;
+  if (!detail)
+    return (
+      <g>
+        {walk}
+        <rect x={x} y={f.y} width={w} height={T} fill={wall} {...pen} strokeOpacity={0.6} />
+        <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} strokeOpacity={0.6} />
+        <SimpleWindows f={f} />
+      </g>
+    );
   return (
     <g>
       {/* 발자국 = 건물 앞마당(옅은 보도 색). 지붕 색으로 깔면 정면 그림 뒤로 조각처럼 삐져나와 지저분함 */}
-      <path d={`M${b.p.join(" ")}Z`} fill="var(--pave)" stroke="var(--pen)" strokeWidth={1.2} strokeOpacity={0.25} />
+      {walk}
       <rect x={x} y={f.y} width={w} height={T} fill={wall} {...pen} />
       {k === "villa" && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-brick)" />}
       {(k === "factory" || k === "shed") && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-metal)" />}
@@ -55,6 +66,15 @@ export default memo(function BldgFront({ b, upm }: { b: TownBldg; upm: number })
     </g>
   );
 });
+
+/** 멀리 있는 건물: 창 두세 개만 있는 단순한 실루엣 */
+function SimpleWindows({ f }: { f: Box }) {
+  const n = f.w > 110 ? 3 : 2;
+  const cw = f.w / n;
+  const y = f.y + Math.min(f.h * 0.3, 22);
+  const d = Array.from({ length: n }, (_, i) => `M${f.x + i * cw + cw * 0.3} ${y}h${cw * 0.4}v14h${-cw * 0.4}Z`).join("");
+  return <path d={d} fill="var(--sky)" stroke="var(--pen)" strokeWidth={1.6} strokeOpacity={0.6} />;
+}
 
 function polyArea(p: number[]) {
   let a = 0;

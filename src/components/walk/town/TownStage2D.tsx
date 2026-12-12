@@ -19,6 +19,8 @@ const ZOOM = 0.7;
 export const TOWN_SPEED = { walk: 260, run: 400 } as const;
 /** 이 크기 칸을 넘어갈 때만 화면에 그릴 물건을 다시 고름 */
 const CHUNK = 300;
+/** 캐릭터 둘레 이 거리 안의 건물만 자세히(간판 · 종류별 모양), 나머지는 단순한 실루엣 */
+const DETAIL = 320;
 
 type Item = { base: bbox4; i: number; b?: Town["bldgs"][number]; bi?: number; o?: Obj };
 type bbox4 = [number, number, number, number];
@@ -154,8 +156,15 @@ export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, do
 
   const motion = moving ? (run ? "walk-run" : "walk-step") : "idle-wait";
   const layer = { width: town.w, height: town.h, viewBox: `0 0 ${town.w} ${town.h}` };
+  const ccx = (chunk[0] + 0.5) * CHUNK;
+  const ccy = (chunk[1] + 0.5) * CHUNK;
+  const near = (it: Item) => it.b?.k === "momos" || Math.hypot((it.base[0] + it.base[2]) / 2 - ccx, it.base[3] - ccy) < DETAIL;
   const draw = (it: Item) =>
-    it.b ? interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <BldgFront key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />;
+    it.b ? (
+      interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <BldgFront key={it.i} b={it.b} upm={town.upm} detail={near(it)} />
+    ) : (
+      <Thing key={it.i} o={it.o as Obj} />
+    );
 
   return (
     <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers}>
@@ -164,13 +173,14 @@ export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, do
           {interior ? <RoomShell /> : <TownGround town={town} />}
           {visible.slice(0, split).map(draw)}
         </svg>
-        <div ref={hero} className="absolute top-0 left-0 flex w-20 flex-col items-center">
+        <div ref={hero} className="absolute top-0 left-0 w-20">
+          {/* 발 바로 밑 작은 타원 그림자(발 = 위치 기준점, 그림 아래 5%) */}
+          <div className={`idle-shadow ${motion} absolute top-18 left-5 h-2 w-10 rounded-full bg-text/20`} />
           <div className="relative z-10 transition-transform duration-300 ease-out" style={{ transform: `rotate(${lean}deg)` }}>
             <div className={`idle ${motion}`}>
               <Mascot look={look} back={back} className="size-20" />
             </div>
           </div>
-          <div className={`idle-shadow ${motion} -mt-3 h-3 w-14 rounded-full bg-text/25`} />
         </div>
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {visible.slice(split).map(draw)}
