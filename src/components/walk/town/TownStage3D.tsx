@@ -4,15 +4,23 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import Mascot from "@/components/shelf/Mascot";
 import type { Look } from "@/lib/shelf/look.ts";
-import { inBldg, openYaw, startOf, type Town, townStep } from "@/lib/walk/town";
+import { bldgTall3d, inBldg, inPoly, openYaw, startOf, type Town, townStep } from "@/lib/walk/town";
 import { StickRing, useStick } from "../useStick";
+import { screenOf } from "./bend3d";
 import { buildScene } from "./scene3d";
-import { TownMiniMap } from "./TownGround";
+import { credit, TownMiniMap } from "./TownGround";
 import { TOWN_SPEED } from "./TownStage2D";
 
-/** 캐릭터 뒤 · 위 카메라(m). 뒤에 건물이 있으면 그 앞까지 당겨 옴 */
-const BACK = 16;
-const HIGH = 11;
+/** 캐릭터 뒤 · 위 카메라(m, 동물의 숲처럼 높이서 내려다봄). 뒤에 건물이 있으면 그 앞까지 당겨 옴 */
+const BACK = 13;
+const HIGH = 13;
+/** 이 거리(m) 안 가게 간판만 보임 */
+const SIGN_NEAR = 45;
+/** 카메라 높이(HIGH)에 닿을 만큼 높은 건물 안인지 — 낮은 집은 위로 넘겨 보므로 당기지 않음 */
+const hitTall = (t: Town, x: number, y: number) => {
+  if (!inBldg(t, x, y)) return false;
+  return t.bldgs.some((b) => bldgTall3d(b) > HIGH - 3 && inPoly(b.p, x, y));
+};
 /** 초당 도는 각(라디안) */
 const TURN = 1.9;
 
@@ -36,6 +44,7 @@ export default function TownStage3D({ town, look, run, door, onNear, onMeters, c
   const box = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dot = useRef<SVGCircleElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
   const start = useMemo(() => startOf(town), [town]);
   const runRef = useRef(run);
   const meterCb = useRef(onMeters);
@@ -67,7 +76,7 @@ export default function TownStage3D({ town, look, run, door, onNear, onMeters, c
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     const built = buildScene(town);
-    const cam = new THREE.PerspectiveCamera(55, 1, 0.5, 900);
+    const cam = new THREE.PerspectiveCamera(40, 1, 0.5, 600);
     const size = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
@@ -110,12 +119,17 @@ export default function TownStage3D({ town, look, run, door, onNear, onMeters, c
       const hx = pos.x / town.upm;
       const hz = pos.y / town.upm;
       let d = 1.5;
-      while (d < BACK && !inBldg(town, pos.x - Math.sin(yaw) * d * town.upm, pos.y + Math.cos(yaw) * d * town.upm)) d += 0.5;
+      while (d < BACK && !hitTall(town, pos.x - Math.sin(yaw) * d * town.upm, pos.y + Math.cos(yaw) * d * town.upm)) d += 0.5;
       reach += (Math.max(3, d - 1) - reach) * Math.min(1, dt * 6);
       const k = reach / BACK;
-      cam.position.set(hx - Math.sin(yaw) * reach, 2 + (HIGH - 2) * k, hz + Math.cos(yaw) * reach);
-      cam.lookAt(hx + Math.sin(yaw) * 8, 0.5, hz - Math.cos(yaw) * 8);
+      cam.position.set(hx - Math.sin(yaw) * reach, HIGH - 2 * (1 - k), hz + Math.cos(yaw) * reach);
+      cam.lookAt(hx + Math.sin(yaw) * 3, 0, hz - Math.cos(yaw) * 3);
+      cam.updateMatrixWorld();
+      built.signs.show(hx, hz, SIGN_NEAR);
       renderer.render(built.scene, cam);
+      // 2D 캐릭터를 휜 세상에서 발 자리가 보이는 곳에 겹침
+      const at = screenOf(cam, hx, 0, hz, host.clientWidth, host.clientHeight);
+      if (hero.current) hero.current.style.transform = `translate3d(${at.x - 48}px, ${at.y - 88}px, 0)`;
       dot.current?.setAttribute("cx", String(pos.x));
       dot.current?.setAttribute("cy", String(pos.y));
       const dr = doorRef.current;
@@ -140,17 +154,17 @@ export default function TownStage3D({ town, look, run, door, onNear, onMeters, c
     <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="3D 산책 지도. 위로 끌면 앞으로, 옆으로 끌면 몸을 돌려요" {...handlers}>
       <canvas ref={canvas} className="absolute inset-0 size-full" aria-hidden />
       {failed && <p className="absolute inset-x-4 top-1/2 rounded-card bg-surface p-4 text-center text-cap text-sub">이 기기에서는 3D 를 그릴 수 없어요. 2D 지도로 걸어 주세요.</p>}
-      <div className="pointer-events-none absolute bottom-16 left-1/2 flex w-28 -translate-x-1/2 flex-col items-center">
+      <div ref={hero} className="pointer-events-none absolute top-0 left-0 flex w-24 flex-col items-center">
         <div className="relative z-10 transition-transform duration-300 ease-out" style={{ transform: `rotate(${lean}deg)` }}>
           <div className={`idle ${motion}`}>
-            <Mascot look={look} back={back} className="size-28" />
+            <Mascot look={look} back={back} className="size-24" />
           </div>
         </div>
-        <div className={`idle-shadow ${motion} -mt-4 h-4 w-20 rounded-full bg-text/25`} />
+        <div className={`idle-shadow ${motion} -mt-4 h-3 w-16 rounded-full bg-text/25`} />
       </div>
       <StickRing stick={stick} />
       <TownMiniMap town={town} dot={dot} />
-      <p className="pointer-events-none absolute bottom-3 left-3 max-w-60 rounded-mark bg-surface/85 px-2 text-cap text-sub">{town.src}</p>
+      <p className="pointer-events-none absolute right-2 bottom-2 left-2 w-fit rounded-mark bg-surface/70 px-2 text-cap text-sub">{credit(town.src)}</p>
       {children}
     </section>
   );

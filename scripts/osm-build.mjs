@@ -88,6 +88,8 @@ async function build(place) {
     bldgs.push(...official, ...kept);
   }
   markStore(id, bldgs, W / 2, H / 2);
+  addShops(id, bldgs, P);
+  airy(bldgs, W / 2, H / 2);
   const sea = coastWater(coast, W, H);
   areas.push(...sea.water.map((p) => ({ k: "water", p, sea: 1 })), ...sea.land.map((p) => ({ k: "land", p })));
   areas.sort((a, z) => (ORDER[a.k] ?? 9) - (ORDER[z.k] ?? 9));
@@ -98,6 +100,61 @@ async function build(place) {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, `${id}.json`), JSON.stringify(out));
   console.log(`  건물 ${bldgs.length} · 길 ${roads.length} · 면 ${areas.length} · 나무 ${decor.trees.length / 2} · 소품 ${decor.props.length} · 글자 ${decor.labels.length}`);
+}
+
+/**
+ * 가게 이름 간판(사용자 요청: 건물은 실물과 닮을 필요 없고, 이름은 실제 가게로 친숙하게):
+ * Overture places(.cache/overture/<장소>-places.json, scripts/overture_places.py)의 가게를 그 자리를 덮는 건물(없으면 8m 안 가장 가까운 건물)에 s 로 붙임.
+ * 한 건물에 하나, 한글 이름 먼저, 다리 · 영어만 있는 중복 이름은 뺌
+ */
+function addShops(id, bldgs, P) {
+  const file = join(CACHE, `${id}-places.json`);
+  if (!existsSync(file)) return;
+  const list = JSON.parse(readFileSync(file, "utf8"))
+    .filter((x) => !/대교|bridge|사무실|교육관/i.test(x.n) && x.n.length <= 14)
+    .sort((a, z) => +/[가-힣]/.test(z.n) - +/[가-힣]/.test(a.n));
+  for (const x of list) {
+    const at = P({ lon: x.lon, lat: x.lat });
+    let hit = bldgs.find((b) => inside(b.p, at));
+    if (!hit) {
+      let best = 8 * UPM;
+      for (const b of bldgs) {
+        const [cx, cy] = mid(b.p);
+        const d = Math.hypot(cx - at[0], cy - at[1]);
+        if (d < best) [best, hit] = [d, b];
+      }
+    }
+    if (!hit || hit.s || hit.k === "momos") continue;
+    if (!/[가-힣]/.test(x.n) && bldgs.some((b) => b.s && Math.hypot(mid(b.p)[0] - at[0], mid(b.p)[1] - at[1]) < 30 * UPM)) continue;
+    hit.s = x.n.replace(/\s*\(.*\)$/, "");
+    if (["box", "villa", "house"].includes(hit.k) && hit.lv <= 5) hit.k = "shop";
+  }
+  for (const b of bldgs) if (b.k === "momos") b.s = "MOMOS COFFEE";
+}
+
+/**
+ * 숨 쉴 틈(사용자 요청: 너무 빽빽함 — 동물의 숲 · 포켓몬 GO 처럼 실물 배치는 따르되 성기게):
+ * 간판 · 이름 · 모모스 · 큰 건물(공장 · 학교 등)은 남기고, 나머지 작은 건물은 좌표 난수로 셋 중 하나만 남김.
+ * 남은 건물은 발자국을 가운데 쪽으로 15% 줄여 건물 사이에 골목이 생기게. 가게 둘레 40m 는 덜 솎음
+ */
+function airy(bldgs, sx, sy) {
+  const rnd = (x, y) => {
+    const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let i = bldgs.length - 1; i >= 0; i--) {
+    const b = bldgs[i];
+    if (b.s || b.k === "momos" || b.k === "church" || b.k === "temple" || b.k === "civic") continue;
+    const [cx, cy] = mid(b.p);
+    const m2 = polyArea(b.p) / (UPM * UPM);
+    const near = Math.hypot(cx - sx, cy - sy) < 40 * UPM;
+    const keep = m2 > 900 ? 0.7 : m2 < 50 ? 0.15 : near ? 0.6 : 0.34;
+    if (rnd(cx, cy) > keep) bldgs.splice(i, 1);
+  }
+  for (const b of bldgs) {
+    const [cx, cy] = mid(b.p);
+    b.p = b.p.map((v, i) => Math.round((i % 2 ? cy : cx) + (v - (i % 2 ? cy : cx)) * 0.85));
+  }
 }
 
 /** .cache/vworld/<장소>.json (scripts/vworld_fetch.mjs) → 우리 건물. 없으면 빈 목록 */

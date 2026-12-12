@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { bbox, type BldgKind, bldgTall, type Town, type TownBldg } from "@/lib/walk/town";
+import { bbox, type BldgKind, bldgTall3d, type Town, type TownBldg } from "@/lib/walk/town";
 import { pickRoof, pickWall } from "./palette";
 
 /**
@@ -105,7 +105,7 @@ function extras(b: TownBldg, upm: number, h: number, css: Css, roof: THREE.Color
   if (r < 1.5) return out;
   if (b.k === "house" || b.k === "temple") {
     // 꼭짓점들 → 가운데 꼭대기로 모이는 경사 지붕
-    const top = Math.min(3.5, r * 0.6);
+    const top = Math.min(2.6, r * 0.6);
     const arr: number[] = [];
     const n = b.p.length / 2;
     for (let i = 0; i < n; i++) {
@@ -116,20 +116,20 @@ function extras(b: TownBldg, upm: number, h: number, css: Css, roof: THREE.Color
     g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
     out.push(paint(g, roof));
   } else if (b.k === "church") {
-    out.push(solid(new THREE.BoxGeometry(2.4, 5, 2.4), cx, h + 2.5, cz, css("porcelain")));
-    out.push(solid(new THREE.ConeGeometry(2, 5, 4), cx, h + 7.5, cz, css("navy")));
-    out.push(solid(new THREE.BoxGeometry(0.3, 2.2, 0.3), cx, h + 11, cz, css("pen")));
-    out.push(solid(new THREE.BoxGeometry(1.3, 0.3, 0.3), cx, h + 11.4, cz, css("pen")));
+    out.push(solid(new THREE.BoxGeometry(1.8, 2.4, 1.8), cx, h + 1.2, cz, css("porcelain")));
+    out.push(solid(new THREE.ConeGeometry(1.5, 2.6, 4), cx, h + 3.7, cz, css("navy")));
+    out.push(solid(new THREE.BoxGeometry(0.25, 1.4, 0.25), cx, h + 5.6, cz, css("pen")));
+    out.push(solid(new THREE.BoxGeometry(0.9, 0.25, 0.25), cx, h + 5.8, cz, css("pen")));
   } else if (b.k === "factory") {
-    out.push(solid(new THREE.CylinderGeometry(0.8, 1, 9, 8), x1 / upm - 2, h + 4.5, y0 / upm + 2, css("porcelain")));
-    out.push(solid(new THREE.CylinderGeometry(0.85, 0.85, 1.2, 8), x1 / upm - 2, h + 7, y0 / upm + 2, css("alt")));
+    out.push(solid(new THREE.CylinderGeometry(0.6, 0.8, 4, 8), x1 / upm - 2, h + 2, y0 / upm + 2, css("porcelain")));
+    out.push(solid(new THREE.CylinderGeometry(0.65, 0.65, 0.8, 8), x1 / upm - 2, h + 3.4, y0 / upm + 2, css("alt")));
   } else if (b.k === "apt" || b.k === "villa") {
-    out.push(solid(new THREE.BoxGeometry(Math.min(4, r), 2.6, Math.min(3, r)), cx, h + 1.3, cz, css(b.k === "apt" ? "stone" : "sky")));
+    out.push(solid(new THREE.BoxGeometry(Math.min(3, r), 1.4, Math.min(2.4, r)), cx, h + 0.7, cz, css(b.k === "apt" ? "stone" : "sky")));
   } else if (b.k === "tower") {
-    out.push(solid(new THREE.CylinderGeometry(0.15, 0.2, 6, 6), cx, h + 3, cz, css("metal")));
+    out.push(solid(new THREE.CylinderGeometry(0.12, 0.16, 3, 6), cx, h + 1.5, cz, css("metal")));
   } else if (b.k === "civic") {
-    out.push(solid(new THREE.CylinderGeometry(0.1, 0.1, 5, 6), cx, h + 2.5, cz, css("metal")));
-    out.push(solid(new THREE.BoxGeometry(1.8, 1.1, 0.08), cx + 0.9, h + 4.4, cz, css("alt")));
+    out.push(solid(new THREE.CylinderGeometry(0.08, 0.08, 3, 6), cx, h + 1.5, cz, css("metal")));
+    out.push(solid(new THREE.BoxGeometry(1.4, 0.9, 0.08), cx + 0.7, h + 2.6, cz, css("alt")));
   }
   return out;
 }
@@ -139,12 +139,12 @@ export function buildBuildings(t: Town, css: Css) {
   const sides: Record<Style, THREE.BufferGeometry[]> = { win: [], glass: [], metal: [], plain: [] };
   const edges: THREE.BufferGeometry[] = [];
   for (const b of t.bldgs) {
-    const h = b.k === "roof" ? 3 : bldgTall(b, t.upm) / t.upm;
+    const h = b.k === "roof" ? 3 : bldgTall3d(b);
     const g = new THREE.ExtrudeGeometry(shape(b.p, t.upm), { depth: h, bevelEnabled: false });
     g.rotateX(-Math.PI / 2);
     edges.push(new THREE.EdgesGeometry(g, 30));
     const roof = css(pickRoof(b));
-    const [cap, side] = split(g, h, Math.max(1, Math.min(40, Math.round(b.lv))));
+    const [cap, side] = split(g, h, Math.max(1, Math.min(Math.round(b.lv), Math.round(h / 2.4))));
     g.dispose();
     caps.push(paint(cap, roof), ...extras(b, t.upm, h, css, roof));
     sides[STYLE[b.k]].push(paint(side, css(pickWall(b))));

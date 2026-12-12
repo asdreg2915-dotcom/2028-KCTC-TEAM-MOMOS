@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Town, TownArea, TownRoad } from "@/lib/walk/town";
+import { bendScene, subdivide } from "./bend3d";
 import { buildBuildings } from "./bldg3d";
+import { buildSigns } from "./signs3d";
 
 /**
  * 실물 지도 3D 장면(2D 와 같은 데이터): 1 = 1m, x = 동쪽, z = 남쪽, y = 위.
@@ -67,13 +69,13 @@ function ribbon(r: TownRoad, upm: number, c: THREE.Color) {
   return out;
 }
 
-export type Built = { scene: THREE.Scene; dispose: () => void };
+export type Built = { scene: THREE.Scene; signs: ReturnType<typeof buildSigns>; dispose: () => void };
 
 export function buildScene(t: Town): Built {
   const scene = new THREE.Scene();
   const sky = css("sky");
   scene.background = sky;
-  scene.fog = new THREE.Fog(sky, 120, 420);
+  scene.fog = new THREE.Fog(sky, 70, 190);
   scene.add(new THREE.HemisphereLight(css("porcelain"), css("ground"), 1.6));
   const sun = new THREE.DirectionalLight(css("porcelain"), 1.4);
   sun.position.set(-60, 120, 80);
@@ -89,7 +91,10 @@ export function buildScene(t: Town): Built {
   groundParts.push(paint(base.toNonIndexed(), css("ground")));
   for (const a of t.areas) groundParts.push(flat(a.p, t.upm, LIFT[a.k], css(AREA[a.k])).toNonIndexed());
   for (const r of t.roads) groundParts.push(...ribbon(r, t.upm, css(ROAD[r.k])));
-  const ground = new THREE.Mesh(mergeGeometries(groundParts), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const merged = mergeGeometries(groundParts);
+  const ground = new THREE.Mesh(subdivide(merged, 10), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  merged.dispose();
+  groundParts.forEach((g) => g.dispose());
   scene.add(ground);
 
   const mats: THREE.Material[] = [ground.material as THREE.Material];
@@ -123,9 +128,14 @@ export function buildScene(t: Town): Built {
     geos.push(trunk, leaf);
   }
 
+  const signs = buildSigns(t, css);
+  bendScene(scene);
+  if (signs.signs.length) scene.add(...signs.signs);
   return {
     scene,
+    signs,
     dispose: () => {
+      signs.dispose();
       geos.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
       bldgs.dispose();

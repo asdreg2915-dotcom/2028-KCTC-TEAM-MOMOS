@@ -35,8 +35,10 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   };
   for (const name of PLACES) {
     const i = ALL.indexOf(name) + 1;
+    // 장소 고르기는 왼쪽 위 알약을 눌러 펼친 목록에서
+    if (!(await p.getByRole("button", { name, exact: true }).isVisible())) await p.locator("button[aria-expanded]").click();
     await p.getByRole("button", { name, exact: true }).click();
-    for (const mode of ["평면", "2D", "3D"]) {
+    for (const mode of ["2D", "3D"]) {
       await p.getByRole("radio", { name: mode }).click();
       await p.waitForTimeout(1500);
       await p.screenshot({ path: `${PRE}/${TAG}-${i}-${name}-${mode}.png` });
@@ -45,7 +47,7 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
       await p.waitForTimeout(300);
       console.log(`${name} ${mode}: 걸은 거리 ${before} → ${await meter()}`);
     }
-    await p.getByRole("radio", { name: "평면" }).click();
+    await p.getByRole("radio", { name: "2D" }).click();
   }
   await b.close();
   if (errs.length) {

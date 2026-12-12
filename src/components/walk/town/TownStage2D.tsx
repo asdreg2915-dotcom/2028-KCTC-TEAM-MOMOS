@@ -11,13 +11,12 @@ import RoomShell from "../interior/RoomShell";
 import { StickRing, useStick } from "../useStick";
 import { Labels, Thing } from "../WorldArt";
 import BldgFront from "./BldgFront";
-import BldgPoly from "./BldgPoly";
-import { TownGround, TownMiniMap } from "./TownGround";
+import { credit, TownGround, TownMiniMap } from "./TownGround";
 
 /** 화면에 그리는 배율 */
 const ZOOM = 0.7;
-/** 초당 그림 단위 */
-export const TOWN_SPEED = { walk: 110, run: 240 } as const;
+/** 초당 그림 단위(6 = 1m): 걷기는 달리기보다 조금 느리게(사용자 요청), 달리기는 시원하게 */
+export const TOWN_SPEED = { walk: 260, run: 400 } as const;
 /** 이 크기 칸을 넘어갈 때만 화면에 그릴 물건을 다시 고름 */
 const CHUNK = 300;
 
@@ -42,15 +41,13 @@ function items(t: Town): (Item & { y: number })[] {
 }
 
 /**
- * 실물 지도 2D 산책: 건물 발자국을 비스듬히 세운 동네(flat 이면 맨 처음 그림 지도처럼 정면 그림 건물)를 조이스틱으로 걸음.
+ * 실물 지도 2D 산책: 정면에서 본 그림 건물(BldgFront, 실제 가게 이름 간판) 동네를 조이스틱으로 걸음.
  * 캐릭터 둘레만 그리고(칸이 바뀔 때만 다시 고름), 캐릭터보다 남쪽 물건은 앞 층에.
  */
 type Props = {
   town: Town;
   look: Look;
   run: boolean;
-  /** 정면 그림 건물(평면 보기) */
-  flat?: boolean;
   /** 건물 안(가구 = town.bldgs 와 같은 순서) */
   interior?: Furn[];
   /** 화면 배율(기본 ZOOM) */
@@ -62,7 +59,7 @@ type Props = {
   children?: ReactNode;
 };
 
-export default function TownStage2D({ town, look, run, flat, interior, zoom = ZOOM, door, onNear, onMeters, children }: Props) {
+export default function TownStage2D({ town, look, run, interior, zoom = ZOOM, door, onNear, onMeters, children }: Props) {
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
@@ -112,7 +109,7 @@ export default function TownStage2D({ town, look, run, flat, interior, zoom = ZO
       const p = pos.current;
       let moved = 0;
       if (mag > 0.15) {
-        const sp = TOWN_SPEED[runRef.current ? "run" : "walk"] * Math.max(0.45, mag) * dt;
+        const sp = TOWN_SPEED[runRef.current ? "run" : "walk"] * Math.sqrt(6 / town.upm) * Math.max(0.45, mag) * dt;
         const n = townStep(town, p, (ix / mag) * sp, (iy / mag) * sp);
         moved = Math.hypot(n.x - p.x, n.y - p.y);
         pos.current = n;
@@ -157,9 +154,8 @@ export default function TownStage2D({ town, look, run, flat, interior, zoom = ZO
 
   const motion = moving ? (run ? "walk-run" : "walk-step") : "idle-wait";
   const layer = { width: town.w, height: town.h, viewBox: `0 0 ${town.w} ${town.h}` };
-  const Bldg = flat ? BldgFront : BldgPoly;
   const draw = (it: Item) =>
-    it.b ? interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <Bldg key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />;
+    it.b ? interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <BldgFront key={it.i} b={it.b} upm={town.upm} /> : <Thing key={it.i} o={it.o as Obj} />;
 
   return (
     <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers}>
@@ -189,7 +185,7 @@ export default function TownStage2D({ town, look, run, flat, interior, zoom = ZO
       </div>
       <StickRing stick={stick} />
       {!interior && <TownMiniMap town={town} dot={dot} />}
-      {town.src && <p className="pointer-events-none absolute bottom-3 left-3 max-w-60 rounded-mark bg-surface/85 px-2 text-cap text-sub">{town.src}</p>}
+      {town.src && <p className="pointer-events-none absolute right-2 bottom-2 left-2 w-fit rounded-mark bg-surface/70 px-2 text-cap text-sub">{credit(town.src)}</p>}
       {children}
     </section>
   );

@@ -45,7 +45,7 @@ export function decorate(world, nodes, named) {
   const plant = (x, y) => free(x, y) && trees.push(Math.round(x), Math.round(y));
   for (const { t, p } of nodes) {
     const [x, y] = p;
-    if (t.natural === "tree") plant(x, y);
+    if (t.natural === "tree") rnd(x, y) < 0.4 && plant(x, y);
     else if (t.amenity === "bench" && free(x, y)) props.push({ k: "bench", x, y });
     else if (t.amenity === "vending_machine" && free(x, y)) props.push({ k: "vending", x, y });
     else if (t.amenity === "waste_basket" && free(x, y)) props.push({ k: "trash", x, y });
@@ -55,15 +55,15 @@ export function decorate(world, nodes, named) {
   // 공원 · 숲: 격자에 흔들어 심기(숲은 촘촘히)
   for (const a of areas.filter((a) => a.k === "lawn" || a.k === "forest")) {
     const [x0, y0, x1, y1] = bbox(a.p);
-    const gap = (a.k === "forest" ? 7 : 13) * upm;
+    const gap = (a.k === "forest" ? 12 : 20) * upm;
     for (let y = y0 + gap / 2; y < y1; y += gap)
       for (let x = x0 + gap / 2; x < x1; x += gap) {
         const jx = x + (rnd(x, y) - 0.5) * gap * 0.8;
         const jy = y + (rnd(y, x) - 0.5) * gap * 0.8;
-        if (inPoly(a.p, jx, jy) && rnd(jx, jy) < (a.k === "forest" ? 0.9 : 0.45)) plant(jx, jy);
+        if (inPoly(a.p, jx, jy) && rnd(jx, jy) < (a.k === "forest" ? 0.55 : 0.3)) plant(jx, jy);
       }
   }
-  // 큰길 가로수: 길 양옆으로 14m 마다
+  // 큰길 가로수: 길 한쪽씩 번갈아 30m 마다
   for (const r of roads.filter((r) => r.k === "major" || r.k === "road")) {
     if (r.k === "road" && r.w < 6 * upm) continue;
     for (let i = 0; i + 3 < r.p.length; i += 2) {
@@ -71,10 +71,11 @@ export function decorate(world, nodes, named) {
       const len = Math.hypot(bx - ax, by - ay);
       const nx = -(by - ay) / (len || 1);
       const ny = (bx - ax) / (len || 1);
-      for (let s = 7 * upm; s < len; s += 14 * upm) {
+      for (let s = 10 * upm, k = 0; s < len; s += 30 * upm, k++) {
         const cx = ax + ((bx - ax) * s) / len;
         const cy = ay + ((by - ay) * s) / len;
-        for (const side of [-1, 1]) plant(cx + nx * side * (r.w / 2 + 2.5 * upm), cy + ny * side * (r.w / 2 + 2.5 * upm));
+        const side = k % 2 ? 1 : -1;
+        plant(cx + nx * side * (r.w / 2 + 2.5 * upm), cy + ny * side * (r.w / 2 + 2.5 * upm));
       }
     }
   }
@@ -96,7 +97,7 @@ export function decorate(world, nodes, named) {
   const labels = [];
   const seen = new Set();
   for (const l of named) {
-    if (seen.has(l.name)) continue;
+    if (seen.has(l.name) || !l.area) continue;
     let at;
     if (l.area) {
       const xs = l.pts.map((p) => p[0]);
@@ -111,10 +112,9 @@ export function decorate(world, nodes, named) {
       if (best < 40 * upm) continue;
     }
     if (!at || at[0] < 80 || at[1] < 60 || at[0] > W - 80 || at[1] > H - 60) continue;
-    if (labels.some((o) => Math.hypot(o.x - at[0], o.y - at[1]) < 60 * upm)) continue;
+    if (labels.some((o) => Math.hypot(o.x - at[0], o.y - at[1]) < 120 * upm)) continue;
     seen.add(l.name);
     labels.push({ x: Math.round(at[0]), y: Math.round(at[1]), t: l.name });
   }
-  for (const b of bldgs) if (b.n && b.k === "momos") labels.push({ x: Math.round((bbox(b.p)[0] + bbox(b.p)[2]) / 2), y: bbox(b.p)[1] - 10, t: "MOMOS COFFEE" });
-  return { trees, props, labels: labels.slice(0, 24) };
+  return { trees, props, labels: labels.slice(0, 8) };
 }

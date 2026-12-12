@@ -59,6 +59,21 @@ export function Awning({ f, color, text }: { f: Box; color: string; text?: strin
   );
 }
 
+/** 가게 간판(실제 가게 이름): 지붕 위에 뜬 팻말. 글자 길이에 맞춰 넓어짐, 모모스는 코랄 */
+export function Signboard({ cx, y, text, momos }: { cx: number; y: number; text: string; momos?: boolean }) {
+  const t = text.length > 12 ? `${text.slice(0, 11)}…` : text;
+  const w = [...t].reduce((a, c) => a + (/[가-힣]/.test(c) ? 14 : 8.5), 18);
+  return (
+    <g>
+      <path d={`M${cx - w / 4} ${y + 22}v8M${cx + w / 4} ${y + 22}v8`} {...pen} />
+      <rect x={cx - w / 2} y={y} width={w} height={24} rx={6} fill={momos ? "var(--alt)" : "var(--porcelain)"} {...pen} />
+      <text x={cx} y={y + 17} textAnchor="middle" fontSize={14} fontWeight={800} fill={momos ? "var(--porcelain)" : "var(--pen)"}>
+        {t}
+      </text>
+    </g>
+  );
+}
+
 /** 교회 첨탑(벽 위 가운데에 탑 + 뾰족 지붕 + 십자가) */
 export function Steeple({ cx, top }: { cx: number; top: number }) {
   return (

@@ -32,9 +32,8 @@ const PACES: { key: Pace; label: string }[] = [
   { key: "run", label: "달리기" },
 ];
 
-type Mode = "flat" | "2d" | "3d" | "photo";
+type Mode = "2d" | "3d" | "photo";
 const MODES: { key: Mode; label: string }[] = [
-  { key: "flat", label: "평면" },
   { key: "2d", label: "2D" },
   { key: "3d", label: "3D" },
   { key: "photo", label: "로드뷰" },
@@ -47,7 +46,7 @@ const SPEEDS: { key: "walk" | "run"; label: string }[] = [
 
 /**
  * 캐릭터 산책(모모스커피 근처 · 도모헌 · 북항 · 온천천).
- * 평면(정면 그림 건물) · 2D(비스듬) · 3D 지도 = 브이월드 · OpenStreetMap · Overture 실물 데이터(건물 · 길 · 물 · 공원)를 우리 그림으로 다시 짠 동네를 끌어서 걸어 다님.
+ * 2D(정면 그림 건물) · 3D(동물의 숲처럼 휜 세상) 지도 = 브이월드 · OpenStreetMap · Overture 실물 데이터(건물 · 길 · 물 · 공원)를 우리 그림으로 다시 짠 동네를 끌어서 걸어 다님.
  * '로드뷰' = 카카오 로드뷰 사진 속을 걷기(띄우기만, 저장 · 공유 안 함 — 카카오 데이터는 지도 만들기에 쓰지 않음)
  */
 export default function WalkView() {
@@ -55,12 +54,13 @@ export default function WalkView() {
   const me = db ? activeProfile(db) : null;
   const [placeId, setPlaceId] = useState(WALK_PLACES[0].id);
   const [pace, setPace] = useState<Pace>("stop");
-  const [mode, setMode] = useState<Mode>("flat");
+  const [mode, setMode] = useState<Mode>("2d");
   const [town, setTown] = useState<Town | null>(null);
   const [speed, setSpeed] = useState<"walk" | "run">("walk");
   const [meters, setMeters] = useState(0);
   const [inside, setInside] = useState(false);
   const [near, setNear] = useState(false);
+  const [pick, setPick] = useState(false);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
@@ -85,32 +85,37 @@ export default function WalkView() {
     };
   }, [place.id]);
 
-  /** 위 머리띠: 장소 고르기 + 지금 장소 · 걸은 거리 (게임 화면 위 표시처럼) */
+  /** 위 한 줄(시야를 가리지 않게): 왼쪽 = 지금 장소(누르면 고르기 목록), 오른쪽 = 걸은 거리 */
   const top = (m: number) => (
-        <div className="absolute inset-x-0 top-0 flex flex-col gap-2 p-3" onPointerDown={(e) => e.stopPropagation()}>
-          <div className="-mx-3 flex gap-2 overflow-x-auto px-3" role="group" aria-label="장소">
-            {WALK_PLACES.map((p) => (
-              <button key={p.id} type="button" className={`${choice(p.id === placeId)} ${p.id === placeId ? "" : "bg-surface/85"}`} aria-pressed={p.id === placeId} onClick={() => { setPlaceId(p.id); setMeters(0); go(false); }}>
-                {p.name}
-              </button>
-            ))}
-          </div>
-          <div className="pointer-events-none flex items-center justify-between gap-2 self-stretch rounded-full bg-surface/85 px-4 py-2">
-            <span className="min-w-0 truncate text-cap font-semibold">{inside ? "모모스커피 로스터리 & 커피바 안" : place.sub}</span>
-            <span className="num text-body whitespace-nowrap">{m}m</span>
-          </div>
-          {mode === "photo" && status !== "ready" && (
-            <div className="flex flex-col gap-1 rounded-card bg-surface/90 p-3 text-center">
-              <p className="text-cap text-sub">{NOTE[status]}</p>
-              {detail && <p className="text-cap font-semibold text-text">{detail}</p>}
-            </div>
-          )}
+    <div className="absolute inset-x-0 top-0 flex flex-col items-start gap-2 p-3" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="flex w-full items-center justify-between gap-2">
+        <button type="button" className="flex h-11 min-w-0 items-center gap-1 rounded-full bg-surface/90 px-4 text-cap font-semibold" aria-label={`장소 고르기: ${place.name}`} aria-expanded={pick} onClick={() => setPick(!pick)}>
+          <span className="truncate">{inside ? "모모스 로스터리 안" : place.name}</span>
+          <span aria-hidden>{pick ? "▴" : "▾"}</span>
+        </button>
+        <span className="num pointer-events-none rounded-full bg-surface/90 px-3 py-1 text-body whitespace-nowrap">{m}m</span>
+      </div>
+      {pick && (
+        <div className="flex flex-wrap gap-2 rounded-card bg-surface/95 p-2" role="group" aria-label="장소">
+          {WALK_PLACES.map((p) => (
+            <button key={p.id} type="button" className={choice(p.id === placeId)} aria-pressed={p.id === placeId} onClick={() => { setPlaceId(p.id); setMeters(0); go(false); setPick(false); }}>
+              {p.name}
+            </button>
+          ))}
         </div>
+      )}
+      {mode === "photo" && status !== "ready" && (
+        <div className="flex flex-col gap-1 self-stretch rounded-card bg-surface/90 p-3 text-center">
+          <p className="text-cap text-sub">{NOTE[status]}</p>
+          {detail && <p className="text-cap font-semibold text-text">{detail}</p>}
+        </div>
+      )}
+    </div>
   );
 
   /** 입구 앞에서만 뜨는 들어가기 · 나가기 */
   const doorBtn = (label: string, on: () => void) => (
-    <div className="absolute inset-x-0 top-28 flex justify-center px-4" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="absolute inset-x-0 top-16 flex justify-center px-4" onPointerDown={(e) => e.stopPropagation()}>
       <button type="button" className={`${primaryBtn} fx-rise`} onClick={on}>
         {label}
       </button>
@@ -130,17 +135,17 @@ export default function WalkView() {
       ) : inside ? (
         <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={speed === "run"} interior={ROASTERY} zoom={0.85} door={EXIT_DOOR} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
-          {near && doorBtn("밖으로 나가기", () => go(false))}
+          {near && !pick && doorBtn("밖으로 나가기", () => go(false))}
         </TownStage2D>
       ) : mode !== "3d" ? (
-        <TownStage2D key={`${place.id}-${mode}`} town={town} look={look} run={speed === "run"} flat={mode === "flat"} door={door} onNear={setNear} onMeters={setMeters}>
+        <TownStage2D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
-          {near && doorBtn(ENTER[place.id], () => go(true))}
+          {near && !pick && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage2D>
       ) : (
         <TownStage3D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
-          {near && doorBtn(ENTER[place.id], () => go(true))}
+          {near && !pick && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage3D>
       )}
 

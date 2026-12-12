@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { bbox, bldgTall, type TownBldg } from "@/lib/walk/town";
-import { Awning, Bands, type Box, Civic, Door, pen, RoofBox, Sawtooth, Steeple, TempleEave, WindowRows } from "./frontParts";
+import { Awning, Bands, type Box, Civic, Door, pen, RoofBox, Sawtooth, Signboard, Steeple, TempleEave, WindowRows } from "./frontParts";
 import { pickRoof, pickWall } from "./palette";
 
 const AWNING = ["alt", "teal", "sage", "tangerine", "navy", "rose"];
@@ -24,7 +24,7 @@ export default memo(function BldgFront({ b, upm }: { b: TownBldg; upm: number })
   const roofTop = f.y - D;
   const roof = `var(--${pickRoof(b)})`;
   const wall = `var(--${pickWall(b)})`;
-  const floors = Math.max(1, Math.min(Math.round(b.lv), 16));
+  const floors = Math.max(1, Math.min(Math.round(b.lv), Math.round(T / 18)));
   const cx = x + w / 2;
   const k = b.k;
 
@@ -51,6 +51,7 @@ export default memo(function BldgFront({ b, upm }: { b: TownBldg; upm: number })
       {k === "house" && <path d={`M${x + 6} ${roofTop + D / 2}h${w - 12}`} {...pen} />}
       {k === "shed" && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill="url(#wp-metal)" />}
       <Face b={b} f={f} floors={floors} cx={cx} roofTop={roofTop} />
+      {b.s && <Signboard cx={cx} y={roofTop - 34} text={b.s} momos={k === "momos"} />}
     </g>
   );
 });
@@ -110,7 +111,7 @@ function Face({ b, f, floors, cx, roofTop }: { b: TownBldg; f: Box; floors: numb
       return (
         <g>
           {floors > 1 && <WindowRows f={{ ...f, h: f.h - 34 }} rows={floors - 1} colW={colW} glass />}
-          <Awning f={f} color={b.k === "momos" ? "var(--alt)" : `var(--${pickOf(AWNING, b)})`} text={b.k === "momos" ? "MOMOS COFFEE" : b.n?.slice(0, 7)} />
+          <Awning f={f} color={b.k === "momos" ? "var(--alt)" : `var(--${pickOf(AWNING, b)})`} />
         </g>
       );
     case "factory":

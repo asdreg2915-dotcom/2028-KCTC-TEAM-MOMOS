@@ -1,10 +1,10 @@
 # 산책 지도 넓히기 — 에이전트용 작업 안내
 
-`/walk` 산책 지도는 **실물 위치 데이터를 우리 그림으로 다시 짠 동네**다(평면 · 2D · 3D 모두 같은 데이터). 이 문서 하나로 새 세션(사람이 시키든, 매일 도는 예약 작업이든)이 이어서 넓히고 다듬는다. 한 번에 '할 일 목록'의 한 항목만 하고, 끝나면 '끝내기'를 다 지킨다.
+`/walk` 산책 지도는 **실물 위치 데이터를 우리 그림으로 다시 짠 동네**다(2D · 3D 같은 데이터). 이 문서 하나로 새 세션(사람이 시키든, 매일 도는 예약 작업이든)이 이어서 넓히고 다듬는다. 한 번에 '할 일 목록'의 한 항목만 하고, 끝나면 '끝내기'를 다 지킨다.
 
 ## 바로 붙여 넣는 요청문
 
-> `docs/walk-maps.md`를 읽고 따라. '할 일 목록'에서 아직 안 한 것 중 맨 위 하나를 골라 산책 지도(평면 · 2D · 3D)를 넓히거나 다듬어줘. 끝내기 절차대로 검사 · 캡처 · 커밋 · 푸시하고 할 일 목록을 갱신해.
+> `docs/walk-maps.md`를 읽고 따라. '할 일 목록'에서 아직 안 한 것 중 맨 위 하나를 골라 산책 지도(2D · 3D)를 넓히거나 다듬어줘. 끝내기 절차대로 검사 · 캡처 · 커밋 · 푸시하고 할 일 목록을 갱신해.
 
 ## 데이터 (실물 → 그림)
 
@@ -15,7 +15,8 @@
   1. `scripts/osm-places.mjs` — 장소마다 가운데 좌표(가게 자리) + 가로 · 세로 반폭(m). **넓히기 = hx · hy 키우기, 새 장소 = 줄 추가**(+ `src/lib/walk/places.ts` 에도 같은 id).
   2. `pip install pyarrow shapely` → `python3 scripts/overture_fetch.py [id…]` — 건물 · 길 · 물(바다 포함) · 땅 · 공원 · 시설을 장소 상자로 잘라 `.cache/overture/<id>.json`(git 제외). 파일 색인은 `.cache/overture/index-<release>.json` 에 남아 다음엔 빠름(처음엔 몇 분).
   3. `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt node scripts/vworld_fetch.mjs [id…]` — 배포된 서버에서 그 장소 건물을 받아 `.cache/vworld/<id>.json`(git 제외). **서버는 `src/lib/walk/areas.ts` 범위만 받으므로, 범위를 넓히면 `osm-places.mjs` 와 `areas.ts` 를 같이 고치고(테스트가 검사) 먼저 푸시 → 배포 끝난 뒤에 받는다.** 받기가 안 되면(서버 오류 등) 이 단계는 건너뛰어도 Overture 건물로 지도가 만들어진다.
-  4. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무, 큰길 가로수, 바다에 배, 길 · 공원 이름표, 모모스 간판). 건물 종류 · 층수는 `osm-build.mjs` 의 `useKind`(브이월드 용도 코드) · `bkind`(Overture) · `levels`. 종류를 늘리면 `BldgKind`(town.ts) · `palette.ts` · 평면 `BldgFront` · 2D `BldgPoly`/`polyParts` · 3D `bldg3d.ts` 를 같이 고친다. 브이월드 캐시가 있으면 그 건물을 쓰고, 가운데가 그 안에 들어가지 않는 Overture 건물(과 모모스 건물)만 덧붙인다(`vworldBldgs`).
+  3-1. `python3 scripts/overture_places.py [id…]` — Overture places(CDLA)의 실제 가게 이름 · 자리를 `.cache/overture/<id>-places.json` 에. 빌드가 그 자리 건물에 간판(`TownBldg.s`)으로 붙임.
+  4. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). **성기게**(`airy`: 간판 · 이름 · 큰 건물은 남기고 작은 건물은 셋 중 하나만, 발자국 15% 줄여 골목) → 간판(`addShops`). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무 드문드문, 큰길 가로수 30m 마다 한쪽씩, 바다에 배, 공원 · 물 이름표 8개까지 — 길 이름은 시야를 가려 안 씀). 건물 종류 · 층수는 `osm-build.mjs` 의 `useKind`(브이월드 용도 코드) · `bkind`(Overture) · `levels`. 종류를 늘리면 `BldgKind`(town.ts) · `palette.ts` · 2D `BldgFront`/`frontParts` · 3D `bldg3d.ts` 를 같이 고친다. 브이월드 캐시가 있으면 그 건물을 쓰고, 가운데가 그 안에 들어가지 않는 Overture 건물(과 모모스 건물)만 덧붙인다(`vworldBldgs`).
 - 실물 좌표 찾기(가게 · 명소): Overture places 테마에서 이름으로 찾는다(예: '모모스 로스터리&커피바' 35.0962, 129.0425).
 
 ## 코드
@@ -23,18 +24,19 @@
 | 무엇 | 파일 |
 |---|---|
 | 데이터 모양 · 부딪힘(건물 · 물 · 다리 · 나무) · 시작 자리 · 높이 | `src/lib/walk/town.ts` |
-| 2D 화면(비스듬히 내려다봄, 캐릭터 둘레만 그림, 남쪽 물건은 앞 층, 가려지면 흐린 캐릭터) | `src/components/walk/town/TownStage2D.tsx` |
-| 평면 건물(정면 그림, 종류별) / 조각 | `town/BldgFront.tsx` / `town/frontParts.tsx` (`TownStage2D flat`) |
-| 2D 건물(지붕 · 남쪽 벽 · 종류별 벽 무늬 · 지붕 꾸밈) / 색 | `town/BldgPoly.tsx` + `town/polyParts.tsx` / `town/palette.ts`(공용) |
+| 2D 화면(정면 그림 건물, 캐릭터 둘레만 그림, 남쪽 물건은 앞 층, 가려지면 흐린 캐릭터, 속도 `TOWN_SPEED`) | `src/components/walk/town/TownStage2D.tsx` |
+| 2D 건물(정면 그림, 종류별) / 조각(간판 `Signboard` 포함) / 색 | `town/BldgFront.tsx` / `town/frontParts.tsx` / `town/palette.ts`(공용) |
 | 2D 바닥 · 길 · 미니맵 | `town/TownGround.tsx` |
-| 3D 화면(three.js, 뒤따라가는 카메라, 벽 앞에서 당겨짐) / 3D 장면 / 3D 건물(벽 무늬 텍스처 · 지붕 꾸밈) | `town/TownStage3D.tsx` / `town/scene3d.ts` / `town/bldg3d.ts` |
+| 3D 화면(three.js, 높이서 내려다보며 따라가는 카메라, 높은 건물 앞에서만 당겨짐, 2D 캐릭터를 발 자리에 겹침) / 3D 장면 / 3D 건물(낮고 통통 `bldgTall3d`) / 휜 세상(동물의 숲식 `BEND`, 바닥 잘게 나누기) / 가게 간판(가까운 45m 만) | `town/TownStage3D.tsx` / `town/scene3d.ts` / `town/bldg3d.ts` / `town/bend3d.ts` / `town/signs3d.ts` |
 | 조작(조이스틱 · 키보드) | `walk/useStick.tsx` |
 | 영도 로스터리 안(배치 · 부딪힘 = 가구 사각형을 건물로 쓴 `Town`) / 방 껍데기 / 가구 그림 | `src/lib/walk/interior.ts` / `walk/interior/RoomShell.tsx` / `walk/interior/FurnArt.tsx` (`TownStage2D interior`, 들어가기 · 나가기는 `app/walk/WalkView.tsx`) |
 | 나무 · 소품 그림(새 소품은 여기) | `walk/WorldArt.tsx` · `WorldProps.tsx` · `StreetProps.tsx`, 종류 `lib/walk/world.ts` |
 
 ## 지켜야 할 것
 
-- 느낌: "비슷한데 귀엽고 하찮게". 층수는 줄여서 세우고(`bldgTall`), 손그림 펜 선.
+- 느낌: "비슷한데 귀엽고 하찮게". 건물은 실물과 닮을 필요 없고 **이름(실제 가게)으로 친숙하게**. 층수는 줄여서 세우고(`bldgTall` · `bldgTall3d` — 캐릭터 키의 1~2.5배 / 3D 2~5배), 손그림 펜 선.
+- **빽빽하지 않게**(사용자 요청): 건물 · 나무를 늘릴 때는 `airy` · `osm-decor` 의 솎기 비율을 지킨다. 화면 위 글자는 최소(장소 알약 한 줄 · m, 길 이름 없음, 간판은 가게만).
+- 속도: 걷기는 달리기보다 조금 느리게(`TOWN_SPEED` walk 260 · run 400, 실내는 upm 에 맞춰 줄임).
 - 디자인 규칙(`scripts/design-check.mjs`): 색은 토큰만(2D `var(--x)`, 3D 는 CSS 에서 읽음 — 새 색은 `globals.css` `:root` 그림 토큰에 추가), 한 파일 250줄 이내, 임의 값 클래스(`-[…]`) 금지, 그림자 클래스 금지.
 - 폰 성능: 2D 는 칸(CHUNK) 둘레만 그림, 3D 는 덩어리 하나로 합침. 장소를 넓히면 폰에서 버벅이지 않는지 본다(public/walk/<id>.json 이 300KB 를 넘으면 나누기 고민).
 - 기존 핵심 화면(답안지 · 통계 · 캘린더 등)은 건드리지 않는다.
@@ -52,6 +54,8 @@
 - [x] 실물 데이터(Overture) 6곳 2D · 3D, 미니맵, 출처 표시
 - [x] 건물 종류(브이월드 용도) · 평면 보기 · 2D/3D 종류별 모양(3D 창 무늬 · 첨탑 · 굴뚝 · 경사 지붕)
 - [x] 영도 로스터리 안 들어가기(2D 실내: 생두 창고 → 로스팅 → 포장 → 커피 바, 탁자 · 원두 진열장)
+- [x] 성기게 · 실제 가게 간판 · 2D = 정면 그림 하나로 · 3D 동물의 숲식(낮은 건물 · 휜 세상 · 높은 카메라) · 걷기/달리기 빠르게
+- [ ] 3D: 땅에 잔디 · 보도 무늬(텍스처), 나무를 동글동글 크게, 캐릭터 그림자를 3D 원판으로
 - [ ] 로스터리 안: 손님 · 바리스타 캐릭터, 커피 주문하기(컵을 들고 다님), 온천장점 · 마린시티점 안
 - [ ] 3D: 모모스 간판 · 코랄 차양, 빌라 옥상 물탱크, 상가 1층 차양
 - [ ] 3D: 캐릭터를 3D 안 그림(스프라이트)으로 넣어 건물 뒤로 가려지게, 카메라를 손가락으로 돌리기
