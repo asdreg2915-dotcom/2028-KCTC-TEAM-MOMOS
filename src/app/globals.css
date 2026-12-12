@@ -568,3 +568,38 @@ html.rot-270 body {
   }
 }
 
+
+/* 산책 2D 물가: 멈춰 있어도 잔물결이 천천히 밀려옴, 탭한 목적지 고리는 숨쉬듯 */
+.ripple {
+  animation: ripple 6s ease-in-out infinite alternate;
+}
+.ripple-late {
+  animation-delay: -3s;
+}
+.dest-ring {
+  animation: dest-ring 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes ripple {
+  from {
+    transform: translate(-10px, 0);
+    opacity: 0.35;
+  }
+  to {
+    transform: translate(10px, 4px);
+    opacity: 0.9;
+  }
+}
+@keyframes dest-ring {
+  50% {
+    transform: scale(1.25);
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ripple,
+  .dest-ring {
+    animation: none;
+  }
+}

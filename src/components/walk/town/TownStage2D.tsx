@@ -1,74 +1,53 @@
 "use client";
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import Mascot from "@/components/shelf/Mascot";
 import type { Look } from "@/lib/shelf/look.ts";
 import type { Furn } from "@/lib/walk/interior";
-import { bbox, startOf, type Town, townStep } from "@/lib/walk/town";
-import type { Obj, Tree } from "@/lib/walk/world";
+import { findPath, STROLLS, strollTown } from "@/lib/walk/stroll";
+import { startOf, type Town, townStep } from "@/lib/walk/town";
+import type { Obj } from "@/lib/walk/world";
 import FurnArt from "../interior/FurnArt";
 import RoomShell from "../interior/RoomShell";
 import Icon from "@/components/Icon";
 import { StickRing, useStick } from "../useStick";
 import { Labels, Thing } from "../WorldArt";
 import BldgFront from "./BldgFront";
-import { TownGround, TownMiniMap } from "./TownGround";
 import { bldgAt, pickSigns } from "./signs2d";
+import { around, type bbox4, Hero, type Item, items, MapButton, Station } from "./stage2dParts";
+import { BackBench, DestRing, StrollGround } from "./StrollGround";
+import { type Cam, fixedCam, labelsOf, moveCam, nextRoutePoint, pathDir } from "./strollMove";
+import { TownGround, TownMiniMap } from "./TownGround";
 
 /** 화면에 그리는 배율(기본 · '확대' 버튼) */
 const ZOOM = 0.7;
 const CLOSE = 1.1;
 /** 초당 그림 단위(6 = 1m): 걷기는 달리기보다 조금 느리게(사용자 요청), 달리기는 시원하게 */
 export const TOWN_SPEED = { walk: 260, run: 400 } as const;
+/** 길을 탭해 걸어갈 때 걷기 빠르기에 곱하는 값(여유 있게) */
+const STROLL_PACE = 0.75;
 /** 이 크기 칸을 넘어갈 때만 화면에 그릴 물건을 다시 고름 */
 const CHUNK = 300;
 /** 캐릭터 둘레 이 거리 안의 건물만 자세히(간판 · 종류별 모양), 나머지는 단순한 실루엣 */
 const DETAIL = 320;
-
-type Item = { base: bbox4; i: number; b?: Town["bldgs"][number]; bi?: number; o?: Obj };
-type bbox4 = [number, number, number, number];
-const TREE_KINDS: Tree["kind"][] = ["round", "round", "cherry", "pine"];
-
-/** 건물 · 나무 · 소품을 바닥선(남쪽 끝) 순서로 */
-function items(t: Town): (Item & { y: number })[] {
-  const out: (Item & { y: number })[] = [];
-  t.bldgs.forEach((b, bi) => {
-    const bb = bbox(b.p);
-    out.push({ base: bb, y: bb[3], b, bi, i: out.length });
-  });
-  for (let k = 0; k < t.trees.length; k += 2) {
-    const x = t.trees[k];
-    const y = t.trees[k + 1];
-    out.push({ base: [x - 34, y - 110, x + 34, y], y, o: { t: "tree", x, y, kind: TREE_KINDS[(x * 3 + y) % 4] }, i: out.length });
-  }
-  for (const p of t.props) out.push({ base: [p.x - 100, p.y - 140, p.x + 100, p.y + 20], y: p.y, o: { t: "prop", x: p.x, y: p.y, kind: p.k }, i: out.length });
-  return out.sort((a, z) => a.y - z.y);
-}
+/** 벤치에 이만큼 가까우면 '잠깐 앉기'(앉으면 등받이 뒤로 이만큼 들어감) */
+const BENCH_NEAR = 90;
+const SEAT = 18;
 
 /**
- * 실물 지도 2D 산책: 정면에서 본 그림 건물(BldgFront, 실제 가게 이름 간판) 동네를 조이스틱으로 걸음.
- * 캐릭터 둘레만 그리고(칸이 바뀔 때만 다시 고름), 캐릭터보다 남쪽 물건은 앞 층에.
+ * 실물 지도 2D 산책: 정면에서 본 그림 건물(BldgFront, 실제 가게 이름 간판) 동네를 걸음. interior = 건물 안 가구(town.bldgs 순서),
+ * door 상자 둘레 near 안이면 onNear(true). 산책 코스가 있는 장소(STROLLS, 지금은 영도)는 덜어 낸 동네 + 물가 산책로,
+ * 길을 탭하면 그곳까지 걸어가고(끌기는 보조), 카메라는 걷는 쪽을 조금 앞서 보여 주며 부드럽게 따라오고, 물가 벤치에 앉을 수 있음.
  */
-type Props = {
-  town: Town;
-  look: Look;
-  run: boolean;
-  /** 건물 안(가구 = town.bldgs 와 같은 순서) */
-  interior?: Furn[];
-  /** 화면 배율(기본 ZOOM) */
-  zoom?: number;
-  /** 이 상자 둘레 near 단위 안에 들어오면 onNear(true) */
-  door?: { box: bbox4; near: number };
-  onNear?: (near: boolean) => void;
-  onMeters: (m: number) => void;
-  children?: ReactNode;
-};
+type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; children?: ReactNode };
 
 export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, children }: Props) {
   const [close, setClose] = useState(false);
   const [tapped, setTapped] = useState(-1);
   const zoom = !interior && close ? CLOSE : baseZoom;
-  const camAt = useRef({ x: 0, y: 0 });
+  const stroll = interior ? undefined : STROLLS[town.id];
+  const world = useMemo(() => (stroll ? strollTown(town) : town), [town, stroll]);
+  const camAt = useRef({ x: 0, y: 0, z: zoom });
+  const camS = useRef<Cam>({ x: 0, y: 0, z: zoom, lx: 0, ly: 0 });
   const downAt = useRef({ x: 0, y: 0 });
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
@@ -77,68 +56,96 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   const dot = useRef<SVGCircleElement>(null);
   const start = useMemo(() => startOf(town), [town]);
   const pos = useRef(start);
+  const path = useRef<[number, number][]>([]);
+  const sitAfter = useRef(false);
   const runRef = useRef(run);
   const meterCb = useRef(onMeters);
   const nearCb = useRef(onNear);
   const doorRef = useRef(door);
-  const all = useMemo(() => items(town), [town]);
+  const all = useMemo(() => items(world, stroll), [world, stroll]);
   const { read, stick, handlers } = useStick();
   const [chunk, setChunk] = useState(() => [Math.floor(start.x / CHUNK), Math.floor(start.y / CHUNK)]);
   const [heroY, setHeroY] = useState(start.y);
   const [moving, setMoving] = useState(false);
   const [back, setBack] = useState(true);
   const [lean, setLean] = useState(0);
+  const [dest, setDest] = useState<[number, number] | null>(null);
+  const [sit, setSit] = useState(false);
+  const sitRef = useRef(false);
+  const [benchNear, setBenchNear] = useState(false);
 
   useEffect(() => {
     runRef.current = run;
     meterCb.current = onMeters;
     nearCb.current = onNear;
     doorRef.current = door;
+    sitRef.current = sit;
   });
 
-  const visible = useMemo(() => {
-    const vw = 1400;
-    const vh = 1700;
-    const cx = (chunk[0] + 0.5) * CHUNK;
-    const cy = (chunk[1] + 0.5) * CHUNK;
-    return all.filter((it) => it.base[2] > cx - vw && it.base[0] < cx + vw && it.base[3] > cy - vh && it.base[1] < cy + vh);
-  }, [all, chunk]);
+  const visible = useMemo(() => around(all, chunk, CHUNK), [all, chunk]);
   const front = visible.findIndex((it) => it.y > heroY);
   const split = front < 0 ? visible.length : front;
+
+  /** 벤치에 앉기: 등받이 뒤(물 쪽)로 들어가 물을 바라봄 */
+  const sitDown = () => {
+    if (!stroll) return;
+    pos.current = { x: stroll.bench.x, y: stroll.bench.y - SEAT };
+    path.current = [];
+    setDest(null);
+    setSit((sitRef.current = true));
+  };
 
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
     let dist = 0;
-    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, cx: -1, cy: -1, near: false };
+    let stuck = 0;
+    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, cx: -1, cy: -1, near: false, bench: false };
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      const { x: ix, y: iy } = read();
-      const mag = Math.min(1, Math.hypot(ix, iy));
+      let { x: ix, y: iy } = read();
+      let mag = Math.min(1, Math.hypot(ix, iy));
+      let pace = Math.max(0.45, mag);
       const p = pos.current;
-      let moved = 0;
       if (mag > 0.15) {
-        const sp = TOWN_SPEED[runRef.current ? "run" : "walk"] * Math.sqrt(6 / town.upm) * Math.max(0.45, mag) * dt;
-        const n = townStep(town, p, (ix / mag) * sp, (iy / mag) * sp);
+        // 끌기(보조 조작)를 하면 탭한 길 · 앉기는 그만
+        if (path.current.length) { path.current = []; setDest(null); }
+        if (sitRef.current) setSit((sitRef.current = false));
+      } else if (path.current.length && !sitRef.current) {
+        const d = pathDir(path.current, p.x, p.y);
+        if (d) [ix, iy, mag, pace] = [d[0], d[1], 1, runRef.current ? 1 : STROLL_PACE];
+        else {
+          setDest(null);
+          if (sitAfter.current) sitDown();
+        }
+      }
+      let moved = 0;
+      let [vx, vy] = [0, 0];
+      if (mag > 0.15 && !sitRef.current) {
+        const sp = TOWN_SPEED[runRef.current ? "run" : "walk"] * Math.sqrt(6 / town.upm) * pace * dt;
+        const n = townStep(world, p, (ix / mag) * sp, (iy / mag) * sp);
         moved = Math.hypot(n.x - p.x, n.y - p.y);
+        [vx, vy] = [(n.x - p.x) / dt, (n.y - p.y) / dt];
         pos.current = n;
         dist += moved;
+        // 탭한 길에서 벽에 막혀 못 가면 멈춤
+        stuck = path.current.length && moved < sp * 0.2 ? stuck + 1 : 0;
+        if (stuck > 20) { path.current = []; setDest(null); stuck = 0; }
         const isBack = iy < 0 && Math.abs(iy) > Math.abs(ix) * 0.5;
         if (isBack !== seen.back) setBack((seen.back = isBack));
         const l = ix > 0.3 ? 8 : ix < -0.3 ? -8 : 0;
         if (l !== seen.lean) setLean((seen.lean = l));
       } else if (seen.lean !== 0) setLean((seen.lean = 0));
+      if (sitRef.current && !seen.back) setBack((seen.back = true));
       if (moved > 0.01 !== seen.moving) setMoving((seen.moving = moved > 0.01));
       const { x, y } = pos.current;
       const el = box.current;
-      const vw = (el?.clientWidth ?? 390) / zoom;
-      const vh = (el?.clientHeight ?? 600) / zoom;
-      const fit = (c: number, view: number, size: number) => (size <= view ? (size - view) / 2 : Math.min(Math.max(c, 0), size - view));
-      const cx = fit(x - vw / 2, vw, town.w);
-      const cy = fit(y - vh * 0.58, vh, town.h);
-      camAt.current = { x: cx, y: cy };
-      if (cam.current) cam.current.style.transform = `scale(${zoom}) translate3d(${-cx}px, ${-cy}px, 0)`;
+      const view: [number, number] = [el?.clientWidth ?? 390, el?.clientHeight ?? 600];
+      const seat = stroll && sitRef.current ? stroll.bench.look : null;
+      const c = stroll ? moveCam(camS.current, { x, y, vx, vy, dt, zoom: seat ? zoom * 0.8 : zoom, view, size: [town.w, town.h], peek: nextRoutePoint(stroll, x, y), seat }) : fixedCam(x, y, zoom, view, [town.w, town.h]);
+      camAt.current = c;
+      if (cam.current) cam.current.style.transform = `scale(${c.z}) translate3d(${-c.x}px, ${-c.y}px, 0)`;
       const at = `translate3d(${x - 40}px, ${y - 76}px, 0)`;
       if (hero.current) hero.current.style.transform = at;
       if (ghost.current) ghost.current.style.transform = at;
@@ -155,95 +162,89 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
       const d = doorRef.current;
       const near = !!d && x > d.box[0] - d.near && x < d.box[2] + d.near && y > d.box[1] - d.near && y < d.box[3] + d.near;
       if (near !== seen.near) nearCb.current?.((seen.near = near));
+      const bn = !!stroll && Math.hypot(x - stroll.bench.x, y - stroll.bench.y) < BENCH_NEAR;
+      if (bn !== seen.bench) setBenchNear((seen.bench = bn));
       const m = Math.floor(dist / town.upm);
       if (m !== seen.m) meterCb.current((seen.m = m));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [town, read, zoom]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sitDown 은 ref 만 씀
+  }, [town, world, stroll, read, zoom]);
 
   const motion = moving ? (run ? "walk-run" : "walk-step") : "idle-wait";
   const layer = { width: town.w, height: town.h, viewBox: `0 0 ${town.w} ${town.h}` };
-  const ccx = (chunk[0] + 0.5) * CHUNK;
-  const ccy = (chunk[1] + 0.5) * CHUNK;
+  const [ccx, ccy] = [(chunk[0] + 0.5) * CHUNK, (chunk[1] + 0.5) * CHUNK];
   const near = (it: Item) => it.b?.k === "momos" || Math.hypot((it.base[0] + it.base[2]) / 2 - ccx, it.base[3] - ccy) < DETAIL;
   const signs = useMemo(
-    () => pickSigns(town, visible.filter((it) => it.b).map((it) => ({ b: it.b as Town["bldgs"][number], bi: it.bi ?? 0 })), { close, tapped, cx: ccx, cy: ccy, near: DETAIL }),
-    [town, visible, close, tapped, ccx, ccy],
+    () => pickSigns(world, visible.filter((it) => it.b).map((it) => ({ b: it.b as Town["bldgs"][number], bi: it.bi ?? 0 })), { close, tapped, cx: ccx, cy: ccy, near: DETAIL }),
+    [world, visible, close, tapped, ccx, ccy],
   );
   useEffect(() => {
     if (tapped < 0) return;
     const id = setTimeout(() => setTapped(-1), 3000);
     return () => clearTimeout(id);
   }, [tapped]);
-  /** 끌지 않고 톡 누르면 그 건물 이름을 3초 보여 줌 */
+  /** 끌지 않고 톡 누르면: 이름 있는 건물이면 이름 3초, 산책 코스에선 누른 곳까지 걸어감(벤치를 누르면 가서 앉음). 지도 위 알약 · 목록(자식)에서 올라온 클릭은 무시 */
   const tap = (e: React.MouseEvent) => {
-    if (interior || Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 8) return;
+    if (interior || e.target !== e.currentTarget || Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 8) return;
     const r = box.current?.getBoundingClientRect();
     if (!r) return;
-    const hit = bldgAt(town, (e.clientX - r.left) / zoom + camAt.current.x, (e.clientY - r.top) / zoom + camAt.current.y);
-    if (hit >= 0 && (town.bldgs[hit].s || town.bldgs[hit].n)) setTapped(hit);
+    const c = camAt.current;
+    const [wx, wy] = [(e.clientX - r.left) / c.z + c.x, (e.clientY - r.top) / c.z + c.y];
+    const hit = bldgAt(world, wx, wy);
+    if (hit >= 0 && (world.bldgs[hit].s || world.bldgs[hit].n)) setTapped(hit);
+    if (!stroll) return;
+    const toBench = Math.hypot(wx - stroll.bench.x, wy - (stroll.bench.y - 20)) < 70;
+    const goal = toBench ? { x: stroll.bench.x, y: stroll.bench.y + 14 } : { x: wx, y: wy };
+    const way = findPath(world, pos.current, goal);
+    if (!way.length) return;
+    if (sitRef.current) setSit((sitRef.current = false));
+    path.current = way;
+    sitAfter.current = toBench;
+    setDest(way[way.length - 1]);
   };
   const draw = (it: Item) =>
-    it.b ? (
+    it.bench && stroll ? (
+      <BackBench key={it.i} x={stroll.bench.x} y={stroll.bench.y} />
+    ) : it.b ? (
       interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <BldgFront key={it.i} b={it.b} upm={town.upm} detail={near(it)} sign={signs.has(it.bi ?? 0)} place={town.id} />
     ) : (
       <g key={it.i} className={it.o?.t === "tree" ? "ink-soft" : "ink-mid"}>
         <Thing o={it.o as Obj} />
       </g>
     );
-
+  const names = labelsOf(town, stroll, close);
   return (
-    <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요" {...handlers} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={tap}>
+    <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label={stroll ? "산책 지도. 가고 싶은 곳을 누르면 그곳까지 걸어가요. 누른 채 끌어도 걸어요" : "산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요"} {...handlers} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={tap}>
       <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w, height: town.h }}>
         <svg {...layer} className="absolute inset-0" aria-hidden>
-          {interior ? <RoomShell /> : <TownGround town={town} />}
+          {interior ? <RoomShell /> : stroll ? <StrollGround town={world} stroll={stroll} /> : <TownGround town={town} />}
+          {dest && <DestRing x={dest[0]} y={dest[1]} />}
           {visible.slice(0, split).map(draw)}
         </svg>
-        <div ref={hero} className="absolute top-0 left-0 w-20">
-          {/* 발 바로 밑 작은 타원 그림자(발 = 위치 기준점, 그림 아래 5%) */}
-          <div className={`idle-shadow ${motion} absolute top-18 left-5 h-2 w-10 rounded-full bg-text/20`} />
-          <div className="relative z-10 transition-transform duration-300 ease-out" style={{ transform: `rotate(${lean}deg)` }}>
-            <div className={`idle ${motion}`}>
-              <Mascot look={look} back={back} className="size-20" />
-            </div>
-          </div>
-        </div>
+        <Hero at={hero} look={look} back={back} lean={lean} motion={sit ? "idle-wait" : motion} />
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {visible.slice(split).map(draw)}
-          <Labels labels={[...town.labels.map((l) => ({ x: l.x, y: l.y, text: l.t })), ...(town.marks ?? []).filter((m) => !m.st && (m.r === 1 || close)).map((m) => ({ x: m.x, y: m.y, text: m.t }))]} />
+          <Labels labels={names} />
           {(town.marks ?? []).filter((m) => m.st).map((m) => <Station key={m.t} x={m.x} y={m.y} name={m.t} />)}
         </svg>
-        {/* 건물 뒤로 가도 어디 있는지 보이게 흐린 그림자 캐릭터를 맨 위에 한 번 더 */}
-        <div ref={ghost} className="absolute top-0 left-0 w-20 opacity-35" aria-hidden>
-          <div className={`idle ${motion}`} style={{ transform: `rotate(${lean}deg)` }}>
-            <Mascot look={look} back={back} className="size-20" />
-          </div>
-        </div>
+        {!sit && <Hero ghost at={ghost} look={look} back={back} lean={lean} motion={motion} />}
       </div>
       <StickRing stick={stick} />
+      {stroll && (benchNear || sit) && (
+        <MapButton className="bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-surface/90 px-5 text-body font-bold" onTap={() => (sit ? setSit((sitRef.current = false)) : sitDown())}>
+          {sit ? "일어나기" : "잠깐 앉기"}
+        </MapButton>
+      )}
       {!interior && (
-        <button type="button" className="absolute right-3 bottom-16 flex size-11 items-center justify-center rounded-full bg-surface/80 text-sub" aria-label={close ? "기본 보기" : "확대"} aria-pressed={close} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), setClose(!close))}>
+        <MapButton className="right-3 bottom-16 w-11 bg-surface/80 text-sub" label={close ? "기본 보기" : "확대"} pressed={close} onTap={() => setClose(!close)}>
           <Icon name={close ? "zoomOut" : "zoomIn"} className="size-5" />
-        </button>
+        </MapButton>
       )}
       {!interior && <TownMiniMap town={town} dot={dot} />}
       {children}
     </section>
-  );
-}
-
-/** 역(실제 철도 자료에 있는 역만): 선로 위 작은 동그라미 표시 + 이름 */
-function Station({ x, y, name }: { x: number; y: number; name: string }) {
-  const w = name.length * 20 + 30;
-  return (
-    <g>
-      <circle cx={x} cy={y} r={14} fill="var(--porcelain)" stroke="var(--navy)" strokeWidth={5} />
-      <rect x={x - w / 2} y={y + 20} width={w} height={34} rx={17} fill="var(--navy)" />
-      <text x={x} y={y + 43} textAnchor="middle" fontSize={20} fontWeight={700} fill="var(--porcelain)">
-        {name}
-      </text>
-    </g>
   );
 }

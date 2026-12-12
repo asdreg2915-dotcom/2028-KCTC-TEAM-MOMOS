@@ -24,14 +24,14 @@ const ROAD_FILL: Record<TownRoad["k"], string> = {
 };
 const ORDER: TownRoad["k"][] = ["river", "rail", "foot", "road", "major"];
 
-const poly = (p: number[]) => {
+export const poly = (p: number[]) => {
   let d = `M${p[0]} ${p[1]}`;
   for (let i = 2; i < p.length; i += 2) d += `L${p[i]} ${p[i + 1]}`;
   return d;
 };
 
 /** 같은 종류 · 폭의 길은 한 path 로 묶음(그리는 요소 수를 줄여 폰에서도 가볍게) */
-function roadGroups(t: Town) {
+export function roadGroups(t: Town) {
   const g = new Map<string, { k: TownRoad["k"]; w: number; d: string; a?: 1 }>();
   for (const r of t.roads) {
     const key = `${r.k}:${r.w}:${r.a ?? 0}`;
@@ -94,7 +94,7 @@ function crosswalks(t: Town) {
  * 바다 · 물가(실제 해안선): 지도 가장자리가 아닌 물 테두리를 따라 부두 띠(콘크리트) + 난간, 물 안쪽 몇 곳에 짧은 물결 두 줄.
  * 영도 봉래동 물양장(간이부두) 같은 항구 동네를 '낮은 난간 선'으로만 표현
  */
-function shore(t: Town) {
+export function shore(t: Town) {
   const S = cellOf(t);
   const water = t.areas.filter((a) => a.k === "water");
   const out = (x: number, y: number) => x <= 2 || y <= 2 || x >= t.w - 2 || y >= t.h - 2;
@@ -126,7 +126,7 @@ function shore(t: Town) {
   return { edge, wave };
 }
 
-const inPoly = (p: number[], x: number, y: number) => {
+export const inPoly = (p: number[], x: number, y: number) => {
   let c = false;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
     if (p[i + 1] > y !== p[j + 1] > y && x < ((p[j] - p[i]) * (y - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c;
