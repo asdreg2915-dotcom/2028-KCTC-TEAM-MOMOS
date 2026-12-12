@@ -16,7 +16,7 @@
   2. `pip install pyarrow shapely` → `python3 scripts/overture_fetch.py [id…]` — 건물 · 길 · 물(바다 포함) · 땅 · 공원 · 시설을 장소 상자로 잘라 `.cache/overture/<id>.json`(git 제외). 파일 색인은 `.cache/overture/index-<release>.json` 에 남아 다음엔 빠름(처음엔 몇 분).
   3. `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt node scripts/vworld_fetch.mjs [id…]` — 배포된 서버에서 그 장소 건물을 받아 `.cache/vworld/<id>.json`(git 제외). **서버는 `src/lib/walk/areas.ts` 범위만 받으므로, 범위를 넓히면 `osm-places.mjs` 와 `areas.ts` 를 같이 고치고(테스트가 검사) 먼저 푸시 → 배포 끝난 뒤에 받는다.** 받기가 안 되면(서버 오류 등) 이 단계는 건너뛰어도 Overture 건물로 지도가 만들어진다.
   3-1. `python3 scripts/overture_places.py [id…]` — Overture places(CDLA)의 실제 가게 이름 · 자리를 `.cache/overture/<id>-places.json` 에. 빌드가 그 자리 건물에 간판(`TownBldg.s`)으로 붙임.
-  4. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). **성기게**(`airy`: 간판 · 이름 · 큰 건물은 남기고 작은 건물은 셋 중 하나만, 발자국 15% 줄여 골목) → 간판(`addShops`). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무 드문드문, 큰길 가로수 30m 마다 한쪽씩, 바다에 배, 공원 · 물 이름표 8개까지 — 길 이름은 시야를 가려 안 씀). 건물 종류 · 층수는 `osm-build.mjs` 의 `useKind`(브이월드 용도 코드) · `bkind`(Overture) · `levels`. 종류를 늘리면 `BldgKind`(town.ts) · `palette.ts` · 2D `BldgFront`/`frontParts` · 3D `bldg3d.ts` 를 같이 고친다. 브이월드 캐시가 있으면 그 건물을 쓰고, 가운데가 그 안에 들어가지 않는 Overture 건물(과 모모스 건물)만 덧붙인다(`vworldBldgs`).
+  4. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). 간판(`addShops`) → **32m 바둑판 마을로 다시 짜기**(`scripts/town-grid.mjs` `gridTown`: 길은 가로 · 세로만(사선은 ㄱ자), 빈 구획 둘레 골목, 물 · 공원은 칸 단위, 구획마다 건물 1~2채를 정해진 자리에만 — 정면 그림 건물과 길 방향이 맞고 겹치지 않게). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무 드문드문, 큰길 가로수 30m 마다 한쪽씩, 바다에 배, 공원 · 물 이름표 8개까지 — 길 이름은 시야를 가려 안 씀). 건물 종류 · 층수는 `osm-build.mjs` 의 `useKind`(브이월드 용도 코드) · `bkind`(Overture) · `levels`. 종류를 늘리면 `BldgKind`(town.ts) · `palette.ts` · 2D `BldgFront`/`frontParts` · 3D `bldg3d.ts` 를 같이 고친다. 브이월드 캐시가 있으면 그 건물을 쓰고, 가운데가 그 안에 들어가지 않는 Overture 건물(과 모모스 건물)만 덧붙인다(`vworldBldgs`).
 - 실물 좌표 찾기(가게 · 명소): Overture places 테마에서 이름으로 찾는다(예: '모모스 로스터리&커피바' 35.0962, 129.0425).
 
 ## 코드
@@ -35,7 +35,7 @@
 ## 지켜야 할 것
 
 - 느낌: "비슷한데 귀엽고 하찮게". 건물은 실물과 닮을 필요 없고 **이름(실제 가게)으로 친숙하게**. 층수는 줄여서 세우고(`bldgTall` · `bldgTall3d` — 캐릭터 키의 1~2.5배 / 3D 2~5배), 손그림 펜 선.
-- **빽빽하지 않게**(사용자 요청): 건물 · 나무를 늘릴 때는 `airy` · `osm-decor` 의 솎기 비율을 지킨다. 화면 위 글자는 최소(장소 알약 한 줄 · m, 길 이름 없음, 간판은 가게만).
+- **바둑판을 깨지 않기**(사용자 요청): 사선 길 · 바둑판 밖 건물 · 겹치는 건물을 다시 만들지 않는다. 건물은 `gridTown` 의 구획 자리에만. 나무는 `osm-decor` 솎기 비율을 지킨다. 화면 위 글자는 최소(장소 알약 한 줄 · m, 길 이름 없음, 간판은 가게만).
 - 속도: 걷기는 달리기보다 조금 느리게(`TOWN_SPEED` walk 260 · run 400, 실내는 upm 에 맞춰 줄임).
 - 디자인 규칙(`scripts/design-check.mjs`): 색은 토큰만(2D `var(--x)`, 3D 는 CSS 에서 읽음 — 새 색은 `globals.css` `:root` 그림 토큰에 추가), 한 파일 250줄 이내, 임의 값 클래스(`-[…]`) 금지, 그림자 클래스 금지.
 - 폰 성능: 2D 는 칸(CHUNK) 둘레만 그림, 3D 는 덩어리 하나로 합침. 장소를 넓히면 폰에서 버벅이지 않는지 본다(public/walk/<id>.json 이 300KB 를 넘으면 나누기 고민).
@@ -55,6 +55,8 @@
 - [x] 건물 종류(브이월드 용도) · 평면 보기 · 2D/3D 종류별 모양(3D 창 무늬 · 첨탑 · 굴뚝 · 경사 지붕)
 - [x] 영도 로스터리 안 들어가기(2D 실내: 생두 창고 → 로스팅 → 포장 → 커피 바, 탁자 · 원두 진열장)
 - [x] 성기게 · 실제 가게 간판 · 2D = 정면 그림 하나로 · 3D 동물의 숲식(낮은 건물 · 휜 세상 · 높은 카메라) · 걷기/달리기 빠르게
+- [x] 지도 리셋: 32m 바둑판 마을(가로 · 세로 길, 구획마다 정해진 건물 자리)
+- [ ] 2D: 큰길 가운데 선 · 건널목, 골목 모퉁이 둥글게, 구획 안 빈 땅에 화단 · 텃밭 소품
 - [ ] 3D: 땅에 잔디 · 보도 무늬(텍스처), 나무를 동글동글 크게, 캐릭터 그림자를 3D 원판으로
 - [ ] 로스터리 안: 손님 · 바리스타 캐릭터, 커피 주문하기(컵을 들고 다님), 온천장점 · 마린시티점 안
 - [ ] 3D: 모모스 간판 · 코랄 차양, 빌라 옥상 물탱크, 상가 1층 차양

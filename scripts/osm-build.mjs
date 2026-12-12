@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decorate } from "./osm-decor.mjs";
+import { gridTown } from "./town-grid.mjs";
 import { coastWater, joinRings } from "./osm-geom.mjs";
 import { AREAS } from "./osm-places.mjs";
 
@@ -89,17 +90,16 @@ async function build(place) {
   }
   markStore(id, bldgs, W / 2, H / 2);
   addShops(id, bldgs, P);
-  airy(bldgs, W / 2, H / 2);
   const sea = coastWater(coast, W, H);
   areas.push(...sea.water.map((p) => ({ k: "water", p, sea: 1 })), ...sea.land.map((p) => ({ k: "land", p })));
   areas.sort((a, z) => (ORDER[a.k] ?? 9) - (ORDER[z.k] ?? 9));
 
-  const world = { id, w: W, h: H, upm: UPM, start: [W / 2, H / 2].map(Math.round), areas, roads, bldgs };
+  const world = gridTown({ id, w: W, h: H, upm: UPM, start: [W / 2, H / 2].map(Math.round), areas, roads, bldgs }, UPM);
   const decor = decorate(world, nodes, labels);
   const out = { ...world, ...decor, src: `© OpenStreetMap contributors · Overture Maps${official.length ? " · 국토교통부 브이월드" : ""}` };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, `${id}.json`), JSON.stringify(out));
-  console.log(`  건물 ${bldgs.length} · 길 ${roads.length} · 면 ${areas.length} · 나무 ${decor.trees.length / 2} · 소품 ${decor.props.length} · 글자 ${decor.labels.length}`);
+  console.log(`  ${id} 판 ${world.w / (32 * UPM)}×${world.h / (32 * UPM)} · 건물 ${world.bldgs.length} · 길 ${world.roads.length} · 면 ${world.areas.length} · 나무 ${decor.trees.length / 2} · 소품 ${decor.props.length} · 글자 ${decor.labels.length}`);
 }
 
 /**
@@ -130,31 +130,6 @@ function addShops(id, bldgs, P) {
     if (["box", "villa", "house"].includes(hit.k) && hit.lv <= 5) hit.k = "shop";
   }
   for (const b of bldgs) if (b.k === "momos") b.s = "MOMOS COFFEE";
-}
-
-/**
- * 숨 쉴 틈(사용자 요청: 너무 빽빽함 — 동물의 숲 · 포켓몬 GO 처럼 실물 배치는 따르되 성기게):
- * 간판 · 이름 · 모모스 · 큰 건물(공장 · 학교 등)은 남기고, 나머지 작은 건물은 좌표 난수로 셋 중 하나만 남김.
- * 남은 건물은 발자국을 가운데 쪽으로 15% 줄여 건물 사이에 골목이 생기게. 가게 둘레 40m 는 덜 솎음
- */
-function airy(bldgs, sx, sy) {
-  const rnd = (x, y) => {
-    const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  for (let i = bldgs.length - 1; i >= 0; i--) {
-    const b = bldgs[i];
-    if (b.s || b.k === "momos" || b.k === "church" || b.k === "temple" || b.k === "civic") continue;
-    const [cx, cy] = mid(b.p);
-    const m2 = polyArea(b.p) / (UPM * UPM);
-    const near = Math.hypot(cx - sx, cy - sy) < 40 * UPM;
-    const keep = m2 > 900 ? 0.7 : m2 < 50 ? 0.15 : near ? 0.6 : 0.34;
-    if (rnd(cx, cy) > keep) bldgs.splice(i, 1);
-  }
-  for (const b of bldgs) {
-    const [cx, cy] = mid(b.p);
-    b.p = b.p.map((v, i) => Math.round((i % 2 ? cy : cx) + (v - (i % 2 ? cy : cx)) * 0.85));
-  }
 }
 
 /** .cache/vworld/<장소>.json (scripts/vworld_fetch.mjs) → 우리 건물. 없으면 빈 목록 */
