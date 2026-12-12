@@ -179,7 +179,7 @@ export function openYaw(t: Town, p: { x: number; y: number }): number {
 
 /** 건물 앞면 높이(단위): 층수를 줄여 귀엽게(1층 ≈ 29, 15층 ≈ 145, 40층 이상 ≈ 290) */
 /** 그림 높이(단위): 캐릭터(약 80단위)에 맞춘 하찮은 높이 — 1층 ≈ 캐릭터 키, 25층 넘어도 캐릭터 둘 반 정도에서 멈춤 */
-export const bldgTall = (b: TownBldg, upm: number) => ((22 + 9 * Math.min(b.lv, 25) ** 0.6) * upm) / 6;
+export const bldgTall = (b: TownBldg, upm: number) => ((30 + 11 * Math.min(b.lv, 25) ** 0.6) * upm) / 6;
 /** 3D 높이(m): 동물의 숲처럼 낮고 통통하게 — 캐릭터(약 2m)의 2~5배 */
 export const bldgTall3d = (b: TownBldg) => 3.4 + 1.3 * Math.sqrt(Math.min(b.lv, 25));
 

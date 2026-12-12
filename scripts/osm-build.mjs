@@ -95,7 +95,11 @@ async function build(place) {
   areas.sort((a, z) => (ORDER[a.k] ?? 9) - (ORDER[z.k] ?? 9));
 
   const world = gridTown({ id, w: W, h: H, upm: UPM, start: [W / 2, H / 2].map(Math.round), areas, roads, bldgs }, UPM);
+  const { gardens, ...rest } = world;
+  Object.keys(world).forEach((k) => delete world[k]);
+  Object.assign(world, rest);
   const decor = decorate(world, nodes, labels);
+  decor.trees.push(...gardens);
   const out = { ...world, ...decor, src: `© OpenStreetMap contributors · Overture Maps${official.length ? " · 국토교통부 브이월드" : ""}` };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, `${id}.json`), JSON.stringify(out));

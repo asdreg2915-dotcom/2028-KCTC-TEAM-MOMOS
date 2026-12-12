@@ -167,9 +167,13 @@ export function gridTown(world, upm) {
     const y1 = (j + 1) * S - M, y0 = y1 - DEPTH;
     const x0 = i * S + M;
     const first = list[0];
-    const one = BIG.has(first.k) || area(first.p) > 500 * upm * upm || list.length === 1;
+    const big = BIG.has(first.k) || area(first.p) > 500 * upm * upm;
+    const one = big || list.length === 1;
     const rect = (b, a, z) => ({ ...b, p: [a, y0, z, y0, z, y1, a, y1].map(Math.round) });
-    if (one) bldgs.push(rect(first, x0 + (list.length === 1 && !BIG.has(first.k) ? inner * 0.2 : 0), x0 + inner - (list.length === 1 && !BIG.has(first.k) ? inner * 0.2 : 0)));
+    if (one) {
+      const pad = big ? 0 : inner * 0.12;
+      bldgs.push({ ...rect(first, x0 + pad, x0 + inner - pad), ...(big && first.k === "shop" ? { lv: Math.max(first.lv, 3) } : {}) });
+    }
     else {
       const half = (inner - 12) / 2;
       bldgs.push(rect(first, x0, x0 + half), rect(list[1], x0 + half + 12, x0 + inner));
@@ -177,5 +181,21 @@ export function gridTown(world, upm) {
     if (first.k === "momos") start = [Math.round(x0 + inner / 2), Math.round((j + 1) * S + 44)];
   }
 
-  return { ...world, w: W, h: H, start: start ?? [Math.round(W / 2 / S) * S, Math.round(H / 2 / S) * S], areas, roads, bldgs };
+  // 6) 빈 구획 = 작은 정원(잔디 + 나무 둘), 건물 있는 구획은 뒤쪽 빈 땅에 나무 하나 — 빈 베이지 땅을 줄임
+  const gardens = [];
+  const rnd = (a, b) => {
+    const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      if (at(i, j) !== "land") continue;
+      const x0 = i * S + M, y0 = j * S + M, x1 = (i + 1) * S - M, y1 = (j + 1) * S - M;
+      if (!byCell.has(j * cols + i)) {
+        areas.push({ k: "lawn", p: [x0, y0, x1, y0, x1, y1, x0, y1] });
+        gardens.push(Math.round(x0 + inner * 0.28), Math.round(y0 + inner * 0.45), Math.round(x0 + inner * 0.72), Math.round(y0 + inner * 0.85));
+      } else if (rnd(i, j) < 0.45) gardens.push(Math.round(x0 + inner * (rnd(j, i) < 0.5 ? 0.15 : 0.85)), Math.round(y0 + 26));
+    }
+
+  return { ...world, gardens, w: W, h: H, start: start ?? [Math.round(W / 2 / S) * S, Math.round(H / 2 / S) * S], areas, roads, bldgs };
 }
