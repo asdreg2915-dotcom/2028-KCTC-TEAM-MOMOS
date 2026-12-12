@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Segmented from "@/components/Segmented";
+import Icon from "@/components/Icon";
 import TopBar from "@/components/TopBar";
 import { choice, shellPlain } from "@/components/ui";
 import { useStreetWalk, type WalkStatus } from "@/components/walk/useStreetWalk";
@@ -62,6 +63,7 @@ export default function WalkView() {
   const [inside, setInside] = useState(false);
   const [near, setNear] = useState(false);
   const [pick, setPick] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
@@ -86,16 +88,34 @@ export default function WalkView() {
     };
   }, [place.id]);
 
-  /** 위 한 줄(시야를 가리지 않게): 왼쪽 = 지금 장소(누르면 고르기 목록), 오른쪽 = 걸은 거리 */
+  /**
+   * 위 한 줄(시야를 가리지 않게, 사용자 요청: 조작보다 풍경이 먼저): 왼쪽 = 지금 장소(누르면 고르기 목록) ·
+   * 보기 메뉴 하나(2D · 3D · 로드뷰를 모음), 오른쪽 = 걸은 거리 작게
+   */
   const top = (m: number) => (
     <div className="absolute inset-x-0 top-0 flex flex-col items-start gap-2 p-3" onPointerDown={(e) => e.stopPropagation()}>
       <div className="flex w-full items-center justify-between gap-2">
-        <button type="button" className="flex h-11 min-w-0 items-center gap-1 rounded-full bg-surface/90 px-4 text-cap font-semibold" aria-label={`장소 고르기: ${place.name}`} aria-expanded={pick} onClick={() => setPick(!pick)}>
-          <span className="truncate">{inside ? "모모스 로스터리 안" : place.name}</span>
-          <span aria-hidden>{pick ? "▴" : "▾"}</span>
-        </button>
-        <span className="num pointer-events-none rounded-full bg-surface/90 px-3 py-1 text-body whitespace-nowrap">이동 {m < 1000 ? `${m}m` : `${(m / 1000).toFixed(2)}km`}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <button type="button" className="flex h-11 min-w-0 items-center gap-1 rounded-full bg-surface/90 px-4 text-cap font-semibold" aria-label={`장소 고르기: ${place.name}`} aria-expanded={pick} onClick={() => { setPick(!pick); setViewOpen(false); }}>
+            <span className="truncate">{inside ? "모모스 로스터리 안" : place.name}</span>
+            <span aria-hidden>{pick ? "▴" : "▾"}</span>
+          </button>
+          <button type="button" className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-surface/80 px-3 text-cap font-semibold text-sub whitespace-nowrap" aria-label={`보기 고르기: ${MODES.find((x) => x.key === mode)?.label}`} aria-expanded={viewOpen} onClick={() => { setViewOpen(!viewOpen); setPick(false); }}>
+            <Icon name="layers" className="size-4" />
+            {MODES.find((x) => x.key === mode)?.label}
+          </button>
+        </div>
+        <span className="num pointer-events-none rounded-full bg-surface/70 px-2 py-0.5 text-cap whitespace-nowrap text-sub">이동 {m < 1000 ? `${m}m` : `${(m / 1000).toFixed(2)}km`}</span>
       </div>
+      {viewOpen && (
+        <div className="flex flex-wrap gap-2 rounded-card bg-surface/95 p-2" role="group" aria-label="보기">
+          {MODES.map((x) => (
+            <button key={x.key} type="button" className={choice(x.key === mode)} aria-pressed={x.key === mode} onClick={() => { setMode(x.key); setViewOpen(false); }}>
+              {x.label}
+            </button>
+          ))}
+        </div>
+      )}
       {pick && (
         <div className="flex flex-wrap gap-2 rounded-card bg-surface/95 p-2" role="group" aria-label="장소">
           {WALK_PLACES.map((p) => (
@@ -136,22 +156,21 @@ export default function WalkView() {
       ) : inside ? (
         <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={speed === "run"} interior={ROASTERY} zoom={0.85} door={EXIT_DOOR} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
-          {near && !pick && doorBtn("밖으로 나가기", () => go(false))}
+          {near && !pick && !viewOpen && doorBtn("밖으로 나가기", () => go(false))}
         </TownStage2D>
       ) : mode !== "3d" ? (
         <TownStage2D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
-          {near && !pick && doorBtn(ENTER[place.id], () => go(true))}
+          {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage2D>
       ) : (
         <TownStage3D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
-          {near && !pick && doorBtn(ENTER[place.id], () => go(true))}
+          {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage3D>
       )}
 
       {mode !== "photo" && town?.src && !inside && <p className="text-cap text-sub">{credit(town.src)}</p>}
-      <Segmented label="보기" items={MODES} value={mode} onChange={setMode} />
       {mode === "photo" ? <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong /> : <Segmented label="속도" items={SPEEDS} value={speed} onChange={setSpeed} strong />}
     </main>
   );

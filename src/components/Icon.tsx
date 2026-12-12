@@ -1,4 +1,4 @@
-export type IconName = "home" | "calendar" | "stats" | "book" | "back" | "more" | "plus" | "check" | "x" | "share" | "trophy" | "flame" | "sound" | "mute" | "next" | "bell";
+export type IconName = "home" | "calendar" | "stats" | "book" | "back" | "more" | "plus" | "check" | "x" | "share" | "trophy" | "flame" | "sound" | "mute" | "next" | "bell" | "zoomIn" | "zoomOut" | "map" | "layers";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z" />,
@@ -26,6 +26,10 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
   bell: <path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10 20.5a2 2 0 0 0 4 0" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  zoomIn: <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20M10.5 7.5v6M7.5 10.5h6" />,
+  zoomOut: <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20M7.5 10.5h6" />,
+  map: <path d="M4 6.5 9 4.5l6 2 5-2v13l-5 2-6-2-5 2zM9 4.5v13M15 6.5v13" />,
+  layers: <path d="M12 4 3.5 8.5 12 13l8.5-4.5zM3.5 12.5 12 17l8.5-4.5M3.5 16 12 20.5l8.5-4.5" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   x: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   share: <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 13v6h14v-6" />,

@@ -8,6 +8,7 @@ import { bbox, startOf, type Town, townStep } from "@/lib/walk/town";
 import type { Obj, Tree } from "@/lib/walk/world";
 import FurnArt from "../interior/FurnArt";
 import RoomShell from "../interior/RoomShell";
+import Icon from "@/components/Icon";
 import { StickRing, useStick } from "../useStick";
 import { Labels, Thing } from "../WorldArt";
 import BldgFront from "./BldgFront";
@@ -188,7 +189,9 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
     it.b ? (
       interior ? <FurnArt key={it.i} f={interior[it.bi ?? 0]} /> : <BldgFront key={it.i} b={it.b} upm={town.upm} detail={near(it)} sign={signs.has(it.bi ?? 0)} place={town.id} />
     ) : (
-      <Thing key={it.i} o={it.o as Obj} />
+      <g key={it.i} className={it.o?.t === "tree" ? "ink-soft" : "ink-mid"}>
+        <Thing o={it.o as Obj} />
+      </g>
     );
 
   return (
@@ -209,7 +212,8 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
         </div>
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {visible.slice(split).map(draw)}
-          <Labels labels={[...town.labels.map((l) => ({ x: l.x, y: l.y, text: l.t })), ...(town.marks ?? []).filter((m) => m.r === 1 || close).map((m) => ({ x: m.x, y: m.y, text: m.t }))]} />
+          <Labels labels={[...town.labels.map((l) => ({ x: l.x, y: l.y, text: l.t })), ...(town.marks ?? []).filter((m) => !m.st && (m.r === 1 || close)).map((m) => ({ x: m.x, y: m.y, text: m.t }))]} />
+          {(town.marks ?? []).filter((m) => m.st).map((m) => <Station key={m.t} x={m.x} y={m.y} name={m.t} />)}
         </svg>
         {/* 건물 뒤로 가도 어디 있는지 보이게 흐린 그림자 캐릭터를 맨 위에 한 번 더 */}
         <div ref={ghost} className="absolute top-0 left-0 w-20 opacity-35" aria-hidden>
@@ -220,12 +224,26 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
       </div>
       <StickRing stick={stick} />
       {!interior && (
-        <button type="button" className="absolute right-3 bottom-17 h-11 rounded-full bg-surface/90 px-4 text-cap font-semibold whitespace-nowrap" aria-pressed={close} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), setClose(!close))}>
-          {close ? "기본 보기" : "확대"}
+        <button type="button" className="absolute right-3 bottom-16 flex size-11 items-center justify-center rounded-full bg-surface/80 text-sub" aria-label={close ? "기본 보기" : "확대"} aria-pressed={close} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), setClose(!close))}>
+          <Icon name={close ? "zoomOut" : "zoomIn"} className="size-5" />
         </button>
       )}
       {!interior && <TownMiniMap town={town} dot={dot} />}
       {children}
     </section>
+  );
+}
+
+/** 역(실제 철도 자료에 있는 역만): 선로 위 작은 동그라미 표시 + 이름 */
+function Station({ x, y, name }: { x: number; y: number; name: string }) {
+  const w = name.length * 20 + 30;
+  return (
+    <g>
+      <circle cx={x} cy={y} r={14} fill="var(--porcelain)" stroke="var(--navy)" strokeWidth={5} />
+      <rect x={x - w / 2} y={y + 20} width={w} height={34} rx={17} fill="var(--navy)" />
+      <text x={x} y={y + 43} textAnchor="middle" fontSize={20} fontWeight={700} fill="var(--porcelain)">
+        {name}
+      </text>
+    </g>
   );
 }

@@ -4,7 +4,8 @@
  * 좌표 = 위가 북쪽, 1m = upm 단위. 도형은 [x0, y0, x1, y1, …] 납작한 배열.
  */
 export type TownArea = { k: "lawn" | "forest" | "sand" | "water" | "pave" | "land"; p: number[]; sea?: 1 };
-export type TownRoad = { k: "major" | "road" | "foot" | "rail" | "river"; w: number; p: number[]; b?: 1; l?: number };
+/** a = 바둑판에 맞춰 만들어 넣은 뒷골목(실물 길 없음) — 옅게만 그림 */
+export type TownRoad = { k: "major" | "road" | "foot" | "rail" | "river"; w: number; p: number[]; b?: 1; l?: number; a?: 1 };
 /** n = 건물 이름(브이월드), s = 간판(실제 가게 이름, Overture places) */
 /** v = 모양 번호 0~3(지도 만들 때 정함: 높이 · 지붕 · 가게 앞모양이 달라 같은 건물이 반복돼 보이지 않게) */
 export type TownBldg = { p: number[]; lv: number; k: BldgKind; n?: string; s?: string; v?: number; lm?: number };
@@ -24,7 +25,8 @@ export type Town = {
   props: TownProp[];
   labels: { x: number; y: number; t: string }[];
   /** 대표 장소 이름표(실제 장소 자료, r 1 = 늘 · 2 = 확대했을 때만) */
-  marks?: { t: string; x: number; y: number; r: number }[];
+  /** 대표 장소 이름(r 1 = 기본에도, 2 = 확대할 때만), st = 실제 철도 위 역 */
+  marks?: { t: string; x: number; y: number; r: number; st?: 1 }[];
   src: string;
 };
 
@@ -123,7 +125,7 @@ export function blockedAt(t: Town, x: number, y: number): boolean {
   const c = Math.floor(y / CELL) * g.cols + Math.floor(x / CELL);
   if (g.bldg[c].some((i) => inPoly(t.bldgs[i].p, x, y))) return true;
   if (g.tree[c].some((i) => Math.abs(t.trees[i] - x) < 10 && y > t.trees[i + 1] - 6 && y < t.trees[i + 1] + 4)) return true;
-  return wet(t, x, y) && !onRoad(t, g, c, x, y);
+  return wet(t, x, y) && !onRoad(t, g, c, x, y, ["major", "road", "foot"]);
 }
 
 /** 한 번 움직이기: 막히면 가로 · 세로 따로 미끄러짐 */

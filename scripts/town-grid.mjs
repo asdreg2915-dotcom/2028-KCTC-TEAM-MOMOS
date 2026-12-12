@@ -5,43 +5,12 @@
 //  - 다리: 물 위 구간은 실제 모양 그대로(비스듬해도), 땅에 닿으면 가까운 바둑판 점으로 이음. 다리 옆 보도(foot)는 다리에 합침
 //  - 공원 · 모래: 칸마다 절반 넘게 덮이면 그 칸 전체
 //  - 건물: 칸(구획) 하나에 1~2채, 정해 둔 자리(구획 남쪽, 길을 보는 쪽)에만 → 절대 겹치지 않음.
-//    그 칸 안 실물 건물 중 모모스 → 가게 이름 → 공공 · 종교 → 큰 것 순으로 고르고 종류 · 층수 · 이름은 그대로
+//    그 칸 안 실물 건물 중 모모스 → 가게 이름 → 공공 · 종교 → 큰 것 순으로 고르고 종류 · 층수 · 이름은 그대로(조각: town-geom · town-fill)
 import { inPoly } from "./osm-decor.mjs";
-
-const mid = (p) => {
-  let x = 0, y = 0;
-  for (let i = 0; i < p.length; i += 2) (x += p[i]), (y += p[i + 1]);
-  return [(x * 2) / p.length, (y * 2) / p.length];
-};
-const area = (p) => {
-  let a = 0;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) a += p[j] * p[i + 1] - p[i] * p[j + 1];
-  return Math.abs(a / 2);
-};
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const t = dx || dy ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))) : 0;
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
-}
-/** 꺾은선 단순화(Ramer–Douglas–Peucker) */
-function simplify(pts, tol) {
-  if (pts.length < 3) return pts;
-  let best = 0, at = 0;
-  for (let i = 1; i < pts.length - 1; i++) {
-    const d = segDist(pts[i][0], pts[i][1], ...pts[0], ...pts[pts.length - 1]);
-    if (d > best) [best, at] = [d, i];
-  }
-  if (best <= tol) return [pts[0], pts[pts.length - 1]];
-  return [...simplify(pts.slice(0, at + 1), tol).slice(0, -1), ...simplify(pts.slice(at), tol)];
-}
-
-/** 자리로 정하는 0~1 값(새로고침 · 다시 만들기에도 같음) */
-const hash = (a, b) => {
-  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-  return v - Math.floor(v);
-};
-const RANK = { major: 3, road: 2, foot: 1 };
-const WIDTH_M = { major: 8, road: 6, foot: 3, river: 14 };
+import { area, crossBox, edgesToRoads, hash, mid, segDist, simplify } from "./town-geom.mjs";
+import { fillBlocks } from "./town-fill.mjs";
+const RANK = { major: 3, road: 2, foot: 1, alley: 0.5 };
+const WIDTH_M = { major: 8, road: 6, foot: 3, alley: 3 };
 
 export function gridTown(world, upm) {
   const S = 32 * upm;
@@ -54,6 +23,8 @@ export function gridTown(world, upm) {
   const wetAt = (x, y) =>
     (water.some((a) => inPoly(a.p, x, y)) && !land.some((a) => inPoly(a.p, x, y))) ||
     rivers.some((r) => { for (let i = 0; i + 3 < r.p.length; i += 2) if (segDist(x, y, ...r.p.slice(i, i + 4)) < r.w / 2) return true; return false; });
+  const rails = world.roads.filter((r) => r.k === "rail");
+  const railAt = (x, y) => rails.some((r) => { for (let i = 0; i + 3 < r.p.length; i += 2) if (segDist(x, y, ...r.p.slice(i, i + 4)) < r.w / 2 + 6) return true; return false; });
   const kindAt = (x, y) => world.areas.findLast((a) => ["lawn", "forest", "sand"].includes(a.k) && inPoly(a.p, x, y))?.k;
 
   // 1) 칸 종류
@@ -75,17 +46,29 @@ export function gridTown(world, upm) {
   // 2) 길 → 바둑판 변(가로 h:i:j = (i,j)-(i+1,j), 세로 v:i:j = (i,j)-(i,j+1))
   const edges = new Map();
   // 변 가운데가 실제 물 위면 길을 깔지 않음(해안선을 넘는 바둑판 길 막기)
-  const edgeWet = (key) => {
+  const ends = (key) => {
     const [h, i, j] = key.split(":");
     const [x, y] = h === "h" ? [(+i + 0.5) * S, +j * S] : [+i * S, (+j + 0.5) * S];
     const [dx, dy] = h === "h" ? [S / 2, 0] : [0, S / 2];
-    return wetAt(x, y) || wetAt(x - dx, y - dy) || wetAt(x + dx, y + dy);
+    return [[x, y], [x - dx, y - dy], [x + dx, y + dy]];
   };
+  const seaAt = (x, y) => water.some((a) => inPoly(a.p, x, y)) && !land.some((a) => inPoly(a.p, x, y));
+  const riverAt = (x, y) => rivers.some((r) => { for (let i = 0; i + 3 < r.p.length; i += 2) if (segDist(x, y, ...r.p.slice(i, i + 4)) < r.w / 2) return true; return false; });
+  const edgeWet = (key) => ends(key).some(([x, y]) => seaAt(x, y));
+  /** 찻길 변이 강을 건너면(양 끝은 땅) 작은 다리로 남김 — 골목은 강을 못 건넘 */
+  const edgeRiver = (key) => ends(key).some(([x, y]) => riverAt(x, y));
   const put = (key, k) => {
-    if (k !== "river" && edgeWet(key)) return;
+    if (edgeWet(key)) return;
+    if (edgeRiver(key)) {
+      // 강을 짧게(거의 직각으로) 건너는 찻길만 작은 다리로 — 강을 따라 비스듬히 물 위를 길게 가는 변은 버림
+      const [, a, z] = ends(key);
+      if (k === "foot" || k === "alley" || riverAt(...a) || riverAt(...z)) return;
+      let n = 0;
+      for (let q = 0; q <= 8; q++) if (riverAt(a[0] + ((z[0] - a[0]) * q) / 8, a[1] + ((z[1] - a[1]) * q) / 8)) n++;
+      if (n > 3) return;
+    }
     const old = edges.get(key);
-    if (old === "river") return;
-    if (k === "river" || !old || RANK[k] > RANK[old]) edges.set(key, k);
+    if (!old || RANK[k] > RANK[old]) edges.set(key, k);
   };
   const walk = (a, b, k) => {
     let [i, j] = a;
@@ -136,7 +119,13 @@ export function gridTown(world, upm) {
     flush();
   }
   const plain = world.roads.filter((r) => !BRIDGE(r) && (r.k === "major" || r.k === "road" || (r.k === "foot" && !(r.b && nearBridge(r)))));
-  for (const r of [...rivers, ...landParts, ...plain]) {
+  // 강 · 철도는 실제 선 그대로(사용자 요청: 자연 · 노선은 실제 모양, 철도는 실제 자료에 있는 것만) — 꺾지 않고 조금만 단순하게
+  const realLines = [...rivers, ...world.roads.filter((r) => r.k === "rail")].map((r) => {
+    const pts = [];
+    for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i], r.p[i + 1]]);
+    return { ...r, p: simplify(pts, 2 * upm).flat().map(Math.round) };
+  });
+  for (const r of [...landParts, ...plain]) {
     const pts = [];
     for (let i = 0; i < r.p.length; i += 2) pts.push([r.p[i], r.p[i + 1]]);
     let len = 0;
@@ -156,35 +145,9 @@ export function gridTown(world, upm) {
 
   // 2-1) 실물 길이 없는 구획 둘레엔 좁은 골목(foot)을 깔아 모든 구획이 길에 둘러싸이게(옛 RPG 마을처럼)
   for (let j = 0; j <= rows; j++)
-    for (let i = 0; i < cols; i++) if (at(i, j - 1) === "land" || at(i, j) === "land") put(`h:${i}:${j}`, "foot");
+    for (let i = 0; i < cols; i++) if (at(i, j - 1) === "land" || at(i, j) === "land") put(`h:${i}:${j}`, "alley");
   for (let i = 0; i <= cols; i++)
-    for (let j = 0; j < rows; j++) if (at(i - 1, j) === "land" || at(i, j) === "land") put(`v:${i}:${j}`, "foot");
-
-  // 3) 같은 종류로 이어진 변을 한 줄로
-  const roads = [];
-  const bridge = (h, i, j) => (h ? [at(i, j - 1), at(i, j)] : [at(i - 1, j), at(i, j)]).every((c) => c === "water" || c === "edge");
-  for (const h of [true, false]) {
-    const [A, B] = h ? [rows + 1, cols] : [cols + 1, rows];
-    for (let line = 0; line < A; line++) {
-      let run = null;
-      const flush = () => {
-        if (!run) return;
-        const k = run.k;
-        const w = Math.round(WIDTH_M[k] * upm);
-        const p = h ? [run.s * S, line * S, run.e * S, line * S] : [line * S, run.s * S, line * S, run.e * S];
-        roads.push({ k, w, p, ...(run.b && k !== "river" ? { b: 1 } : {}) });
-        run = null;
-      };
-      for (let s = 0; s < B; s++) {
-        const [i, j] = h ? [s, line] : [line, s];
-        const k = edges.get(`${h ? "h" : "v"}:${i}:${j}`);
-        const b = k && k !== "river" && bridge(h, i, j);
-        if (k && run && run.k === k && run.b === b) run.e = s + 1;
-        else { flush(); if (k) run = { k, b, s, e: s + 1 }; }
-      }
-      flush();
-    }
-  }
+    for (let j = 0; j < rows; j++) if (at(i - 1, j) === "land" || at(i, j) === "land") put(`v:${i}:${j}`, "alley");
 
   // 4) 면: 같은 종류 칸을 가로로 이어 사각형
   const areas = [];
@@ -217,6 +180,7 @@ export function gridTown(world, upm) {
   }
   const score = (b) => (b.k === "momos" ? 1e9 : 0) + (b.s ? 1e8 : 0) + (["civic", "church", "temple"].includes(b.k) ? 1e7 : 0) + area(b.p);
   const BIG = new Set(["momos", "apt", "tower", "factory", "shed", "civic", "church"]);
+  const shopishAny = (b) => b.k === "shop" || !!b.s;
   const bldgs = [];
   let start = null;
   for (const [key, list] of [...byCell].sort((a, z) => a[0] - z[0])) {
@@ -236,45 +200,51 @@ export function gridTown(world, upm) {
       return v;
     };
     // 해안선이 구획을 비스듬히 자르면 물에 잠기는 자리엔 안 세움(모모스는 물가에서 조금 안쪽으로 줄여서라도 세움)
-    const dry = (a, z) => [[a, y0], [z, y0], [a, y1], [z, y1], [(a + z) / 2, (y0 + y1) / 2]].every(([x, y]) => !wetAt(x, y));
+    // 철도 선이 지나가는 자리에도 안 세움(건물이 선을 덮지 않게)
+    const dry = (a, z) =>
+      [[a, y0], [z, y0], [a, y1], [z, y1], [(a + z) / 2, (y0 + y1) / 2], [(a + z) / 2, y0], [(a + z) / 2, y1], [a, (y0 + y1) / 2], [z, (y0 + y1) / 2]].every(([x, y]) => !wetAt(x, y) && !railAt(x, y)) &&
+      !rails.some((r) => { for (let n = 0; n + 3 < r.p.length; n += 2) if (crossBox(r.p.slice(n, n + 4), a, y0, z, y1)) return true; return false; });
     if (!dry(x0, x0 + inner) && first.k !== "momos") {
       if (list.length > 1 && dry(x0 + (inner + 12) / 2, x0 + inner)) bldgs.push({ ...rect(first, x0 + (inner + 12) / 2, x0 + inner), v: shape(first, i), row: j });
       else if (dry(x0, x0 + (inner - 12) / 2)) bldgs.push({ ...rect(first, x0, x0 + (inner - 12) / 2), v: shape(first, i), row: j });
       continue;
     }
+    const shopish = (b) => b && !BIG.has(b.k) && (b.k === "shop" || !!b.s);
     if (one) {
       const v = shape(first, i);
       // 혼자 선 건물은 모양 번호대로 폭이 다름: 넓적 · 보통 · 좁고 높은 · 조금 좁은
       const pad = first.k === "momos" ? -6 : big ? (v === 2 ? inner * 0.12 : 0) : inner * [0.02, 0.1, 0.24, 0.16][v];
       bldgs.push({ ...rect(first, x0 + pad, x0 + inner - pad), v, row: j, ...(big && first.k === "shop" ? { lv: Math.max(first.lv, 3) } : {}) });
-    }
-    else {
-      // 둘이면 나누는 비율도 구획마다 다르게(4:6 · 5:5 · 6:4)
+    } else if (list.length >= 3 && [list[0], list[1], list[2]].filter(shopish).length >= 2 && !BIG.has(list[1].k) && !BIG.has(list[2].k)) {
+      // 상가 거리: 작은 점포 셋을 벽을 맞대고 붙여 세움(번화한 쪽 밀도), 폭은 구획마다 다르게
+      const cuts = [[0.3, 0.7], [0.36, 0.64], [0.28, 0.6], [0.4, 0.72]][Math.floor(hash(i, j) * 4)];
+      const xs = [x0, x0 + inner * cuts[0], x0 + inner * cuts[1], x0 + inner];
+      for (let n = 0; n < 3; n++) bldgs.push({ ...rect(list[n], xs[n], xs[n + 1]), v: shape(list[n], i + n / 3), row: j, ...(list[n].lv > 4 ? { lv: 2 + Math.floor(hash(n, i + j) * 3) } : {}) });
+    } else {
+      // 둘이면 나누는 비율도 구획마다 다르게(4:6 · 5:5 · 6:4), 둘 다 가게면 벽을 붙임
       const r = [0.4, 0.5, 0.6][Math.floor(hash(j, i) * 3)];
-      const cut = (inner - 12) * r;
+      const gap = shopish(first) && shopish(list[1]) ? 0 : 12;
+      const cut = (inner - gap) * r;
       bldgs.push({ ...rect(first, x0, x0 + cut), v: shape(first, i), row: j });
-      bldgs.push({ ...rect(list[1], x0 + cut + 12, x0 + inner), v: shape(list[1], i + 0.5), row: j });
+      bldgs.push({ ...rect(list[1], x0 + cut + gap, x0 + inner), v: shape(list[1], i + 0.5), row: j });
     }
-    if (first.k === "momos") start = [Math.round(x0 + inner / 2), Math.round((j + 1) * S + 44)];
+    // 시작 = 모모스 왼쪽 골목 어귀, 가게 앞 보도에 막 들어서는 자리(교차로 한가운데가 아니라 가게가 오른쪽으로 다 보이게)
+    if (first.k === "momos") start = [Math.round(i * S), Math.round(y1 + 10)];
   }
 
-  // 6) 빈 구획 = 작은 정원(잔디 + 나무 둘), 건물 있는 구획은 뒤쪽 빈 땅에 나무 하나 — 빈 베이지 땅을 줄임
-  const gardens = [];
-  const rnd = (a, b) => {
-    const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      if (at(i, j) !== "land") continue;
-      const x0 = i * S + M, y0 = j * S + M, x1 = (i + 1) * S - M, y1 = (j + 1) * S - M;
-      if ([[x0, y0], [x1, y0], [x0, y1], [x1, y1]].some(([x, y]) => wetAt(x, y))) continue;
-      if (!byCell.has(j * cols + i)) {
-        areas.push({ k: "lawn", p: [x0, y0, x1, y0, x1, y1, x0, y1] });
-        gardens.push(Math.round(x0 + inner * 0.28), Math.round(y0 + inner * 0.45), Math.round(x0 + inner * 0.72), Math.round(y0 + inner * 0.85));
-      } else if (rnd(i, j) < 0.45) gardens.push(Math.round(x0 + inner * (rnd(j, i) < 0.5 ? 0.15 : 0.85)), Math.round(y0 + 26));
-    }
+  const { gardens, props } = fillBlocks({ at, cols, rows, S, M, inner, wetAt, byCell, bldgs, areas, shopish: shopishAny });
+
+  // 가게(모모스 포함) 앞 골목 = 걷는 길(보도): 상가 거리는 보도 색으로 이어지고, 집만 있는 뒷골목은 옅게 남음
+  for (const b of bldgs) {
+    if (!(b.k === "momos" || shopishAny(b))) continue;
+    const i = Math.floor((b.p[0] + b.p[2]) / 2 / S), j = Math.round((b.p[5] + M) / S);
+    const key = `h:${i}:${j}`;
+    if (edges.get(key) === "alley") edges.set(key, "foot");
+  }
+  // 3) 같은 종류로 이어진 변을 한 줄로(건물을 놓은 뒤: 가게 앞 골목은 보도로 올림)
+  const bridge = (h, i, j) => (h ? [at(i, j - 1), at(i, j)] : [at(i - 1, j), at(i, j)]).every((c) => c === "water" || c === "edge") || edgeRiver(`${h ? "h" : "v"}:${i}:${j}`);
+  const roads = edgesToRoads(edges, { rows, cols, S, upm, bridge, width: WIDTH_M });
 
   for (const b of bldgs) delete b.row;
-  return { ...world, gardens, w: W, h: H, start: start ?? [Math.round(W / 2 / S) * S, Math.round(H / 2 / S) * S], areas: [...areas, ...realWater], roads: [...roads, ...bridges], bldgs };
+  return { ...world, gardens, gprops: props, w: W, h: H, start: start ?? [Math.round(W / 2 / S) * S, Math.round(H / 2 / S) * S], areas: [...areas, ...realWater], roads: [...realLines, ...roads, ...bridges], bldgs };
 }

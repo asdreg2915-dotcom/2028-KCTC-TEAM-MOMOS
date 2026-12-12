@@ -90,7 +90,8 @@
   --sea-deep: #4f9acb;
   --asphalt: #9a9ea6;
   --pave: #f1e6cc;
-  --road: #d8d1c3;
+  --road: #e6e1d7;
+  --walk: #efdcb9;
   --lane: #e9e1cf;
   --ground: #ebe3d1;
 }
@@ -286,6 +287,14 @@
 }
 
 /* 내 선반: 컵 · 선반 판만 부드러운 그림자 (사용자 요청, 나머지 UI는 여전히 그림자 없음) */
+/* 산책 2D: 배경(나무 · 일반 건물) 선은 옅게, 캐릭터와 우리 매장만 또렷하게 — 그림 속 선 굵기는 두고 진하기만 */
+.ink-soft :is(path, rect, circle, ellipse, polygon, line) {
+  stroke-opacity: 0.32;
+}
+.ink-mid :is(path, rect, circle, ellipse, polygon, line) {
+  stroke-opacity: 0.55;
+}
+
 .soft-drop {
   filter: drop-shadow(0 6px 6px color-mix(in srgb, var(--pen) 16%, transparent));
 }

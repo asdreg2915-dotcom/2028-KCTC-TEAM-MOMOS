@@ -1,5 +1,6 @@
 import { memo, type RefObject, useState } from "react";
 import type { Town, TownArea, TownRoad } from "@/lib/walk/town";
+import Icon from "@/components/Icon";
 import { Defs } from "../Patterns";
 
 export const AREA_FILL: Record<TownArea["k"], string> = {
@@ -7,14 +8,17 @@ export const AREA_FILL: Record<TownArea["k"], string> = {
   forest: "var(--lawn-deep)",
   sand: "var(--sand)",
   water: "var(--sea)",
-  pave: "var(--pave)",
+  pave: "var(--walk)",
   land: "var(--ivory)",
 };
-/** 길은 테두리 없이 면 색으로만: 찻길 = 밝은 회베이지, 골목 = 땅보다 살짝 진한 아이보리 */
+/**
+ * 길은 테두리 없이 면 색으로만(사용자 요청: 격자보다 산책길이 먼저 보이게): 찻길 = 땅에 가까운 옅은 회색,
+ * 캐릭터가 걷는 길(찻길 양옆 보도 · 골목 · 가게 앞 보도 · 쉼터) = 따뜻한 보도 색 하나로 이어짐
+ */
 const ROAD_FILL: Record<TownRoad["k"], string> = {
   major: "var(--road)",
   road: "var(--road)",
-  foot: "var(--lane)",
+  foot: "var(--walk)",
   rail: "var(--metal-hi)",
   river: "var(--sea)",
 };
@@ -28,28 +32,32 @@ const poly = (p: number[]) => {
 
 /** 같은 종류 · 폭의 길은 한 path 로 묶음(그리는 요소 수를 줄여 폰에서도 가볍게) */
 function roadGroups(t: Town) {
-  const g = new Map<string, { k: TownRoad["k"]; w: number; d: string }>();
+  const g = new Map<string, { k: TownRoad["k"]; w: number; d: string; a?: 1 }>();
   for (const r of t.roads) {
-    const key = `${r.k}:${r.w}`;
-    const cur = g.get(key) ?? { k: r.k, w: r.w, d: "" };
+    const key = `${r.k}:${r.w}:${r.a ?? 0}`;
+    const cur = g.get(key) ?? { k: r.k, w: r.w, d: "", ...(r.a ? { a: r.a } : {}) };
     cur.d += poly(r.p);
     g.set(key, cur);
   }
-  return [...g.values()].sort((a, z) => ORDER.indexOf(a.k) - ORDER.indexOf(z.k) || a.w - z.w);
+  return [...g.values()].sort((a, z) => ORDER.indexOf(a.k) - ORDER.indexOf(z.k) || (z.a ?? 0) - (a.a ?? 0) || a.w - z.w);
 }
+
+/** 찻길 한쪽 보도 폭(그림 단위, 6 = 1m). 건물 쪽은 건물 아래로 들어가 보이지 않음 */
+const SIDEWALK = 16;
 
 /** 바둑판 한 칸(32m) */
 const cellOf = (t: Town) => 32 * t.upm;
 
-/** 찻길이 셋 이상 만나는 교차로마다 갈래 입구에 횡단보도 */
+/** 큰길(major)이 낀 교차로(셋 이상 만남)에만 횡단보도 — 모든 교차로에 그리면 흰 줄무늬가 반복돼 길보다 눈에 띔 */
 function crosswalks(t: Town) {
   const S = cellOf(t);
-  const arms = new Map<string, { x: number; y: number; w: number; dirs: Set<string> }>();
-  const add = (x: number, y: number, dir: string, w: number) => {
+  const arms = new Map<string, { x: number; y: number; w: number; dirs: Set<string>; big: boolean }>();
+  const add = (x: number, y: number, dir: string, w: number, big: boolean) => {
     const key = `${x},${y}`;
-    const n = arms.get(key) ?? { x, y, w: 0, dirs: new Set() };
+    const n = arms.get(key) ?? { x, y, w: 0, dirs: new Set(), big: false };
     n.dirs.add(dir);
     n.w = Math.max(n.w, w);
+    n.big ||= big;
     arms.set(key, n);
   };
   for (const r of t.roads) {
@@ -62,14 +70,14 @@ function crosswalks(t: Town) {
       for (let k = 0; k < n; k++) {
         const ax = x0 + ((x1 - x0) * k) / n;
         const ay = y0 + ((y1 - y0) * k) / n;
-        add(ax, ay, `${sx},${sy}`, r.w);
-        add(ax + (x1 - x0) / n, ay + (y1 - y0) / n, `${-sx},${-sy}`, r.w);
+        add(ax, ay, `${sx},${sy}`, r.w, r.k === "major");
+        add(ax + (x1 - x0) / n, ay + (y1 - y0) / n, `${-sx},${-sy}`, r.w, r.k === "major");
       }
     }
   }
   let d = "";
   for (const n of arms.values()) {
-    if (n.dirs.size < 3) continue;
+    if (n.dirs.size < 3 || !n.big) continue;
     for (const dir of n.dirs) {
       const [dx, dy] = dir.split(",").map(Number);
       const at = n.w / 2 + 16;
@@ -150,11 +158,16 @@ export const TownGround = memo(function TownGround({ town }: { town: Town }) {
       <path d={islands.map((a) => `${poly(a.p)}Z`).join("")} fill="var(--ivory)" />
       <path d={wave} fill="none" stroke="var(--porcelain)" strokeWidth={4} strokeLinecap="round" opacity={0.8} />
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {groups.map((g) => (
-          <path key={`f${g.k}${g.w}`} d={g.d} stroke={ROAD_FILL[g.k]} strokeWidth={g.w} />
+        {/* 강가: 실제 물길 양옆 둔치(잔디) — 온천천처럼 강 따라 걷는 길이 있는 동네 */}
+        {groups.map((g) => g.k === "river" && <path key={`k${g.w}`} d={g.d} stroke="var(--lawn)" strokeWidth={g.w + 44} />)}
+        {groups.map((g) => g.k === "river" && <path key={`kw${g.w}`} d={g.d} stroke="var(--walk)" strokeWidth={g.w + 16} />)}
+        {/* 찻길 양옆 보도(걷는 길 색) → 연석(흰 선) → 찻길 */}
+        {groups.map((g) => (g.k === "road" || g.k === "major") && <path key={`s${g.k}${g.w}`} d={g.d} stroke="var(--walk)" strokeWidth={g.w + SIDEWALK * 2} />)}
+        {groups.map((g) => (g.k === "road" || g.k === "major") && <path key={`e${g.k}${g.w}`} d={g.d} stroke="var(--porcelain)" strokeWidth={g.w + 4} />)}
+        {groups.map((g) => g.k !== "rail" && (
+          <path key={`f${g.k}${g.w}${g.a ?? 0}`} d={g.d} stroke={g.a ? "var(--lane)" : ROAD_FILL[g.k]} strokeWidth={g.a ? g.w * 0.8 : g.w} />
         ))}
-        {groups.map((g) => g.k === "major" && <path key={`c${g.w}`} d={g.d} stroke="var(--porcelain)" strokeWidth={3} strokeDasharray="18 16" />)}
-        {groups.map((g) => g.k === "rail" && <path key={`r${g.w}`} d={g.d} stroke="var(--metal)" strokeWidth={g.w * 0.8} strokeDasharray="3 9" />)}
+        {groups.map((g) => g.k === "major" && <path key={`c${g.w}`} d={g.d} stroke="var(--porcelain)" strokeWidth={2} strokeDasharray="14 22" />)}
         <path d={zebra} stroke="var(--porcelain)" strokeWidth={5} strokeLinecap="butt" />
         {/* 다리: 바깥 난간(펜 선) → 상판 */}
         {bridges.map((r, i) => (
@@ -164,6 +177,12 @@ export const TownGround = memo(function TownGround({ town }: { town: Town }) {
             <path d={poly(r.p)} stroke="var(--road)" strokeWidth={r.w} />
           </g>
         ))}
+      </g>
+      {/* 철도(실제 자료에 있는 지상 구간만): 가는 두 줄 선로 + 침목, 땅 위에 깔리는 정도로만 */}
+      <g fill="none" strokeLinecap="butt" strokeLinejoin="round">
+        {groups.map((g) => g.k === "rail" && <path key={`rt${g.w}`} d={g.d} stroke="var(--metal)" strokeWidth={14} strokeDasharray="3 9" opacity={0.6} />)}
+        {groups.map((g) => g.k === "rail" && <path key={`rr${g.w}`} d={g.d} stroke="var(--metal)" strokeWidth={9} opacity={0.75} />)}
+        {groups.map((g) => g.k === "rail" && <path key={`ri${g.w}`} d={g.d} stroke="var(--ivory)" strokeWidth={5} />)}
       </g>
       {/* 물가 난간: 가로대 + 짧은 기둥 */}
       <g fill="none" stroke="var(--pen)" strokeLinecap="round" opacity={0.45}>
@@ -183,7 +202,7 @@ export const TownMiniMap = memo(function TownMiniMap({ town, dot }: { town: Town
   const r = Math.max(town.w, town.h) / 50;
   const groups = roadGroups(town).filter((g) => g.k !== "foot");
   return (
-    <div className="absolute inset-0 flex items-end justify-end p-3 pointer-events-none" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-end p-3" onPointerDown={(e) => e.stopPropagation()}>
       {open && (
         <button type="button" className="pointer-events-auto absolute inset-3 flex items-center justify-center rounded-card bg-surface/90" aria-label="전체 지도 닫기" onClick={() => setOpen(false)}>
           <svg viewBox={`0 0 ${town.w} ${town.h}`} className="block max-h-full max-w-full rounded-mark" aria-hidden>
@@ -200,8 +219,8 @@ export const TownMiniMap = memo(function TownMiniMap({ town, dot }: { town: Town
         </button>
       )}
       {!open && (
-        <button type="button" className="pointer-events-auto h-11 rounded-full bg-surface/90 px-4 text-cap font-semibold whitespace-nowrap" onClick={() => setOpen(true)}>
-          전체 지도
+        <button type="button" className="pointer-events-auto flex size-11 items-center justify-center rounded-full bg-surface/80 text-sub" aria-label="전체 지도" onClick={() => setOpen(true)}>
+          <Icon name="map" className="size-5" />
         </button>
       )}
     </div>

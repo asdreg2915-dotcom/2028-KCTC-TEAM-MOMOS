@@ -2,14 +2,16 @@ import { memo } from "react";
 import { bbox, bldgTall, type TownBldg } from "@/lib/walk/town";
 import { Awning, Bands, type Box, Civic, Door, pen, RoofBox, Sawtooth, Signboard, Steeple, TempleEave, WindowRows } from "./frontParts";
 import { pickRoof, pickWall } from "./palette";
-import { MomosYeongdo, RoofLine, ShopFace, shapeOf } from "./silhouette";
+import { MomosOncheonjang, MomosYeongdo, RoofLine, ShopFace, shapeOf } from "./silhouette";
 
 const AWNING = ["alt", "teal", "sage", "tangerine", "navy", "rose"];
 /**
  * 동네 포인트 색(차양 · 가게 앞): 앱 전체 선 · 밝은 톤은 같고 동네마다 이 몇 가지만 다름.
  * 영도 = 항구(바다 남색 · 청록, 깡깡이 선박 수리 동네의 녹 주황) — 매장 소개 · 지역 기사 글에서 뽑음
  */
-const PLACE_ACCENT: Record<string, string[]> = { yeongdo: ["clay", "teal", "navy"] };
+const PLACE_ACCENT: Record<string, string[]> = { yeongdo: ["clay", "teal", "navy"], oncheonjang: ["sage", "rattan-deep", "alt"] };
+/** 매장별 전용 모모스 그림(사진 · 글로 확인한 특징 하나를 과장). 없는 매장은 예전 모모스 그림이 임시 */
+const MOMOS_ART: Record<string, typeof MomosYeongdo> = { yeongdo: MomosYeongdo, oncheonjang: MomosOncheonjang };
 const pickOf = (list: string[], b: TownBldg) => list[Math.abs((b.p[0] * 3 + b.p[1] * 5) | 0) % list.length];
 
 /**
@@ -46,11 +48,12 @@ export default memo(function BldgFront({ b, upm, detail = true, sign = detail, p
     );
 
   const roofRx = k === "shed" ? Math.min(D / 2, 18) : 3;
+  const Art = k === "momos" ? MOMOS_ART[place ?? ""] : undefined;
   // 문 앞에서 길까지 이어지는 짧은 보도(건물이 길을 보고 서 있게)
-  const walk = <rect x={cx - 9} y={base - 2} width={18} height={34} fill="var(--lane)" />;
+  const walk = <rect x={cx - 9} y={base - 2} width={18} height={34} fill="var(--walk)" />;
   if (!detail)
     return (
-      <g>
+      <g className="ink-soft">
         {walk}
         <rect x={x} y={f.y} width={w} height={T} fill={wall} {...pen} strokeOpacity={0.6} />
         {shape.roof === "flat" ? <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} strokeOpacity={0.6} /> : <RoofLine f={f} roof={shape.roof} color={roof} />}
@@ -59,7 +62,7 @@ export default memo(function BldgFront({ b, upm, detail = true, sign = detail, p
       </g>
     );
   return (
-    <g>
+    <g className={k === "momos" ? undefined : "ink-mid"}>
       {/* 발자국 = 건물 앞마당(옅은 보도 색). 지붕 색으로 깔면 정면 그림 뒤로 조각처럼 삐져나와 지저분함 */}
       {walk}
       <rect x={x} y={f.y} width={w} height={T} fill={wall} {...pen} />
@@ -67,14 +70,14 @@ export default memo(function BldgFront({ b, upm, detail = true, sign = detail, p
       {(k === "factory" || k === "shed") && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-metal)" />}
       {k === "tower" && <rect x={x} y={f.y} width={w} height={T} fill="url(#wp-glass)" />}
       {k === "house" && <path d={`M${x - 3} ${f.y + 2}L${cx} ${f.y - Math.min(18, w * 0.25)}L${x + w + 3} ${f.y + 2}Z`} fill={roof} {...pen} />}
-      {k === "momos" && place === "yeongdo" && <MomosYeongdo f={f} cx={cx} />}
-      {shape.roof === "flat" && !(k === "momos" && place === "yeongdo") && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} />}
+      {Art && <Art f={f} cx={cx} />}
+      {shape.roof === "flat" && !Art && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill={roof} {...pen} />}
       {shape.roof !== "flat" && <RoofLine f={f} roof={shape.roof} color={roof} />}
       {k === "house" && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill="url(#wp-tile)" />}
       {k === "house" && <path d={`M${x + 6} ${roofTop + D / 2}h${w - 12}`} {...pen} />}
       {k === "shed" && <rect x={x} y={roofTop} width={w} height={D} rx={roofRx} fill="url(#wp-metal)" />}
-      {!(k === "momos" && place === "yeongdo") && <Face b={b} f={f} floors={floors} cx={cx} roofTop={roofTop} accent={PLACE_ACCENT[place ?? ""] ?? AWNING} />}
-      {(b.s ?? b.n) && sign && <Signboard cx={cx} y={(k === "momos" && place === "yeongdo" ? f.y - Math.min(46, w * 0.34) : shape.roof === "flat" ? roofTop : f.y - 26) - 34} text={(b.s ?? b.n) as string} momos={k === "momos"} />}
+      {!Art && <Face b={b} f={f} floors={floors} cx={cx} roofTop={roofTop} accent={PLACE_ACCENT[place ?? ""] ?? AWNING} />}
+      {(b.s ?? b.n) && sign && <Signboard cx={cx} y={(Art ? f.y - Math.min(46, w * 0.34) : shape.roof === "flat" ? roofTop : f.y - 26) - 34} text={(b.s ?? b.n) as string} momos={k === "momos"} />}
     </g>
   );
 });
