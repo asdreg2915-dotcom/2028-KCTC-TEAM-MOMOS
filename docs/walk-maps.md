@@ -8,13 +8,14 @@
 
 ## 데이터 (실물 → 그림)
 
-- 출처: **Overture Maps**(AWS S3 공개 데이터, OpenStreetMap 등에서 옴, ODbL · CDLA). 화면 왼쪽 아래 `© OpenStreetMap contributors · Overture Maps` 표시는 지우지 않는다.
+- 출처: **Overture Maps**(AWS S3 공개 데이터, OpenStreetMap 등에서 옴, ODbL · CDLA) + **국토교통부 브이월드** 건물(도로명주소 건물 `LT_C_SPBD`: 실제 발자국 · 지상 층수 · 이름). 화면 왼쪽 아래 출처 표시(`© OpenStreetMap contributors · Overture Maps · 국토교통부 브이월드`)는 지우지 않는다.
 - **카카오 지도 · 로드뷰 데이터는 쓰지 않는다**(약관: 저장 · 2차 제작 금지). 카카오는 '로드뷰' 화면에서 띄우기만.
-- overpass-api.de · download.geofabrik.de 는 환경에 허용했지만 이 클라우드에서 연결이 끊겨 못 씀 → Overture 로 받는다.
+- overpass-api.de · download.geofabrik.de · api.vworld.kr 는 이 클라우드에서 직접 연결이 안 됨(해외 접속 막힘으로 보임). 브이월드는 **우리 서버 대리 경로** `/api/walk/vworld`(Vercel 서울 지역 `icn1`, `vercel.json`, 열쇠 = Vercel 환경변수 `VWORLD_KEY`, 정해 둔 장소 범위만)를 거쳐 받는다. 열쇠 값은 코드 · 문서 · 채팅에 쓰지 않는다.
 - 흐름:
   1. `scripts/osm-places.mjs` — 장소마다 가운데 좌표(가게 자리) + 가로 · 세로 반폭(m). **넓히기 = hx · hy 키우기, 새 장소 = 줄 추가**(+ `src/lib/walk/places.ts` 에도 같은 id).
   2. `pip install pyarrow shapely` → `python3 scripts/overture_fetch.py [id…]` — 건물 · 길 · 물(바다 포함) · 땅 · 공원 · 시설을 장소 상자로 잘라 `.cache/overture/<id>.json`(git 제외). 파일 색인은 `.cache/overture/index-<release>.json` 에 남아 다음엔 빠름(처음엔 몇 분).
-  3. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무, 큰길 가로수, 바다에 배, 길 · 공원 이름표, 모모스 간판). 건물 종류 · 층수는 `osm-build.mjs` 의 `bkind` · `levels`.
+  3. `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt node scripts/vworld_fetch.mjs [id…]` — 배포된 서버에서 그 장소 건물을 받아 `.cache/vworld/<id>.json`(git 제외). **서버는 `src/lib/walk/areas.ts` 범위만 받으므로, 범위를 넓히면 `osm-places.mjs` 와 `areas.ts` 를 같이 고치고(테스트가 검사) 먼저 푸시 → 배포 끝난 뒤에 받는다.** 받기가 안 되면(서버 오류 등) 이 단계는 건너뛰어도 Overture 건물로 지도가 만들어진다.
+  4. `node scripts/osm-build.mjs [id…]` — 그림 좌표(위 = 북, 1m = 6단위)로 바꾸고 소품을 얹어 `public/walk/<id>.json`(커밋함). 소품: `scripts/osm-decor.mjs`(공원 · 숲에 나무, 큰길 가로수, 바다에 배, 길 · 공원 이름표, 모모스 간판). 건물 종류 · 층수는 `osm-build.mjs` 의 `bkind` · `levels`. 브이월드 캐시가 있으면 그 건물을 쓰고, 가운데가 그 안에 들어가지 않는 Overture 건물(과 모모스 건물)만 덧붙인다(`vworldBldgs`).
 - 실물 좌표 찾기(가게 · 명소): Overture places 테마에서 이름으로 찾는다(예: '모모스 로스터리&커피바' 35.0962, 129.0425).
 
 ## 코드

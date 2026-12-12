@@ -38,13 +38,13 @@ test("시작 자리가 막혀 있으면 가장 가까운 걸을 수 있는 곳�
 });
 
 for (const place of WALK_PLACES) {
-  test(`${place.name}: 데이터가 있고, 시작 자리에서 30% 넘게 걸어 다닐 수 있다`, () => {
+  test(`${place.name}: 데이터가 있고, 시작 자리에서 막히지 않은 땅의 60% 넘게 이어져 걸어 다닐 수 있다`, () => {
     const t: Town = JSON.parse(readFileSync(new URL(`../public/walk/${place.id}.json`, import.meta.url), "utf8"));
     assert.ok(t.bldgs.length > 10 && t.roads.length > 10, "건물 · 길이 너무 적음");
     assert.match(t.src, /OpenStreetMap/);
     const s = startOf(t);
     assert.equal(blockedAt(t, s.x, s.y), false);
-    const G = 40;
+    const G = 12; // 2m 칸: 좁은 보행교(2.5m)도 이어지게
     const cols = Math.floor(t.w / G);
     const rows = Math.floor(t.h / G);
     const seen = new Uint8Array(cols * rows);
@@ -63,7 +63,10 @@ for (const place of WALK_PLACES) {
         q.push([x, y]);
       }
     }
-    assert.ok(n / (cols * rows) > 0.3, `걸을 수 있는 곳 ${Math.round((n / (cols * rows)) * 100)}%`);
+    let free = 0;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!blockedAt(t, x * G + G / 2, y * G + G / 2)) free++;
+    assert.ok(n / (cols * rows) > 0.2, `걸을 수 있는 곳 ${Math.round((n / (cols * rows)) * 100)}%`);
+    assert.ok(n / free > 0.6, `막히지 않은 땅 중 이어진 곳 ${Math.round((n / free) * 100)}%`);
   });
 }
 

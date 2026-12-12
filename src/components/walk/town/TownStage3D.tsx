@@ -132,7 +132,7 @@ export default function TownStage3D({ town, look, run, onMeters, children }: { t
       </div>
       <StickRing stick={stick} />
       <TownMiniMap town={town} dot={dot} />
-      <p className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-surface/85 px-2 text-cap text-sub">{town.src}</p>
+      <p className="pointer-events-none absolute bottom-3 left-3 max-w-60 rounded-mark bg-surface/85 px-2 text-cap text-sub">{town.src}</p>
       {children}
     </section>
   );

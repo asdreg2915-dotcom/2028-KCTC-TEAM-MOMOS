@@ -3,7 +3,7 @@
 // public/walk/<장소>.json 에 쓴다. 데이터 © OpenStreetMap contributors · Overture Maps — 화면에 출처를 늘 표시한다.
 // 카카오 지도 · 로드뷰 데이터는 약관상 저장 · 2차 제작이 안 되므로 쓰지 않는다.
 // 사용: python3 scripts/overture_fetch.py [id…] → node scripts/osm-build.mjs [id…]   (없으면 전부)
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decorate } from "./osm-decor.mjs";
 import { coastWater, joinRings } from "./osm-geom.mjs";
@@ -12,6 +12,7 @@ import { AREAS } from "./osm-places.mjs";
 const UPM = 6;
 const OUT = join(import.meta.dirname, "..", "public", "walk");
 const CACHE = join(import.meta.dirname, "..", ".cache", "overture");
+const VCACHE = join(import.meta.dirname, "..", ".cache", "vworld");
 
 /** 길 종류별 폭(m) */
 const ROAD_M = {
@@ -79,16 +80,54 @@ async function build(place) {
       if (t.name && (t.leisure === "park" || t.natural === "water")) labels.push({ name: t.name, pts: el.geometry.map(P), area: true });
     } else if (t.man_made === "pier" || t.man_made === "breakwater") roads.push({ k: "foot", w: Math.round(5 * UPM), p: pts, b: 1 });
   }
+  const official = vworldBldgs(id, P);
+  if (official.length) {
+    // 브이월드 건물(실제 발자국 · 지상 층수)을 쓰고, 그 안에 가운데가 들어가지 않는 Overture 건물만 남긴다(가게 이름 건물은 늘 남김)
+    const kept = bldgs.filter((b) => b.k === "momos" || !official.some((o) => inside(o.p, mid(b.p))));
+    bldgs.length = 0;
+    bldgs.push(...official, ...kept);
+  }
   const sea = coastWater(coast, W, H);
   areas.push(...sea.water.map((p) => ({ k: "water", p, sea: 1 })), ...sea.land.map((p) => ({ k: "land", p })));
   areas.sort((a, z) => (ORDER[a.k] ?? 9) - (ORDER[z.k] ?? 9));
 
   const world = { id, w: W, h: H, upm: UPM, start: [W / 2, H / 2].map(Math.round), areas, roads, bldgs };
   const decor = decorate(world, nodes, labels);
-  const out = { ...world, ...decor, src: "© OpenStreetMap contributors · Overture Maps" };
+  const out = { ...world, ...decor, src: `© OpenStreetMap contributors · Overture Maps${official.length ? " · 국토교통부 브이월드" : ""}` };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, `${id}.json`), JSON.stringify(out));
   console.log(`  건물 ${bldgs.length} · 길 ${roads.length} · 면 ${areas.length} · 나무 ${decor.trees.length / 2} · 소품 ${decor.props.length} · 글자 ${decor.labels.length}`);
+}
+
+/** .cache/vworld/<장소>.json (scripts/vworld_fetch.mjs) → 우리 건물. 없으면 빈 목록 */
+function vworldBldgs(id, P) {
+  const file = join(VCACHE, `${id}.json`);
+  if (!existsSync(file)) return [];
+  const out = [];
+  for (const it of JSON.parse(readFileSync(file, "utf8")).items) {
+    const t = { building: "yes", ...(it.f > 0 ? { "building:levels": it.f } : {}), ...(it.n ? { name: it.n } : {}) };
+    if (/아파트|apt/i.test(it.n)) t.building = "apartments";
+    for (const ring of it.g) {
+      if (ring.length < 4) continue;
+      const p = ring.slice(0, -1).flatMap(([lon, lat]) => P({ lon, lat }));
+      out.push({ p, lv: levels(t), k: bkind(t), ...(it.n ? { n: it.n } : {}) });
+    }
+  }
+  return out;
+}
+
+const mid = (p) => {
+  let x = 0, y = 0;
+  for (let i = 0; i < p.length; i += 2) (x += p[i]), (y += p[i + 1]);
+  return [(x * 2) / p.length, (y * 2) / p.length];
+};
+function inside(p, [x, y]) {
+  let c = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const [xi, yi, xj, yj] = [p[i], p[i + 1], p[j], p[j + 1]];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
 }
 
 function levels(t) {
