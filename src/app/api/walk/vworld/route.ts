@@ -2,7 +2,8 @@
  * 브이월드(국토교통부) 2D 데이터 API 대리: 산책 지도 장소 범위의 건물(도로명주소 건물 LT_C_SPBD) 모양 · 지상 층수 · 이름.
  * 열쇠(VWORLD_KEY)는 서버 환경변수에만 두고 답에 넣지 않는다. 정해 둔 장소 범위만 받는다(아무 곳이나 대신 부르지 않게).
  * 브이월드는 해외 접속이 막힐 수 있어 이 경로만 서울 지역에서 돈다(vercel.json functions.regions).
- * 사용: GET /api/walk/vworld?place=yeongdo&page=1 → { status, page: {total, current}, items: [{ n, f, u, g }] }
+ * 사용: GET /api/walk/vworld?place=yeongdo&page=1[&data=bldg] → { status, page, items: [{ n 이름, f 지상 층수, u 용도 코드, h 높이(m), g 고리들 }] }
+ * data=bldg = GIS건물통합정보(LT_C_BLDGINFO: 용도 · 높이 · 층수), 없으면 도로명주소 건물(LT_C_SPBD: 이름 · 층수).
  */
 import { connection } from "next/server";
 import { WALK_AREAS, areaBox } from "@/lib/walk/areas";
@@ -44,7 +45,8 @@ export async function GET(req: Request) {
     const feats = res.result?.featureCollection?.features ?? [];
     const items = feats.map((f) => {
       const p = f.properties ?? {};
-      return { n: String(p.buld_nm ?? p.bld_nm ?? "").trim(), f: Number(p.gro_flo_co ?? p.grnd_flr ?? 0) || 0, u: String(p.buld_se_cd ?? p.bdtyp_cd ?? p.main_purps_cd ?? ""), g: rings(f.geometry) };
+      const h = Number(p.height ?? 0) || 0;
+      return { n: String(p.buld_nm ?? p.bld_nm ?? "").trim(), f: Number(p.gro_flo_co ?? p.grnd_flr ?? 0) || 0, u: String(p.usability ?? ""), ...(h > 0 ? { h } : {}), g: rings(f.geometry) };
     });
     const keys = feats[0]?.properties ? Object.keys(feats[0].properties) : [];
     return Response.json(
