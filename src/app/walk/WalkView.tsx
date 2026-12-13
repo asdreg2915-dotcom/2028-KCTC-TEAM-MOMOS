@@ -12,6 +12,7 @@ import TownStage3D from "@/components/walk/town/TownStage3D";
 import FlatStage2D from "@/components/walk/town/flat/FlatStage2D";
 import { credit } from "@/components/walk/town/TownGround";
 import { DEFAULT_LOOK } from "@/lib/shelf/look.ts";
+import { finishedCount, levelOf } from "@/lib/progress";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
@@ -72,6 +73,7 @@ export default function WalkView() {
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
   const look = me ? loadLook(me.id) : DEFAULT_LOOK;
+  const level = db && me ? levelOf(finishedCount(db.sessions, me.id)).level : 1;
 
   /** 가게 건물(모모스) 앞마당(둘레 55m) 안이면 '들어가기' — 시작 자리가 가게 앞 트인 곳이라 거기서부터 보이게 */
   const doorOf = (t: Town | null) => {
@@ -169,7 +171,7 @@ export default function WalkView() {
           {near && !pick && !viewOpen && doorBtn("밖으로 나가기", () => go(false))}
         </TownStage2D>
       ) : mode !== "3d" && flat ? (
-        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} run={speed === "run"} door={flatDoor} onNear={setNear} onMeters={setMeters}>
+        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} run={speed === "run"} door={flatDoor} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
           {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
         </FlatStage2D>

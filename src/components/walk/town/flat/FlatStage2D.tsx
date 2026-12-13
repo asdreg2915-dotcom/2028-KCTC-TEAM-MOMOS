@@ -11,10 +11,12 @@ import { BackBench, DestRing } from "../StrollGround";
 import { pathDir } from "../strollMove";
 import { TownMiniMap } from "../TownGround";
 import { TOWN_SPEED } from "../TownStage2D";
-import { FlatGround } from "./FlatGround";
+import { Flora, type Win } from "./Flora";
+import { RpgGround } from "./RpgGround";
+import { HeroTag, ZoneBanner, zoneAt, zonesOf } from "./rpgHud";
 import { NameTags } from "./NameTags";
 import Landmark from "./Landmarks";
-import { usePinch } from "./usePinch";
+import { mergePointers, usePinch } from "./usePinch";
 import { type Cam, charPx, clampZ, FAR, followCam, Z0 } from "./flatCam";
 
 /** 탭한 길을 걸어갈 때 걷기 빠르기에 곱하는 값(여유 있게) */
@@ -22,20 +24,23 @@ const PACE = 0.75;
 const BENCH_NEAR = 90;
 const SEAT = 18;
 
-type Props = { town: Town; look: Look; run: boolean; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; children?: ReactNode };
+type Props = { town: Town; look: Look; name: string; level: number; run: boolean; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; children?: ReactNode };
 
 /**
  * 영도 2D 랜드마크 지도(town.style = "flat"): 지도와 캐릭터 크기를 따로 계산 — 핀치 · −/+ 로 지도만 확대 · 축소하고
  * 캐릭터는 화면에서 거의 같은 크기(발끝이 지도 위치, 확대 · 축소해도 발 자리는 그대로). 한 손가락은 예전 그대로(끌면 걷기, 톡 누르면 그곳까지 걷기),
  * 두 손가락이 닿으면 걷기 입력은 멈춤. 카메라는 늦게 따라오며 걷는 쪽을 조금 앞서 보여 줌.
+ * 그림은 귀여운 2D MMORPG 풍(잔디 · 자갈길 · 모래사장 · 나무 숲, 머리 위 이름표, 구역 이름 띠).
  */
-export default function FlatStage2D({ town, look, run, door, onNear, onMeters, children }: Props) {
+export default function FlatStage2D({ town, look, name, level, run, door, onNear, onMeters, children }: Props) {
   const stroll = town.stroll;
   const start = useMemo(() => startOf(town), [town]);
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLDivElement>(null);
+  const zones = useMemo(() => zonesOf(town), [town]);
   const dot = useRef<SVGCircleElement>(null);
   const pos = useRef(start);
   const view = useRef<Cam>({ x: 0, y: 0, z: Z0, lx: 0, ly: 0, init: false });
@@ -56,6 +61,8 @@ export default function FlatStage2D({ town, look, run, door, onNear, onMeters, c
   const [dest, setDest] = useState<[number, number] | null>(null);
   const [sit, setSit] = useState(false);
   const [benchNear, setBenchNear] = useState(false);
+  const [win, setWin] = useState<Win>({ x0: start.x - 900, y0: start.y - 900, x1: start.x + 900, y1: start.y + 900 });
+  const [zone, setZone] = useState<string | null>(null);
   useEffect(() => {
     live.current = { run, onMeters, onNear, door };
     sitRef.current = sit;
@@ -75,7 +82,7 @@ export default function FlatStage2D({ town, look, run, door, onNear, onMeters, c
     let stuck = 0;
     if (hero.current) hero.current.style.transformOrigin = "40px 76px";
     if (ghost.current) Object.assign(ghost.current.style, { transformOrigin: "40px 76px", display: "none" });
-    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, near: false, bench: false, far: false, ghost: false, zq: Z0 };
+    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, near: false, bench: false, far: false, ghost: false, zq: Z0, win: "", zone: "" };
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -134,6 +141,12 @@ export default function FlatStage2D({ town, look, run, door, onNear, onMeters, c
       const at = `translate3d(${x - 40}px, ${y - 76}px, 0) scale(${hs})`;
       if (hero.current) hero.current.style.transform = at;
       if (ghost.current) ghost.current.style.transform = at;
+      if (tag.current) tag.current.style.transform = `translate3d(${x}px, ${y - 70 * hs}px, 0) scale(${1 / z})`;
+      // 그릴 나무 · 장식 범위: 카메라가 400단위 칸을 넘거나 배율이 바뀔 때만 다시
+      const wk = `${Math.floor(c.x / 400)},${Math.floor(c.y / 400)},${Math.round(Math.log(z) * 4)}`;
+      if (wk !== seen.win) setWin(((seen.win = wk), { x0: c.x - 500, y0: c.y - 400, x1: c.x + W / z + 500, y1: c.y + H / z + 600 }));
+      const zn = zoneAt(zones, x, y, 90 * town.upm) ?? "";
+      if (zn !== seen.zone) setZone((seen.zone = zn) || null);
       // 건물 뒤로 들어갔을 때만 흐린 캐릭터를 위에 한 번 더(평소엔 하나만)
       const hidden = town.bldgs.some((b) => {
         const [x0, , x1, base] = bbox(b.p);
@@ -158,7 +171,7 @@ export default function FlatStage2D({ town, look, run, door, onNear, onMeters, c
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sitDown · pinch 는 ref 만 씀
-  }, [town, read, stroll]);
+  }, [town, read, stroll, zones]);
 
   /** 톡 누르면 그곳까지 걸어감(건물을 누르면 그 앞까지, 벤치를 누르면 가서 앉음). 핀치 직후 · 위 알약 · 버튼(자식)에서 올라온 클릭은 무시 */
   const tap = (e: React.MouseEvent) => {
@@ -176,45 +189,33 @@ export default function FlatStage2D({ town, look, run, door, onNear, onMeters, c
     sitAfter.current = toBench;
     setDest(way[way.length - 1]);
   };
-  const ev = {
-    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-      if (pinch.idle()) downAt.current = { x: e.clientX, y: e.clientY, ok: true };
-      pinch.down(e);
-      if (pinch.active.current) {
-        downAt.current.ok = false;
-        handlers.onPointerCancel();
-      } else handlers.onPointerDown(e);
-    },
-    onPointerMove: (e: React.PointerEvent<HTMLElement>) => (pinch.move(e), !pinch.active.current && handlers.onPointerMove(e)),
-    onPointerUp: (e: React.PointerEvent<HTMLElement>) => (pinch.up(e), handlers.onPointerUp()),
-    onPointerCancel: (e: React.PointerEvent<HTMLElement>) => (pinch.up(e), handlers.onPointerCancel()),
-    onWheel: pinch.wheel,
-  };
+  const ev = mergePointers(pinch, handlers, downAt);
   const zoomBy = (f: number) => (zoomTo.current = clampZ(zoomTo.current * f));
   const layer = { width: town.w, height: town.h, viewBox: `0 0 ${town.w} ${town.h}` };
-  const behind = town.bldgs.filter((b) => bbox(b.p)[3] <= heroY);
-  const ahead = town.bldgs.filter((b) => bbox(b.p)[3] > heroY);
-  const bench = stroll && <BackBench x={stroll.bench.x} y={stroll.bench.y} />;
-  const benchFront = !!stroll && stroll.bench.y > heroY;
+  const bench = stroll && { y: stroll.bench.y, el: <BackBench key="bench" x={stroll.bench.x} y={stroll.bench.y} /> };
+  const things = [...town.bldgs.map((b, i) => ({ y: bbox(b.p)[3], el: <Landmark key={`b${i}`} b={b} far={far} /> })), ...(bench ? [bench] : [])];
+  const behind = things.filter((t) => t.y <= heroY);
+  const ahead = things.filter((t) => t.y > heroY);
+  const flora = { town, win, far, heroY };
 
   return (
     <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label="산책 지도. 가고 싶은 곳을 누르면 그곳까지 걸어가요. 누른 채 끌어도 걷고, 두 손가락으로 확대 · 축소해요" {...ev} onClick={tap}>
       <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w, height: town.h }}>
         <svg {...layer} className="absolute inset-0" aria-hidden>
-          <FlatGround town={town} />
+          <RpgGround town={town} far={far} />
           {dest && <DestRing x={dest[0]} y={dest[1]} />}
-          {!benchFront && bench}
-          {behind.map((b, i) => <Landmark key={i} b={b} far={far} />)}
+          <Flora {...flora} side="behind" extra={behind} />
         </svg>
         <Hero at={hero} look={look} back={back} lean={lean} motion={moving && !sit ? (run ? "walk-run" : "walk-step") : "idle-wait"} />
         <svg {...layer} className="absolute inset-0" aria-hidden>
-          {ahead.map((b, i) => <Landmark key={i} b={b} far={far} />)}
-          {benchFront && bench}
+          <Flora {...flora} side="ahead" extra={ahead} />
         </svg>
         <NameTags town={town} z={zq} />
+        <HeroTag at={tag} name={name} level={level} />
         <Hero ghost at={ghost} look={look} back={back} lean={lean} motion="idle-wait" />
       </div>
       <StickRing stick={stick} />
+      <ZoneBanner zone={zone} region="영도" />
       {stroll && (benchNear || sit) && (
         <MapButton className="bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-surface/90 px-5 text-body font-bold" onTap={() => (sit ? setSit((sitRef.current = false)) : sitDown())}>
           {sit ? "일어나기" : "잠깐 앉기"}

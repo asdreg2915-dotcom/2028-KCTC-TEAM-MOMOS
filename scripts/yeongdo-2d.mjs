@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { area, segDist, simplify } from "./town-geom.mjs";
+import { decorate } from "./yeongdo-decor.mjs";
 
 const UPM = 6;
 const [LAT, LNG, HX, HY] = [35.097, 129.0425, 900, 950];
@@ -159,6 +160,7 @@ const route = [start, [start[0], mb[1] - 20], ...inward.slice(1), land.map(Math.
 const clear = (a, b) => Array.from({ length: 41 }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / 40, a[1] + ((b[1] - a[1]) * k) / 40]).every((q) => !inSea(...q));
 if (route.length > 4 && clear(route.at(-3), route.at(-1))) route.splice(-2, 1);
 const mid = inward[Math.floor(inward.length / 2)];
+const decor = decorate({ W, H, inSea, roads, bldgs, route, start, bench: mid });
 const out = {
   id: "yeongdo",
   style: "flat",
@@ -169,8 +171,9 @@ const out = {
   areas,
   roads,
   bldgs,
-  trees: [],
-  props: [],
+  trees: decor.trees,
+  props: decor.props,
+  deco: decor.deco,
   labels: [],
   marks,
   metro,
@@ -180,5 +183,6 @@ const out = {
 writeFileSync(OUT, JSON.stringify(out));
 const sm = shoreNear([(mb[0] + mb[2]) / 2, mb[1]]);
 console.log(`yeongdo-2d ${W}×${H} 면 ${areas.length} 길 ${roads.length}(다리 ${roads.filter((r) => r.b).length}) 해안 변 ${shore.length}`);
+console.log("나무", decor.trees.length / 2, "장식", decor.deco.length / 3, "가로등", decor.props.length);
 console.log("부산대교 영도 착지", land.map(Math.round), "걷는 길 점", route.length, Math.round(len(route) / UPM), "m", "벤치", mid);
 console.log("랜드마크", JSON.stringify(Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.at]))), "남포", nampo, "중앙", jungang, "시작", start, "모모스→물가", Math.round(sm.d / UPM), "m", [Math.round(sm.x), Math.round(sm.y)]);

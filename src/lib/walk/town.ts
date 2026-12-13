@@ -31,6 +31,8 @@ export type Town = {
   style?: "flat";
   /** 땅속 지하철 노선(역과 역 사이 얇은 점선만, [x0, y0, x1, y1, …]) */
   metro?: number[];
+  /** 작은 장식(MMORPG 풍 영도 2D): [x, y, 종류, …] 0 꽃 · 1 덤불 · 2 바위 · 3 풀숲 · 4 버섯 — 부딪히지 않음 */
+  deco?: number[];
   /** 산책 코스(걷는 길 · 물가 벤치 · 시작 시선) — lib/walk/stroll.ts */
   stroll?: { route: [number, number][]; bench: { x: number; y: number; look: [number, number] }; names: { t: string; x: number; y: number }[]; peek0?: [number, number] };
   src: string;

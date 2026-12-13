@@ -1,68 +1,90 @@
 import { memo } from "react";
 import { bbox, type TownBldg } from "@/lib/walk/town";
+import { pen } from "./RpgGround";
 
-/** 화면 기준 외곽선(확대해도 같은 굵기): 일반 건물은 가늘게, 모모스만 조금 또렷하게 */
-const ink = (w: number) => ({ stroke: "var(--pen)", strokeWidth: w, strokeLinejoin: "round" as const, vectorEffect: "non-scaling-stroke" as const });
-const thin = ink(1);
-const bold = ink(1.6);
+const thin = pen(1.4);
+const bold = pen(2);
 
 /**
- * 영도 2D 랜드마크 건물(정면에서 본 납작한 그림, 단색 면 + 선명한 외곽선). 발자국 상자의 남쪽 끝(by1)이 땅에 닿는 선.
- * far = 멀리 볼 때(창 · 장식 없이 실루엣만, 이름은 이름표가 맡음)
+ * 귀여운 2D MMORPG 풍 건물(위에서 비스듬히 본 3/4 시점): 앞벽 + 그 위로 보이는 지붕 면(기와 무늬) + 굵은 외곽선, 발밑 옅은 그림자.
+ * 발자국 상자의 남쪽 끝(base)이 땅에 닿는 선. far = 멀리 볼 때(창 · 장식 없이 덩어리만)
  */
 export default memo(function Landmark({ b, far }: { b: TownBldg; far: boolean }) {
   const [x0, , x1, base] = bbox(b.p);
   const w = x1 - x0;
   if (b.id === "momos") return <Momos x={x0} w={w} base={base} far={far} />;
-  if (b.id === "lotte") return <Block x={x0} w={w} base={base} h={150} wall="var(--stone)" roof="var(--metal-hi)" rows={far ? 0 : 4} band="var(--metal)" />;
-  if (b.id === "police") return <Block x={x0} w={w} base={base} h={78} wall="var(--porcelain)" roof="var(--sky-deep)" rows={far ? 0 : 2} band="var(--navy)" door />;
-  if (b.id === "homeplus") return <Block x={x0} w={w} base={base} h={74} wall="var(--porcelain)" roof="var(--metal-hi)" rows={0} band="var(--clay)" door glass={!far} />;
-  return <Block x={x0} w={w} base={base} h={60} wall="var(--stone)" roof="var(--metal-hi)" rows={0} band="var(--metal)" />;
+  if (b.id === "lotte") return <House x={x0} w={w} base={base} h={110} roofH={70} wall="var(--stone)" roof="var(--clay)" far={far} rows={2} glass flags />;
+  if (b.id === "police") return <House x={x0} w={w} base={base} h={62} roofH={46} wall="var(--porcelain)" roof="var(--navy)" far={far} rows={1} door siren />;
+  if (b.id === "homeplus") return <House x={x0} w={w} base={base} h={58} roofH={50} wall="var(--porcelain)" roof="var(--teal)" far={far} rows={0} glass awning />;
+  return <House x={x0} w={w} base={base} h={56} roofH={40} wall="var(--stone)" roof="var(--clay)" far={far} rows={1} door />;
 });
 
+/** 발밑 옅은 둥근 그림자(MMORPG 관례, 아주 옅게) */
+const Shade = ({ x, w, base }: { x: number; w: number; base: number }) => <ellipse cx={x + w / 2} cy={base + 4} rx={w * 0.58} ry={14} fill="var(--pen)" opacity={0.13} />;
+
 /**
- * 모모스 영도 로스터리(사용자가 고른 실제 외관 특징): 낮고 긴 회색 창고 · 파란 지붕 · 곡면 벽 뒤 어두운 입구.
- * 지붕은 몸통보다 양옆으로 살짝 튀어나온 큰 모자 챙처럼(평평한 판, 둥근 지붕 아님), 얼굴 없음.
- * 폭 : 벽 높이 ≈ 3 : 1(예전 긴 창고보다 폭을 약 20% 줄인 비율)
+ * 모모스 영도 로스터리(실제 외관 특징 유지): 낮고 긴 회색 골함석 창고 · 파란 지붕(몸통보다 살짝 튀어나온 챙) · 곡면 벽 뒤 어두운 입구.
+ * MMORPG 풍으로 지붕 면이 위에서 보이고, 앞마당에 커피 자루 · 화분 · 작은 간판. 얼굴 · 둥근 지붕 없음
  */
 function Momos({ x, w, base, far }: { x: number; w: number; base: number; far: boolean }) {
-  const h = Math.round(w / 3);
+  const h = Math.round(w / 3.4);
   const top = base - h;
-  const brim = Math.round(w * 0.07);
-  const roofH = Math.round(h * 0.26);
-  // 곡면 벽: 오른쪽 1/3 앞에 둥글게 휘어 나온 벽, 그 뒤(왼쪽)에 어두운 입구
+  const brim = Math.round(w * 0.06);
+  const roofH = Math.round(h * 0.75);
   const cx = x + w * 0.62;
   const cw = w * 0.24;
+  const roof = `M${x - brim} ${top + 6}L${x + brim} ${top - roofH}H${x + w - brim}L${x + w + brim} ${top + 6}Z`;
   return (
     <g>
+      <Shade x={x} w={w} base={base} />
       <rect x={x} y={top} width={w} height={h} fill="var(--metal-hi)" {...bold} />
+      {!far && <path d={Array.from({ length: Math.floor(w / 20) }, (_, i) => `M${x + 10 + i * 20} ${top + 6}V${base - 4}`).join("")} stroke="var(--metal)" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />}
+      <rect x={cx - cw * 0.55} y={base - h * 0.7} width={cw * 0.7} height={h * 0.7} rx={6} fill="var(--charcoal)" {...thin} />
+      <path d={`M${cx} ${base}V${top + 8}Q${cx + cw} ${top + 8} ${cx + cw} ${base - h * 0.38}V${base}Z`} fill="var(--porcelain)" {...bold} />
+      {/* 지붕 면(위에서 보임) + 앞 챙 */}
+      <path d={roof} fill="var(--sky-deep)" {...bold} />
+      {!far && <path d={roof} fill="url(#rpg-tiles)" />}
+      <path d={`M${x + brim * 1.5} ${top - roofH * 0.55}H${x + w - brim * 1.5}`} stroke="var(--sky)" strokeWidth={5} strokeLinecap="round" />
+      <rect x={x - brim} y={top - 2} width={w + brim * 2} height={14} rx={6} fill="var(--indigo)" {...bold} />
       {!far && (
-        <path d={Array.from({ length: Math.floor(w / 22) }, (_, i) => `M${x + 11 + i * 22} ${top + roofH}V${base - 4}`).join("")} stroke="var(--metal)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <g>
+          <rect x={x + w * 0.1} y={top + h * 0.22} width={w * 0.3} height={h * 0.26} rx={5} fill="var(--alt)" {...thin} />
+          <text x={x + w * 0.25} y={top + h * 0.22 + h * 0.18} textAnchor="middle" fontSize={h * 0.15} fontWeight={800} fill="var(--porcelain)">
+            MOMOS
+          </text>
+          {/* 앞마당: 커피 자루 둘 · 화분 */}
+          <path d={`M${x + w * 0.08} ${base + 30}q-4-22 12-26q16 4 12 26Z M${x + w * 0.18} ${base + 30}q-4-22 12-26q16 4 12 26Z`} fill="var(--straw)" {...thin} />
+          <rect x={x + w * 0.9} y={base + 8} width={22} height={18} rx={4} fill="var(--clay)" {...thin} />
+          <circle cx={x + w * 0.9 + 11} cy={base + 2} r={14} fill="var(--leaf)" {...thin} />
+        </g>
       )}
-      <rect x={cx - cw * 0.55} y={base - h * 0.62} width={cw * 0.7} height={h * 0.62} fill="var(--charcoal)" {...thin} />
-      <path d={`M${cx} ${base}V${top + roofH}Q${cx + cw} ${top + roofH} ${cx + cw} ${base - h * 0.35}V${base}Z`} fill="var(--porcelain)" {...bold} />
-      <rect x={x - brim} y={top - roofH * 0.35} width={w + brim * 2} height={roofH} rx={roofH * 0.35} fill="var(--sky-deep)" {...bold} />
-      {!far && <rect x={x + w * 0.1} y={top + roofH + h * 0.12} width={w * 0.26} height={h * 0.22} rx={4} fill="var(--alt)" {...thin} />}
     </g>
   );
 }
 
-/** 일반 랜드마크: 네모난 몸통 + 얇은 지붕 띠 + (가까이 볼 때만) 창 줄 · 입구 */
-function Block({ x, w, base, h, wall, roof, band, rows, door, glass }: { x: number; w: number; base: number; h: number; wall: string; roof: string; band: string; rows: number; door?: boolean; glass?: boolean }) {
+type HouseProps = { x: number; w: number; base: number; h: number; roofH: number; wall: string; roof: string; far: boolean; rows: number; door?: boolean; glass?: boolean; flags?: boolean; siren?: boolean; awning?: boolean };
+
+/** 다른 랜드마크: 앞벽 + 지붕 면 + (가까이서만) 창 · 문 · 깃발 · 경광등 · 줄무늬 차양 */
+function House({ x, w, base, h, roofH, wall, roof, far, rows, door, glass, flags, siren, awning }: HouseProps) {
   const top = base - h;
+  const e = 8;
+  const shape = `M${x - e} ${top + 4}L${x + e} ${top - roofH}H${x + w - e}L${x + w + e} ${top + 4}Z`;
   const win = [];
-  for (let r = 0; r < rows; r++) {
-    const y = top + 20 + r * ((h - 40) / Math.max(1, rows));
-    win.push(<rect key={r} x={x + 12} y={y} width={w - 24} height={Math.min(14, (h - 40) / rows - 8)} rx={3} fill="var(--sky)" {...thin} />);
-  }
+  if (!far)
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < Math.floor(w / 46); c++) win.push(<rect key={`${r}-${c}`} x={x + 14 + c * 46} y={top + 14 + r * 30} width={22} height={18} rx={4} fill="var(--sky)" {...thin} />);
   return (
     <g>
-      <rect x={x} y={top} width={w} height={h} fill={wall} {...thin} />
-      <rect x={x - 4} y={top - 10} width={w + 8} height={14} rx={4} fill={roof} {...thin} />
-      <rect x={x} y={top + 4} width={w} height={6} fill={band} />
+      <Shade x={x} w={w} base={base} />
+      <rect x={x} y={top} width={w} height={h} fill={wall} {...bold} />
       {win}
-      {glass && <rect x={x + w * 0.3} y={base - h * 0.45} width={w * 0.4} height={h * 0.45} fill="var(--sky)" {...thin} />}
-      {door && !glass && <rect x={x + w / 2 - 12} y={base - 30} width={24} height={30} fill="var(--charcoal)" {...thin} />}
+      {!far && glass && <rect x={x + w * 0.32} y={base - h * 0.42} width={w * 0.36} height={h * 0.42} rx={4} fill="var(--sky)" {...thin} />}
+      {!far && door && <rect x={x + w / 2 - 12} y={base - 32} width={24} height={32} rx={8} fill="var(--roast-medium)" {...thin} />}
+      {!far && awning && <path d={Array.from({ length: 6 }, (_, i) => `M${x + 6 + (i * (w - 12)) / 6} ${base - h * 0.5}h${(w - 12) / 12}v14h-${(w - 12) / 12}Z`).join("")} fill="var(--cherry)" />}
+      <path d={shape} fill={roof} {...bold} />
+      {!far && <path d={shape} fill="url(#rpg-tiles)" />}
+      {!far && flags && [0.2, 0.8].map((f) => <path key={f} d={`M${x + w * f} ${top - roofH}v-40l26 8-26 8`} fill="var(--butter)" {...thin} />)}
+      {!far && siren && <rect x={x + w / 2 - 10} y={top - roofH - 14} width={20} height={14} rx={6} fill="var(--sky-deep)" {...thin} />}
     </g>
   );
 }
@@ -70,6 +92,9 @@ function Block({ x, w, base, h, wall, roof, band, rows, door, glass }: { x: numb
 /** 그림 꼭대기까지 높이(이름표를 지붕 위에 띄우는 자리) */
 export function artHeight(b: TownBldg) {
   const [x0, , x1] = bbox(b.p);
-  if (b.id === "momos") return Math.round((x1 - x0) / 3 + ((x1 - x0) / 3) * 0.1);
-  return { lotte: 160, police: 88, homeplus: 84 }[b.id ?? ""] ?? 70;
+  if (b.id === "momos") {
+    const h = (x1 - x0) / 3.4;
+    return Math.round(h + h * 0.75);
+  }
+  return { lotte: 220, police: 126, homeplus: 108 }[b.id ?? ""] ?? 96;
 }

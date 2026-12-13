@@ -44,3 +44,24 @@ export function usePinch(onZoom: (f: number) => void) {
     },
   };
 }
+
+type Pinch = ReturnType<typeof usePinch>;
+type StickHandlers = { onPointerDown: (e: PointerEvent<HTMLElement>) => void; onPointerMove: (e: PointerEvent<HTMLElement>) => void; onPointerUp: () => void; onPointerCancel: () => void };
+
+/** 핀치 + 한 손가락 걷기(조이스틱)를 한 화면에: 두 번째 손가락이 닿으면 걷기 입력을 취소하고, 그 터치가 끝날 때까지 탭도 무시(downAt.ok) */
+export function mergePointers(pinch: Pinch, stick: StickHandlers, downAt: { current: { x: number; y: number; ok: boolean } }) {
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      if (pinch.idle()) downAt.current = { x: e.clientX, y: e.clientY, ok: true };
+      pinch.down(e);
+      if (pinch.active.current) {
+        downAt.current.ok = false;
+        stick.onPointerCancel();
+      } else stick.onPointerDown(e);
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => (pinch.move(e), !pinch.active.current && stick.onPointerMove(e)),
+    onPointerUp: (e: PointerEvent<HTMLElement>) => (pinch.up(e), stick.onPointerUp()),
+    onPointerCancel: (e: PointerEvent<HTMLElement>) => (pinch.up(e), stick.onPointerCancel()),
+    onWheel: pinch.wheel,
+  };
+}

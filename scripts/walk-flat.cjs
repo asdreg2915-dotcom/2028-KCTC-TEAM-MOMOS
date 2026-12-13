@@ -38,7 +38,9 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
     await p.mouse.click(s.left + (x - s.cx) * s.z, s.top + (y - s.cy) * s.z);
   };
   const log = (k, v) => console.log(k, typeof v === "string" ? v : JSON.stringify(v));
-  await p.waitForTimeout(2500);
+  await p.waitForTimeout(700);
+  await shot("0-구역이름");
+  await p.waitForTimeout(1800);
   const s0 = await state();
   log("시작", s0);
   await shot("1-기본");
