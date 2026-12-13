@@ -9,7 +9,7 @@ import { AREA_FILL, inPoly, poly, roadGroups, shore } from "./TownGround";
 const PROMENADE = 150;
 
 /** 부두 가장자리 계류 기둥(땅 쪽, 일정하지 않게 띄엄띄엄): 빈 물가 산책로에 걸음의 박자를 줌 */
-function bollards(t: Town) {
+export function bollards(t: Town) {
   const water = t.areas.filter((a) => a.k === "water");
   let d = "";
   for (const [x0, y0, x1, y1] of shoreSegs(t)) {
@@ -27,7 +27,7 @@ function bollards(t: Town) {
 }
 
 /** 해안을 따라 물 쪽으로 조금 떨어진 잔물결(물가에서 보이는 거리) */
-function nearRipples(t: Town) {
+export function nearRipples(t: Town) {
   const water = t.areas.filter((a) => a.k === "water");
   const wet = (x: number, y: number) => water.some((a) => inPoly(a.p, x, y));
   let a = "";

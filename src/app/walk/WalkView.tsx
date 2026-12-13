@@ -9,6 +9,7 @@ import { useStreetWalk, type WalkStatus } from "@/components/walk/useStreetWalk"
 import Stage from "@/components/walk/Stage";
 import TownStage2D from "@/components/walk/town/TownStage2D";
 import TownStage3D from "@/components/walk/town/TownStage3D";
+import FlatStage2D from "@/components/walk/town/flat/FlatStage2D";
 import { credit } from "@/components/walk/town/TownGround";
 import { DEFAULT_LOOK } from "@/lib/shelf/look.ts";
 import { loadLook } from "@/lib/shelf/store";
@@ -19,6 +20,8 @@ import { bbox, loadTown, type Town } from "@/lib/walk/town";
 
 /** 안으로 들어갈 수 있는 가게(지금은 영도 로스터리) */
 const ENTER: Record<string, string> = { yeongdo: "로스터리 들어가기" };
+/** 2D 전용 지도가 따로 있는 장소(영도 = 랜드마크만 둔 납작한 지도, 3D 는 예전 지도 그대로) */
+const MAP_2D: Record<string, string> = { yeongdo: "yeongdo-2d" };
 const EXIT_DOOR = { box: [DOOR[0], ROOM_H - 170, DOOR[1], ROOM_H] as [number, number, number, number], near: 40 };
 
 const NOTE: Record<Exclude<WalkStatus, "ready">, string> = {
@@ -58,6 +61,7 @@ export default function WalkView() {
   const [pace, setPace] = useState<Pace>("stop");
   const [mode, setMode] = useState<Mode>("2d");
   const [town, setTown] = useState<Town | null>(null);
+  const [town2d, setTown2d] = useState<Town | null>(null);
   const [speed, setSpeed] = useState<"walk" | "run">("walk");
   const [meters, setMeters] = useState(0);
   const [inside, setInside] = useState(false);
@@ -70,10 +74,15 @@ export default function WalkView() {
   const look = me ? loadLook(me.id) : DEFAULT_LOOK;
 
   /** 가게 건물(모모스) 앞마당(둘레 55m) 안이면 '들어가기' — 시작 자리가 가게 앞 트인 곳이라 거기서부터 보이게 */
-  const door = useMemo(() => {
-    const b = ENTER[place.id] && town?.id === place.id ? town.bldgs.find((x) => x.k === "momos") : undefined;
-    return b ? { box: bbox(b.p), near: 55 * (town?.upm ?? 6) } : undefined;
-  }, [town, place.id]);
+  const doorOf = (t: Town | null) => {
+    const b = ENTER[place.id] && t?.id === place.id ? t.bldgs.find((x) => x.k === "momos") : undefined;
+    return b && t ? { box: bbox(b.p), near: 55 * t.upm } : undefined;
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- doorOf 는 place.id 만 봄
+  const door = useMemo(() => doorOf(town), [town, place.id]);
+  const flat = MAP_2D[place.id] && town2d?.id === place.id ? town2d : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const flatDoor = useMemo(() => doorOf(flat), [flat, place.id]);
 
   const go = (into: boolean) => {
     setInside(into);
@@ -83,6 +92,7 @@ export default function WalkView() {
   useEffect(() => {
     let live = true;
     loadTown(place.id).then((t) => live && setTown(t), () => live && setTown(null));
+    if (MAP_2D[place.id]) loadTown(MAP_2D[place.id]).then((t) => live && setTown2d(t), () => live && setTown2d(null));
     return () => {
       live = false;
     };
@@ -158,6 +168,11 @@ export default function WalkView() {
           {top(meters)}
           {near && !pick && !viewOpen && doorBtn("밖으로 나가기", () => go(false))}
         </TownStage2D>
+      ) : mode !== "3d" && flat ? (
+        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} run={speed === "run"} door={flatDoor} onNear={setNear} onMeters={setMeters}>
+          {top(meters)}
+          {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
+        </FlatStage2D>
       ) : mode !== "3d" ? (
         <TownStage2D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
@@ -170,7 +185,7 @@ export default function WalkView() {
         </TownStage3D>
       )}
 
-      {mode !== "photo" && town?.src && !inside && <p className="text-cap text-sub">{credit(town.src)}</p>}
+      {mode !== "photo" && town?.src && !inside && <p className="text-cap text-sub">{credit((mode === "2d" && flat ? flat : town).src)}</p>}
       {mode === "photo" ? <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong /> : <Segmented label="속도" items={SPEEDS} value={speed} onChange={setSpeed} strong />}
     </main>
   );

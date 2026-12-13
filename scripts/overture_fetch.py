@@ -14,7 +14,9 @@ from shapely import box as sbox, wkb
 BASE = "https://overturemaps-us-west-2.s3.amazonaws.com"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 CACHE = os.path.join(ROOT, ".cache", "overture")
-TYPES = ["buildings/building", "transportation/segment", "base/water", "base/land", "base/land_use", "base/infrastructure"]
+TYPES = os.environ.get("TYPES", "buildings/building,transportation/segment,base/water,base/land,base/land_use,base/infrastructure").split(",")
+# 영도 2D 랜드마크 지도(scripts/yeongdo-2d.mjs): 남포 · 중앙역 · 영도대교 · 부산대교 · 모모스 · 홈플러스까지 넓게(가운데 · 반폭 m)
+EXTRA = [{"id": "yeongdo2d", "lat": 35.0970, "lng": 129.0405, "hx": 1050, "hy": 1100}]
 
 
 def places():
@@ -25,6 +27,10 @@ def places():
         import math
         kx = 111320 * math.cos(math.radians(lat))
         out.append({"id": pid, "s": lat - hy / 110540, "n": lat + hy / 110540, "w": lng - hx / kx, "e": lng + hx / kx})
+    import math
+    for e in EXTRA:
+        kx = 111320 * math.cos(math.radians(e["lat"]))
+        out.append({"id": e["id"], "s": e["lat"] - e["hy"] / 110540, "n": e["lat"] + e["hy"] / 110540, "w": e["lng"] - e["hx"] / kx, "e": e["lng"] + e["hx"] / kx})
     return out
 
 

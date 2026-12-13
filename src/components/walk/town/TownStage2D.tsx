@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { Look } from "@/lib/shelf/look.ts";
 import type { Furn } from "@/lib/walk/interior";
-import { findPath, STROLLS, strollTown } from "@/lib/walk/stroll";
+import { findPath, strollOf, strollTown } from "@/lib/walk/stroll";
 import { startOf, type Town, townStep } from "@/lib/walk/town";
 import type { Obj } from "@/lib/walk/world";
 import FurnArt from "../interior/FurnArt";
@@ -35,7 +35,7 @@ const SEAT = 18;
 
 /**
  * 실물 지도 2D 산책: 정면에서 본 그림 건물(BldgFront, 실제 가게 이름 간판) 동네를 걸음. interior = 건물 안 가구(town.bldgs 순서),
- * door 상자 둘레 near 안이면 onNear(true). 산책 코스가 있는 장소(STROLLS, 지금은 영도)는 덜어 낸 동네 + 물가 산책로,
+ * door 상자 둘레 near 안이면 onNear(true). 산책 코스가 있는 장소(strollOf)는 덜어 낸 동네 + 물가 산책로,
  * 길을 탭하면 그곳까지 걸어가고(끌기는 보조), 카메라는 걷는 쪽을 조금 앞서 보여 주며 부드럽게 따라오고, 물가 벤치에 앉을 수 있음.
  */
 type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; children?: ReactNode };
@@ -44,7 +44,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   const [close, setClose] = useState(false);
   const [tapped, setTapped] = useState(-1);
   const zoom = !interior && close ? CLOSE : baseZoom;
-  const stroll = interior ? undefined : STROLLS[town.id];
+  const stroll = interior ? undefined : strollOf(town);
   const world = useMemo(() => (stroll ? strollTown(town) : town), [town, stroll]);
   const camAt = useRef({ x: 0, y: 0, z: zoom });
   const camS = useRef<Cam>({ x: 0, y: 0, z: zoom, lx: 0, ly: 0 });

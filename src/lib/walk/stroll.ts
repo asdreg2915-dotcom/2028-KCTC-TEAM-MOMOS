@@ -7,33 +7,16 @@
  */
 import { bbox, blockedAt, segDist, type Town } from "./town.ts";
 
-export type Stroll = {
-  route: [number, number][];
-  bench: { x: number; y: number; look: [number, number] };
-  names: { t: string; x: number; y: number }[];
-  /** 시작 자리에서 카메라가 기울여 볼 곳(매장 앞과 다음 갈 쪽이 같이 보이게) */
-  peek0?: [number, number];
-};
+export type Stroll = NonNullable<Town["stroll"]>;
 
 /**
- * 영도: 모모스(봉래동 물양장 앞 창고) 왼쪽 골목 → 북쪽 물양장 → 해안을 따라 남서쪽 → 부산대교가 바다를 건너 닿는 쪽이 보이는 물가 벤치.
- * 좌표는 public/walk/yeongdo.json 의 실제 해안선 꼭짓점((1172,2018) · (806,2219))과 부산대교 선(땅 끝 (448,2482))에서 잡음.
- * 벤치는 해안이 남서쪽으로 꺾인 뒤 부산대교가 땅에 닿는 곳이 왼쪽에 보이는 자리
+ * 코드에 적어 두는 코스(지도 파일에 stroll 이 없는 장소용). 영도는 2D 랜드마크 지도(public/walk/yeongdo-2d.json)가
+ * 코스를 직접 가짐(scripts/yeongdo-2d.mjs: 모모스 앞 → 모모스 옆 물가 → 해안 따라 → 부산대교가 영도에 내려앉는 곳)
  */
-export const STROLLS: Record<string, Stroll> = {
-  yeongdo: {
-    route: [
-      [2112, 1900],
-      [2112, 1708],
-      [1180, 2064],
-      [904, 2214],
-      [728, 2336],
-    ],
-    bench: { x: 728, y: 2336, look: [440, 2300] },
-    names: [{ t: "부산대교", x: 372, y: 2316 }],
-    peek0: [2230, 1760],
-  },
-};
+export const STROLLS: Record<string, Stroll> = {};
+
+/** 장소의 산책 코스: 지도 파일에 있으면 그것, 없으면 STROLLS */
+export const strollOf = (t: Town): Stroll | undefined => t.stroll ?? STROLLS[t.id];
 
 /** 자리로 정하는 0~1 값(새로고침에도 같음) */
 const hash = (a: number, b: number) => {
@@ -73,7 +56,7 @@ export function strollTown(t: Town): Town {
   const momos = t.bldgs.find((b) => b.k === "momos");
   const [mx, my] = momos ? [(bbox(momos.p)[0] + bbox(momos.p)[2]) / 2, bbox(momos.p)[3]] : t.start;
   const S = 32 * t.upm;
-  const route = STROLLS[t.id]?.route ?? [];
+  const route = strollOf(t)?.route ?? [];
   const onRoute = (x: number, y: number, d: number) => route.some((p, i) => i > 0 && segDist(x, y, ...route[i - 1], ...p) < d);
   const bldgs = t.bldgs.filter((b) => {
     if (b.k === "momos") return true;
@@ -109,7 +92,11 @@ export function findPath(t: Town, from: { x: number; y: number }, to: { x: numbe
   if (!g) blockGrids.set(t, (g = new Int8Array(cols * rows).fill(-1)));
   const grid = g;
   const free = (c: number) => {
-    if (grid[c] < 0) grid[c] = blockedAt(t, (c % cols) * STEP + STEP / 2, Math.floor(c / cols) * STEP + STEP / 2) ? 1 : 0;
+    // 칸 가운데와 둘레 네 점이 모두 디딜 수 있어야 열린 칸(물가 쐐기 틈으로 길을 내지 않게)
+    if (grid[c] < 0) {
+      const [x, y] = [(c % cols) * STEP + STEP / 2, Math.floor(c / cols) * STEP + STEP / 2];
+      grid[c] = [[0, 0], [-9, 0], [9, 0], [0, -9], [0, 9]].some(([dx, dy]) => blockedAt(t, x + dx, y + dy)) ? 1 : 0;
+    }
     return grid[c] === 0;
   };
   const cellOf = (x: number, y: number) => Math.max(0, Math.min(rows - 1, Math.floor(y / STEP))) * cols + Math.max(0, Math.min(cols - 1, Math.floor(x / STEP)));
@@ -137,14 +124,11 @@ export function findPath(t: Town, from: { x: number; y: number }, to: { x: numbe
   const h = (c: number) => Math.hypot((c % cols) - gx, Math.floor(c / cols) - gy);
   const cost = new Map<number, number>([[start, 0]]);
   const prev = new Map<number, number>();
-  const open: [number, number][] = [[h(start), start]];
+  const open = new Heap();
+  open.push(h(start), start);
   let found = start === goal;
-  for (let n = 0; open.length && n < 60000 && !found; n++) {
-    let bi = 0;
-    for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
-    const [, c] = open[bi];
-    open[bi] = open[open.length - 1];
-    open.pop();
+  for (let n = 0; open.size && n < 90000 && !found; n++) {
+    const c = open.pop();
     const cx = c % cols;
     const cy = Math.floor(c / cols);
     for (let dy = -1; dy <= 1; dy++)
@@ -160,7 +144,7 @@ export function findPath(t: Town, from: { x: number; y: number }, to: { x: numbe
         cost.set(nc, nd);
         prev.set(nc, c);
         if (nc === goal) found = true;
-        open.push([nd + h(nc), nc]);
+        open.push(nd + h(nc), nc);
       }
   }
   if (!found) return [];
@@ -184,4 +168,45 @@ export function findPath(t: Town, from: { x: number; y: number }, to: { x: numbe
     i = j + 1;
   }
   return out;
+}
+
+/** 가장 작은 값부터 꺼내는 이진 힙(넓은 지도에서도 길찾기가 빠르게) */
+class Heap {
+  private k: number[] = [];
+  private v: number[] = [];
+  get size() {
+    return this.k.length;
+  }
+  push(key: number, val: number) {
+    const { k, v } = this;
+    let i = k.length;
+    k.push(key);
+    v.push(val);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (k[p] <= k[i]) break;
+      [k[p], k[i], v[p], v[i]] = [k[i], k[p], v[i], v[p]];
+      i = p;
+    }
+  }
+  pop(): number {
+    const { k, v } = this;
+    const top = v[0];
+    const lk = k.pop() as number;
+    const lv = v.pop() as number;
+    if (k.length) {
+      k[0] = lk;
+      v[0] = lv;
+      for (let i = 0; ; ) {
+        const [a, b] = [2 * i + 1, 2 * i + 2];
+        let m = i;
+        if (a < k.length && k[a] < k[m]) m = a;
+        if (b < k.length && k[b] < k[m]) m = b;
+        if (m === i) break;
+        [k[m], k[i], v[m], v[i]] = [k[i], k[m], v[i], v[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
 }
