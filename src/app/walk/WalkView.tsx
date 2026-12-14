@@ -19,7 +19,7 @@ import { type Pace, WALK_PLACES } from "@/lib/walk/places";
 import { BAR, BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
 import { CafeCtx } from "@/components/walk/interior/cafe";
 import { baristaAt } from "@/components/walk/interior/Staff";
-import NpcTalk from "@/components/walk/interior/NpcTalk";
+import OrderSheet from "@/components/walk/interior/OrderSheet";
 import { ItemGet, Warp, WARP_SWAP_MS } from "@/components/walk/WalkFx";
 import { useCafe } from "@/components/walk/interior/useCafe";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
@@ -74,7 +74,6 @@ export default function WalkView() {
   const [atBar, setAtBar] = useState(false);
   const [menu, setMenu] = useState(false);
   const [ring, setRing] = useState<[number, number] | null>(null);
-  const closeMenu = () => setMenu(false);
   const { cafe, held, served, order } = useCafe(inside && atBar);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
@@ -207,7 +206,7 @@ export default function WalkView() {
             {top(meters)}
             {title}
             {served > 0 && held && <ItemGet key={served} drink={held} />}
-            {menu && <NpcTalk again={!!held} onPick={order} onClose={closeMenu} />}
+            {menu && <OrderSheet onPick={(d) => { order(d); setMenu(false); }} onClose={() => setMenu(false)} />}
           </TownStage2D>
         </CafeCtx.Provider>
       ) : mode !== "3d" && flat ? (

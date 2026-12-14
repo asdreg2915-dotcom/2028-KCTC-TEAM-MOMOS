@@ -800,29 +800,6 @@ html.rot-270 body {
     --iris: 150vmax;
   }
 }
-/* 산책: NPC 대화창 — 아래에서 올라옴, 대사가 끝나면 ▼ 깜빡, 고르는 줄 앞 ▶ 는 손가락이 닿은 줄에만 */
-.talk-in {
-  animation: fx-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.talk-next {
-  animation: talk-next 0.9s steps(1) infinite;
-}
-@keyframes talk-next {
-  50% {
-    opacity: 0;
-  }
-}
-.talk-cursor {
-  opacity: 0;
-}
-.talk-choice:hover .talk-cursor,
-.talk-choice:focus-visible .talk-cursor,
-.talk-choice:active .talk-cursor {
-  opacity: 1;
-}
-.talk-choice:active {
-  background: var(--color-raised);
-}
 /* 산책: NPC 머리 옆 '…'(만드는 중) 점이 차례로 통통, '!'(다 됐어요) 는 통통 튀며 커졌다 작아짐 */
 .npc-dot {
   animation: npc-dot 1.2s ease-in-out infinite;
@@ -903,8 +880,6 @@ html.rot-270 body {
   .warp {
     display: none;
   }
-  .talk-in,
-  .talk-next,
   .npc-dot,
   .npc-bang,
   .item-get,

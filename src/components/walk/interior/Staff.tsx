@@ -7,7 +7,7 @@ import { CafeCtx, type CafeState } from "./cafe";
 
 /**
  * 로스터리 NPC: 플레이어와 같은 원두 캐릭터, 아이보리 모자 + 아이보리 유니폼.
- * 바리스타 = (머리 옆 표시 · 대화창은 WalkHud NpcMark · NpcTalk) 커피 바 뒤에서 주문(CafeCtx)대로 자리를 옮겨 추출하고 잔을 내밂, 로스터 = 유리 로스팅실에서 드럼 ↔ 냉각판을 오가며 생산.
+ * 바리스타 = (머리 옆 표시는 WalkHud NpcMark) 커피 바 뒤에서 주문(CafeCtx)대로 자리를 옮겨 추출하고 잔을 내밂, 로스터 = 유리 로스팅실에서 드럼 ↔ 냉각판을 오가며 생산.
  */
 export const STAFF: Look = { body: "light", hat: "cap-ivory", hair: null, glasses: null, neck: null, outfit: "uniform-ivory", hold: null };
 const ROASTER: Look = { ...STAFF, body: "dark", hold: "spoon" };
