@@ -58,6 +58,19 @@ export interface Room {
   closedAt: number | null;
   /** 문제 원두: 방에서 누가 적든 들어온 모두의 답안지에 같이 들어간다 */
   beans?: string[];
+  /** 대기실 맵(방장이 고름): 모모스커피 네 지점 분위기 */
+  map?: LobbyMapId;
+}
+
+export type LobbyMapId = "oncheonjang" | "yeongdo" | "marine" | "domoheon";
+
+/** 대기실에서 다른 사람에게 던진 원두 콩알(모든 기기에 날아가는 모습이 보임, 오래된 것은 지움) */
+export interface Toss {
+  id: string;
+  roomId: string;
+  fromId: string;
+  toId: string;
+  at: number;
 }
 
 export interface Profile {
@@ -123,4 +136,5 @@ export interface Db {
   rsvps: Rsvp[];
   rooms: Room[];
   duels: Duel[];
+  tosses?: Toss[];
 }

@@ -3,7 +3,7 @@ import type { Db } from "../types.ts";
 
 /**
  * 두 저장소(훈련 기록 · 내 선반) ↔ 기록 단위 맵. 데모 선반(scope demo:*)과 '지금 쓰는 프로필'은 기기마다 달라서 보내지 않는다.
- * 키: p 프로필 · s 세션 · n 일정 · r 참석 답(일정:프로필) · m 세션 방 · v 대결 · l 캐릭터(프로필별) · c 선반(프로필별) · settings 등급 기준
+ * 키: p 프로필 · s 세션 · n 일정 · r 참석 답(일정:프로필) · m 세션 방 · v 대결 · t 던진 원두 콩알 · l 캐릭터(프로필별) · c 선반(프로필별) · settings 등급 기준
  */
 export function dbRecords(db: Db): Record<string, unknown> {
   const r: Record<string, unknown> = {};
@@ -13,6 +13,7 @@ export function dbRecords(db: Db): Record<string, unknown> {
   for (const a of db.rsvps ?? []) r[`r:${a.id}`] = a;
   for (const m of db.rooms ?? []) r[`m:${m.id}`] = m;
   for (const v of db.duels ?? []) r[`v:${v.id}`] = v;
+  for (const t of db.tosses ?? []) r[`t:${t.id}`] = t;
   return r;
 }
 
@@ -41,6 +42,7 @@ export function toDb(records: Record<string, unknown>, current: Db): Db {
     rsvps: pick<Db["rsvps"][number]>(records, "r:"),
     rooms: pick<Db["rooms"][number]>(records, "m:").sort((a, b) => b.createdAt - a.createdAt),
     duels: pick<Db["duels"][number]>(records, "v:").sort((a, b) => b.createdAt - a.createdAt),
+    tosses: pick<NonNullable<Db["tosses"]>[number]>(records, "t:").sort((a, b) => a.at - b.at),
   };
 }
 

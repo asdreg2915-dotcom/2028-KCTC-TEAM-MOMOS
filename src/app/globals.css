@@ -458,6 +458,32 @@
   }
 }
 /* 눌러서 콩콩 (두 번), 끌어서 돌리기는 Poke 컴포넌트가 transform 으로 */
+/* 대기실: 원두 콩알에 맞으면 휘청 */
+.idle.bean-hit {
+  animation: bean-hit 0.6s ease-out 1;
+}
+@keyframes bean-hit {
+  0% {
+    transform: translateX(0) rotate(0);
+  }
+  20% {
+    transform: translateX(6px) rotate(14deg) scale(1.06, 0.92);
+  }
+  45% {
+    transform: translateX(-4px) rotate(-9deg);
+  }
+  70% {
+    transform: translateX(2px) rotate(4deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle.bean-hit {
+    animation: none;
+  }
+}
 .idle.poke-hop {
   animation: idle-hop 0.7s cubic-bezier(0.3, 0, 0.3, 1) 2;
 }

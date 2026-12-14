@@ -45,7 +45,7 @@ export function normalizeSession(s: Session): Session {
 }
 
 function normalize(db: Db): Db {
-  return { ...db, plans: db.plans ?? [], rsvps: db.rsvps ?? [], rooms: db.rooms ?? [], duels: db.duels ?? [], sessions: db.sessions.map(normalizeSession) };
+  return { ...db, plans: db.plans ?? [], rsvps: db.rsvps ?? [], rooms: db.rooms ?? [], duels: db.duels ?? [], tosses: db.tosses ?? [], sessions: db.sessions.map(normalizeSession) };
 }
 
 /** stamp = false 는 팀 저장에서 받아 적을 때 (받은 시각을 그대로 둔다) */

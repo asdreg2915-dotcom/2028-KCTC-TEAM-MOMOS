@@ -5,10 +5,18 @@ import { useRef, useState, type ReactNode } from "react";
 /**
  * 대기실 캐릭터 만지기: 누르면 콩콩, 옆으로 끌면 끈 만큼 빙글 돌면서 고개를 갸우뚱.
  * 손을 떼면 제자리로 천천히 돌아온다. children(shadow, body) 에 지금 줄 애니메이션 클래스를 넘겨준다.
+ * onTap 이 있으면(다른 사람 칸) 누름 = 그 사람에게 원두 콩알 던지기, hit 가 늘면(콩알에 맞음) 휘청.
  */
-export default function Poke({ idle, label, children }: { idle: string; label: string; children: (cls: string) => ReactNode }) {
+export default function Poke({ idle, label, children, onTap, hit = 0 }: { idle: string; label: string; children: (cls: string) => ReactNode; onTap?: () => void; hit?: number }) {
   const [hop, setHop] = useState(0);
   const [hopping, setHopping] = useState(false);
+  const [seenHit, setSeenHit] = useState(hit);
+  const [hitting, setHitting] = useState(false);
+  if (hit !== seenHit) {
+    setSeenHit(hit);
+    setHitting(true);
+    setHop((h) => h + 1);
+  }
   const [dx, setDx] = useState(0);
   const [held, setHeld] = useState(false);
   const start = useRef<number | null>(null);
@@ -17,8 +25,11 @@ export default function Poke({ idle, label, children }: { idle: string; label: s
   const end = () => {
     if (start.current === null) return;
     if (!moved.current) {
-      setHop((h) => h + 1);
-      setHopping(true);
+      if (onTap) onTap();
+      else {
+        setHop((h) => h + 1);
+        setHopping(true);
+      }
       navigator.vibrate?.(15);
     }
     start.current = null;
@@ -31,7 +42,7 @@ export default function Poke({ idle, label, children }: { idle: string; label: s
   return (
     <button
       type="button"
-      aria-label={`${label} 콩콩`}
+      aria-label={onTap ? `${label}에게 원두 콩알 던지기` : `${label} 콩콩`}
       className="poke relative flex h-24 w-full items-end justify-center"
       onPointerDown={(e) => {
         start.current = e.clientX;
@@ -49,6 +60,7 @@ export default function Poke({ idle, label, children }: { idle: string; label: s
       onPointerCancel={end}
       onKeyDown={(e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
+        if (onTap) return onTap();
         setHop((h) => h + 1);
         setHopping(true);
       }}
@@ -61,9 +73,12 @@ export default function Poke({ idle, label, children }: { idle: string; label: s
           transformOrigin: "50% 100%",
           transition: held ? "none" : "transform 700ms cubic-bezier(0.3, 1.4, 0.5, 1)",
         }}
-        onAnimationEnd={(e) => hopping && e.animationName === "idle-hop" && setHopping(false)}
+        onAnimationEnd={(e) => {
+          if (hopping && e.animationName === "idle-hop") setHopping(false);
+          if (hitting && e.animationName === "bean-hit") setHitting(false);
+        }}
       >
-        {children(hopping ? "poke-hop" : idle)}
+        {children(hitting ? "bean-hit" : hopping ? "poke-hop" : idle)}
       </span>
     </button>
   );

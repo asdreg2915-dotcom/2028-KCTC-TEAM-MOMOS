@@ -2,7 +2,7 @@
 
 import { activeProfile, createSession, newId, today, update } from "./store";
 import { syncNow } from "./sync/client";
-import type { Db, Room, Session, SetCount } from "./types";
+import type { Db, LobbyMapId, Room, Session, SetCount } from "./types";
 
 /**
  * 세션 방: 한 명이 '세션 만들기'를 누르면 방이 생기고, 다른 기기 홈 위에 '참여하기'가 뜬다.
@@ -94,4 +94,23 @@ export function adoptRoomBeans(db: Db) {
     ...d,
     sessions: d.sessions.map((s) => (ids.has(s.id) ? { ...s, beans: d.rooms.find((r) => r.id === s.roomId)?.beans ?? s.beans } : s)),
   }));
+}
+
+/** 대기실 맵 고르기(방장): 모모스커피 네 지점 */
+export function setRoomMap(id: string, map: LobbyMapId) {
+  update((db) => ({ ...db, rooms: db.rooms.map((r) => (r.id === id ? { ...r, map } : r)) }));
+  void syncNow();
+}
+
+/** 던진 콩알은 1분만 남김(그 뒤엔 지워서 기록이 쌓이지 않게) */
+export const TOSS_KEEP_MS = 60_000;
+
+/** 원두 콩알 던지기: 기록 하나(키 t:)로 바로 보내서 다른 기기 대기실에 날아가는 모습이 뜬다 */
+export function tossBean(roomId: string, fromId: string, toId: string) {
+  const now = Date.now();
+  update((db) => ({
+    ...db,
+    tosses: [...(db.tosses ?? []).filter((t) => now - t.at < TOSS_KEEP_MS), { id: newId(), roomId, fromId, toId, at: now }],
+  }));
+  void syncNow();
 }
