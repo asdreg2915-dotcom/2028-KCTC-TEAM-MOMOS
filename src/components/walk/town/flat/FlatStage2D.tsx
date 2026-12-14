@@ -220,7 +220,7 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
       <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w * sc, height: town.h * sc }}>
         <svg {...layer} className="absolute inset-0" aria-hidden>
           <RpgGround town={town} far={far} />
-          {dest && <DestRing x={dest[0]} y={dest[1]} />}
+          {dest && <DestRing key={dest.join()} x={dest[0]} y={dest[1]} />}
           <Flora {...flora} side="behind" extra={behind} />
         </svg>
         <div className="absolute top-0 left-0 origin-top-left" style={{ width: town.w, height: town.h, transform: `scale(${sc})` }}>

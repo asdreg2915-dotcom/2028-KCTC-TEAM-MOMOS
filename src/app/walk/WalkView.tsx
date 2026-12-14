@@ -18,7 +18,9 @@ import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
 import { BAR, BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
 import { CafeCtx } from "@/components/walk/interior/cafe";
-import OrderSheet from "@/components/walk/interior/OrderSheet";
+import { baristaAt } from "@/components/walk/interior/Staff";
+import NpcTalk from "@/components/walk/interior/NpcTalk";
+import { ItemGet, Warp, WARP_SWAP_MS } from "@/components/walk/WalkFx";
 import { useCafe } from "@/components/walk/interior/useCafe";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
 import { type Ride, RIDES } from "@/lib/walk/ride";
@@ -50,7 +52,6 @@ const MODES: { key: Mode; label: string }[] = [
   { key: "photo", label: "로드뷰" },
 ];
 
-
 /**
  * 캐릭터 산책(모모스커피 근처 · 도모헌 · 북항 · 온천천).
  * 2D(정면 그림 건물) · 3D(동물의 숲처럼 휜 세상) 지도 = 브이월드 · OpenStreetMap · Overture 실물 데이터(건물 · 길 · 물 · 공원)를 우리 그림으로 다시 짠 동네를 끌어서 걸어 다님.
@@ -73,7 +74,8 @@ export default function WalkView() {
   const [atBar, setAtBar] = useState(false);
   const [menu, setMenu] = useState(false);
   const [ring, setRing] = useState<[number, number] | null>(null);
-  const { cafe, held, served, order, busy } = useCafe(inside && atBar);
+  const closeMenu = () => setMenu(false);
+  const { cafe, held, served, order } = useCafe(inside && atBar);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
@@ -98,6 +100,12 @@ export default function WalkView() {
     setNear(false);
     setAtBar(false);
     setMenu(false);
+  };
+  /** 문 · 장소를 지날 때 화면이 동그랗게 닫혔다 열림(닫힌 순간에 바꿈) */
+  const [warp, setWarp] = useState(0);
+  const warpTo = (swap: () => void) => {
+    setWarp((n) => n + 1);
+    setTimeout(swap, WARP_SWAP_MS);
   };
 
   useEffect(() => {
@@ -140,7 +148,7 @@ export default function WalkView() {
       {pick && (
         <div className="flex flex-wrap gap-2 rounded-card bg-surface/95 p-2" role="group" aria-label="장소">
           {WALK_PLACES.map((p) => (
-            <button key={p.id} type="button" className={choice(p.id === placeId)} aria-pressed={p.id === placeId} onClick={() => { setPlaceId(p.id); setMeters(0); go(false); setPick(false); }}>
+            <button key={p.id} type="button" className={choice(p.id === placeId)} aria-pressed={p.id === placeId} onClick={() => { setPick(false); if (p.id !== placeId) warpTo(() => { setPlaceId(p.id); setMeters(0); go(false); }); }}>
               {p.name}
             </button>
           ))}
@@ -160,7 +168,7 @@ export default function WalkView() {
     const b = ENTER[place.id] ? t?.bldgs.find((x) => x.k === "momos") : undefined;
     if (!b) return null;
     const [x0, , x1, base] = bbox(b.p);
-    return <Portal x={x0 + (x1 - x0) * 0.57} y={base + 16} near={near && !pick && !viewOpen} label={ENTER[place.id]} dir="up" tag="below" onTap={() => go(true)} />;
+    return <Portal x={x0 + (x1 - x0) * 0.57} y={base + 16} near={near && !pick && !viewOpen} label={ENTER[place.id]} dir="up" tag="below" onTap={() => warpTo(() => go(true))} />;
   };
   const allowed = inside || mode === "3d" ? RIDES.slice(0, 2).map((r) => r.key) : RIDES.map((r) => r.key);
   const ride = allowed.includes(speed) ? speed : speed === "walk" ? "walk" : "run";
@@ -191,14 +199,15 @@ export default function WalkView() {
           <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={ride === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE]} face={served} onHero={onHero} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); }} onMeters={moved}
             pins={
               <>
-                <Portal x={(DOOR[0] + DOOR[1]) / 2} y={ROOM_H - 70} near={near && !pick && !viewOpen} label="밖으로 나가기" dir="down" onTap={() => go(false)} />
-                <NpcMark x={BAR.x + 132} y={BAR.y + BAR.h - 120} tagY={BAR.y + BAR.h - 74} name="바리스타" icon={<Icon name="cup" className="size-5" />} near={atBar} label={held ? "한 잔 더 주문하기" : "주문하기"} onTap={busy || menu ? undefined : () => setMenu(true)} />
+                <Portal x={(DOOR[0] + DOOR[1]) / 2} y={ROOM_H - 70} near={near && !pick && !viewOpen} label="밖으로 나가기" dir="down" onTap={() => warpTo(() => go(false))} />
+                <NpcMark x={BAR.x + baristaAt(cafe) + 42} y={BAR.y + BAR.h - 120} tagY={BAR.y + BAR.h - 74} name="바리스타" icon={<Icon name="cup" className="size-5" />} near={atBar} label={held ? "한 잔 더 주문하기" : "주문하기"} state={cafe.phase === "brewing" ? "wait" : cafe.phase === "ready" ? "ready" : "talk"} onTap={menu ? undefined : () => setMenu(true)} />
                 {rideRing}
               </>
             }>
             {top(meters)}
             {title}
-            {menu && <OrderSheet onPick={(d) => { order(d); setMenu(false); }} onClose={() => setMenu(false)} />}
+            {served > 0 && held && <ItemGet key={served} drink={held} />}
+            {menu && <NpcTalk again={!!held} onPick={order} onClose={closeMenu} />}
           </TownStage2D>
         </CafeCtx.Provider>
       ) : mode !== "3d" && flat ? (
@@ -212,12 +221,13 @@ export default function WalkView() {
           {title}
         </TownStage2D>
       ) : (
-        <TownStage3D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={moved} onHero={() => setRing(ring ? null : [0, 0])} pin={near && !pick && !viewOpen ? <DoorTag label={ENTER[place.id]} dir="up" onTap={() => go(true)} /> : ring ? <RideRing x={0} y={-20} look={look} value={ride} allowed={allowed} onPick={(r) => { setSpeed(r); setRing(null); }} /> : null}>
+        <TownStage3D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={moved} onHero={() => setRing(ring ? null : [0, 0])} pin={near && !pick && !viewOpen ? <DoorTag label={ENTER[place.id]} dir="up" onTap={() => warpTo(() => go(true))} /> : ring ? <RideRing x={0} y={-20} look={look} value={ride} allowed={allowed} onPick={(r) => { setSpeed(r); setRing(null); }} /> : null}>
           {top(meters)}
           {title}
         </TownStage3D>
       )}
 
+      <Warp n={warp} />
       {mode !== "photo" && town?.src && !inside && <p className="text-cap text-sub">{credit((mode === "2d" && flat ? flat : town).src)}</p>}
       {mode === "photo" && <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong />}
     </main>

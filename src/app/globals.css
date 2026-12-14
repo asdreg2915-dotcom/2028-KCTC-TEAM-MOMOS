@@ -776,3 +776,141 @@ html.rot-270 body {
     animation: none;
   }
 }
+
+/* 산책: 문 · 장소를 지날 때 화면이 캐릭터 둘레로 동그랗게 닫혔다 열림(--iris = 열린 원 반지름) */
+@property --iris {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 150vmax;
+}
+.warp {
+  -webkit-mask-image: radial-gradient(circle at 50% 58%, transparent var(--iris), black calc(var(--iris) + 1px));
+  mask-image: radial-gradient(circle at 50% 58%, transparent var(--iris), black calc(var(--iris) + 1px));
+  animation: warp 0.95s ease-in-out both;
+}
+@keyframes warp {
+  0% {
+    --iris: 150vmax;
+  }
+  40%,
+  55% {
+    --iris: 0px;
+  }
+  100% {
+    --iris: 150vmax;
+  }
+}
+/* 산책: NPC 대화창 — 아래에서 올라옴, 대사가 끝나면 ▼ 깜빡, 고르는 줄 앞 ▶ 는 손가락이 닿은 줄에만 */
+.talk-in {
+  animation: fx-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.talk-next {
+  animation: talk-next 0.9s steps(1) infinite;
+}
+@keyframes talk-next {
+  50% {
+    opacity: 0;
+  }
+}
+.talk-cursor {
+  opacity: 0;
+}
+.talk-choice:hover .talk-cursor,
+.talk-choice:focus-visible .talk-cursor,
+.talk-choice:active .talk-cursor {
+  opacity: 1;
+}
+.talk-choice:active {
+  background: var(--color-raised);
+}
+/* 산책: NPC 머리 옆 '…'(만드는 중) 점이 차례로 통통, '!'(다 됐어요) 는 통통 튀며 커졌다 작아짐 */
+.npc-dot {
+  animation: npc-dot 1.2s ease-in-out infinite;
+}
+@keyframes npc-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+.npc-bang {
+  animation: npc-bang 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) infinite alternate;
+}
+@keyframes npc-bang {
+  from {
+    scale: 0.9;
+  }
+  to {
+    scale: 1.12;
+  }
+}
+/* 산책: 받은 물건 알림 — 톡 튀어나와 잠깐 머물고 위로 사라짐 */
+.item-get {
+  animation: item-get 2.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes item-get {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(1);
+  }
+}
+.item-spark {
+  animation: mark-ping 1s ease-out 3;
+}
+/* 산책: 누른 목적지 — 고리가 한 번 퍼지고 화살표가 콕콕 */
+.dest-burst {
+  animation: dest-burst 0.6s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes dest-burst {
+  from {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+.dest-arrow {
+  animation: dest-arrow 0.8s ease-in-out infinite alternate;
+}
+@keyframes dest-arrow {
+  to {
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .warp {
+    display: none;
+  }
+  .talk-in,
+  .talk-next,
+  .npc-dot,
+  .npc-bang,
+  .item-get,
+  .item-spark,
+  .dest-burst,
+  .dest-arrow {
+    animation: none;
+  }
+}

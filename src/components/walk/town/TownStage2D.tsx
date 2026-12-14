@@ -221,7 +221,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
       <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w, height: town.h }}>
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {interior ? <RoomShell /> : stroll ? <StrollGround town={world} stroll={stroll} /> : <TownGround town={town} />}
-          {dest && <DestRing x={dest[0]} y={dest[1]} />}
+          {dest && <DestRing key={dest.join()} x={dest[0]} y={dest[1]} />}
           {visible.slice(0, split).map(draw)}
         </svg>
         <Hero at={hero} look={look} back={back} lean={lean} motion={sit ? "idle-wait" : motion} />

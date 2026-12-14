@@ -3,13 +3,13 @@
 import { type CSSProperties, useContext } from "react";
 import Mascot from "@/components/shelf/Mascot";
 import type { Look } from "@/lib/shelf/look.ts";
-import { CafeCtx } from "./cafe";
+import { CafeCtx, type CafeState } from "./cafe";
 
 /**
  * 로스터리 NPC: 플레이어와 같은 원두 캐릭터, 아이보리 모자 + 아이보리 유니폼.
- * 바리스타 = 커피 바 뒤에서 주문(CafeCtx)대로 자리를 옮겨 추출하고 잔을 내밂, 로스터 = 유리 로스팅실에서 드럼 ↔ 냉각판을 오가며 생산.
+ * 바리스타 = (머리 옆 표시 · 대화창은 WalkHud NpcMark · NpcTalk) 커피 바 뒤에서 주문(CafeCtx)대로 자리를 옮겨 추출하고 잔을 내밂, 로스터 = 유리 로스팅실에서 드럼 ↔ 냉각판을 오가며 생산.
  */
-const STAFF: Look = { body: "light", hat: "cap-ivory", hair: null, glasses: null, neck: null, outfit: "uniform-ivory", hold: null };
+export const STAFF: Look = { body: "light", hat: "cap-ivory", hair: null, glasses: null, neck: null, outfit: "uniform-ivory", hold: null };
 const ROASTER: Look = { ...STAFF, body: "dark", hold: "spoon" };
 
 /** 발 = (x, y), 키 size. motion = 대기실과 같은 제자리 움직임 클래스 */
@@ -19,21 +19,6 @@ function Npc({ x, y, look, motion, size = 84 }: { x: number; y: number; look: Lo
       <svg x={x - size / 2} y={y - size} width={size} height={size} viewBox="0 0 200 200" overflow="visible">
         <Mascot look={look} />
       </svg>
-    </g>
-  );
-}
-
-/** 말풍선(꼬리는 아래 가운데) */
-export function Bubble({ x, y, text }: { x: number; y: number; text: string }) {
-  const w = text.length * 15 + 28;
-  return (
-    <g className="fx-rise">
-      <rect x={x - w / 2} y={y - 34} width={w} height={30} rx={15} fill="var(--porcelain)" stroke="var(--pen)" strokeWidth={2} />
-      <path d={`M${x - 7} ${y - 5}l7 9l7 -9`} fill="var(--porcelain)" stroke="var(--pen)" strokeWidth={2} strokeLinejoin="round" />
-      <path d={`M${x - 6} ${y - 6}h12`} stroke="var(--porcelain)" strokeWidth={3} />
-      <text x={x} y={y - 14} textAnchor="middle" fontSize={15} fontWeight={800} fill="var(--pen)">
-        {text}
-      </text>
     </g>
   );
 }
@@ -52,19 +37,21 @@ function Steam({ x, y }: { x: number; y: number }) {
   );
 }
 
+/** 바리스타가 서는 자리(커피 바 왼쪽에서 얼마나): 음료마다 머신 · 드리퍼 · 주스 자리, 다 되면 왼쪽 건네는 자리 */
+export const baristaAt = ({ phase, drink }: CafeState) =>
+  phase === "brewing" && drink ? (drink.how === "machine" ? 236 : drink.how === "pour" ? 204 : 150) : phase === "ready" ? 60 : 90;
+
 /** 바리스타(커피 바 그림 안, 카운터 앞판보다 먼저 그림 → 허리 아래는 카운터에 가려짐). x = 바 왼쪽, base = 바 아랫변 */
 export function Barista({ x, base }: { x: number; base: number }) {
   const { phase, drink } = useContext(CafeCtx);
   const brewing = phase === "brewing" && drink;
-  const at = brewing ? (drink.how === "machine" ? 236 : drink.how === "pour" ? 204 : 150) : phase === "ready" ? 60 : 90;
+  const at = baristaAt({ phase, drink });
   const hold = brewing && drink.how === "pour" ? "kettle" : phase === "ready" && drink ? drink.cup : null;
   const motion = brewing ? "idle-think" : phase === "ready" ? "idle-hop" : "idle-wait";
-  const text = brewing ? `${drink.name} 만드는 중` : phase === "ready" && drink ? `${drink.name} 나왔어요!` : phase === "served" ? "맛있게 드세요!" : "";
   return (
     <g>
       <g style={{ transform: `translate(${x + at}px, 0px)`, transition: "transform 0.7s ease-in-out", "--drink": drink?.color } as CSSProperties}>
         <Npc x={0} y={base - 60} look={{ ...STAFF, hold }} motion={motion} />
-        {text && <Bubble key={text} x={0} y={base - 150} text={text} />}
       </g>
       {brewing && drink.how === "machine" && <Steam x={x + 290} y={base - 116} />}
     </g>

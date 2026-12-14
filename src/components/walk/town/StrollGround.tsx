@@ -121,6 +121,16 @@ export function BackBench({ x, y }: { x: number; y: number }) {
 }
 
 /** 탭한 목적지: 땅 위 작은 고리(천천히 숨쉬듯) */
+/**
+ * 누른 목적지 표시(2D 온라인 게임의 '이동 표시' 관례): 누르는 순간 고리가 한 번 퍼지고,
+ * 그 자리에 숨 쉬는 고리 + 위에서 콕 찍는 화살표. 새 목적지마다 key 를 바꿔 다시 퍼짐
+ */
 export function DestRing({ x, y }: { x: number; y: number }) {
-  return <ellipse className="dest-ring" cx={x} cy={y} rx={22} ry={11} fill="none" stroke="var(--alt)" strokeWidth={4} />;
+  return (
+    <g fill="none" stroke="var(--alt)" strokeLinecap="round" strokeLinejoin="round">
+      <ellipse className="dest-burst" cx={x} cy={y} rx={22} ry={11} strokeWidth={3} />
+      <ellipse className="dest-ring" cx={x} cy={y} rx={22} ry={11} strokeWidth={4} />
+      <path className="dest-arrow" d={`M${x - 9} ${y - 34}l9 10l9 -10`} strokeWidth={5} />
+    </g>
+  );
 }
