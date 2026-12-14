@@ -29,7 +29,7 @@
 | 2D 바닥 · 길 · 미니맵 | `town/TownGround.tsx` |
 | 3D 화면(three.js, 높이서 내려다보며 따라가는 카메라, 높은 건물 앞에서만 당겨짐, 2D 캐릭터를 발 자리에 겹침) / 3D 장면 / 3D 건물(낮고 통통 `bldgTall3d`) / 휜 세상(동물의 숲식 `BEND`, 바닥 잘게 나누기) / 가게 간판(가까운 45m 만) | `town/TownStage3D.tsx` / `town/scene3d.ts` / `town/bldg3d.ts` / `town/bend3d.ts` / `town/signs3d.ts` |
 | 조작(조이스틱 · 키보드) | `walk/useStick.tsx` |
-| 영도 로스터리 안(배치 · 부딪힘 = 가구 사각형을 건물로 쓴 `Town`) / 방 껍데기 / 가구 그림 | `src/lib/walk/interior.ts` / `walk/interior/RoomShell.tsx` / `walk/interior/FurnArt.tsx` · NPC `walk/interior/Staff.tsx` · 주문 `lib/walk/cafeMenu.ts` + `walk/interior/useCafe.ts` + `OrderSheet.tsx` (`TownStage2D interior`, 들어가기 · 나가기 · 주문은 `app/walk/WalkView.tsx`) |
+| 영도 로스터리 안(배치 · 부딪힘 = 가구 사각형을 건물로 쓴 `Town`) / 방 껍데기 / 가구 그림 | `src/lib/walk/interior.ts` / `walk/interior/RoomShell.tsx` / `walk/interior/FurnArt.tsx` · NPC `walk/interior/Staff.tsx` · 주문 `lib/walk/cafeMenu.ts` + `walk/interior/useCafe.ts` + 대화창 `NpcTalk.tsx` (`TownStage2D interior`, 들어가기 · 나가기 · 주문은 `app/walk/WalkView.tsx`) |
 | 나무 · 소품 그림(새 소품은 여기) | `walk/WorldArt.tsx` · `WorldProps.tsx` · `StreetProps.tsx`, 종류 `lib/walk/world.ts` |
 
 ## 지켜야 할 것

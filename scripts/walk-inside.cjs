@@ -52,7 +52,7 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await shot("4-커피바");
   await p.getByRole("button", { name: "주문하기" }).click({ force: true });
   await p.waitForTimeout(1500);
-  await shot("5-주문");
+  await shot("5-대화");
   await p.getByRole("button", { name: /^▶?\s*아메리카노/ }).click();
   await p.waitForTimeout(1800);
   await shot("6-만드는중");
