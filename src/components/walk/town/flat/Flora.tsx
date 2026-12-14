@@ -1,5 +1,6 @@
 import { memo } from "react";
 import type { Town } from "@/lib/walk/town";
+import { BackBench } from "../StrollGround";
 import { pen } from "./RpgGround";
 
 export type Win = { x0: number; y0: number; x1: number; y1: number };
@@ -94,7 +95,11 @@ export const Flora = memo(function Flora({ town, win, far, side, heroY, extra }:
   for (let i = 0; i < t.length; i += 2) if (inWin(t[i], t[i + 1]) && pick(t[i + 1])) items.push({ y: t[i + 1], el: <Tree key={`t${i}`} x={t[i]} y={t[i + 1]} /> });
   const d = town.deco ?? [];
   for (let i = 0; i < d.length; i += 3) if (inWin(d[i], d[i + 1]) && pick(d[i + 1])) items.push({ y: d[i + 1], el: <Deco key={`d${i}`} x={d[i]} y={d[i + 1]} k={d[i + 2]} /> });
-  town.props.forEach((p, i) => p.k === "lamp" && inWin(p.x, p.y) && pick(p.y) && items.push({ y: p.y, el: <Lamp key={`l${i}`} x={p.x} y={p.y} /> }));
+  town.props.forEach((p, i) => {
+    if (!inWin(p.x, p.y) || !pick(p.y)) return;
+    if (p.k === "lamp") items.push({ y: p.y, el: <Lamp key={`l${i}`} x={p.x} y={p.y} /> });
+    else if (p.k === "bench") items.push({ y: p.y, el: <BackBench key={`b${i}`} x={p.x} y={p.y} /> });
+  });
   items.sort((a, b) => a.y - b.y);
   return <g>{items.map((it) => it.el)}</g>;
 });

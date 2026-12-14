@@ -7,6 +7,8 @@ export const [ZMIN, ZMAX] = [0.045, 1.3];
 export const FAR = 0.28;
 /** 캐릭터 화면 키(CSS px): 처음 48, 지도를 축소해도 40 아래로는 안 줄어 얼굴이 보이게, 확대해도 60까지만 */
 export const charPx = (z: number) => Math.min(60, Math.max(40, 48 * (z / Z0) ** 0.3));
+/** 지도 층을 실제로 그리는 배율(2의 거듭제곱, 1/16 ~ 1): 층 크기 = 지도 × 이것 */
+export const bucketOf = (z: number) => 2 ** Math.min(0, Math.max(-4, Math.round(Math.log2(z))));
 export const clampZ = (z: number) => Math.min(ZMAX, Math.max(ZMIN, z));
 
 export type Cam = { x: number; y: number; z: number; lx: number; ly: number; init: boolean };

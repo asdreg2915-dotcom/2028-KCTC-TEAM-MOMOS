@@ -6,7 +6,9 @@
 //       python3 scripts/overture_places.py yeongdo2d  →  node scripts/yeongdo-2d.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { inRing } from "./rpg-nature.mjs";
 import { area, segDist, simplify } from "./town-geom.mjs";
+import { buildCity, linkBridges } from "./rpg-city.mjs";
 import { decorate } from "./yeongdo-decor.mjs";
 
 const UPM = 6;
@@ -160,10 +162,36 @@ const route = [start, [start[0], mb[1] - 20], ...inward.slice(1), land.map(Math.
 const clear = (a, b) => Array.from({ length: 41 }, (_, k) => [a[0] + ((b[0] - a[0]) * k) / 40, a[1] + ((b[1] - a[1]) * k) / 40]).every((q) => !inSea(...q));
 if (route.length > 4 && clear(route.at(-3), route.at(-1))) route.splice(-2, 1);
 const mid = inward[Math.floor(inward.length / 2)];
-const decor = decorate({ W, H, inSea, roads, bldgs, route, start, bench: mid });
+// 7) 동네(사용자 요청: 실제 지도와 맞추지 말고 도시 + 마을, 자연 랜드마크만 지킴): 실제 길은 다리만 남기고 바둑판 동네를 새로 지음
+const isles = areas.filter((a) => a.k === "land");
+const water = (x, y) => (inSea(x, y) && !isles.some((a) => inRing(a.p, x, y)) ? 2 : 0);
+const lmBox = (b) => {
+  const [x0, y0, x1, y1] = bboxOf(b.p);
+  return [x0 - 60, y0 - 90, x1 + 60, y1 + 70];
+};
+const at = (k) => L[k].at;
+const bridges = roads.filter((r) => r.b);
+const city = buildCity({
+  bridges,
+  W,
+  H,
+  water,
+  keep: [...bldgs.map(lmBox), [start[0] - 90, start[1] - 90, start[0] + 90, start[1] + 90]],
+  cores: [[...at("momos"), 1, 190 * UPM], [...at("lotte"), 0.85, 160 * UPM], [...at("homeplus"), 0.6, 120 * UPM], [...at("police"), 0.6, 120 * UPM], [W * 0.75, H * 0.8, 0.4, 100 * UPM], [W * 0.3, H * 0.85, 0.4, 100 * UPM]],
+  avoid: route.slice(1).map((q, i) => [...route[i], ...q]),
+  anchor: [(mb[0] + mb[2]) / 2, mb[3]],
+  upm: UPM,
+});
+roads.length = 0;
+roads.push(...city.roads, ...linkBridges(bridges, city.xs, city.ys, water), ...bridges);
+bldgs.push(...city.bldgs);
+areas.push(...city.areas);
+areas.sort((a, z) => (a.k === "lawn" || a.k === "pave" ? -1 : 0) - (z.k === "lawn" || z.k === "pave" ? -1 : 0));
+const decor = decorate({ W, H, inSea, roads, bldgs, route, start, bench: mid, city: (x, y) => Math.min(1, city.dens(x, y) * 1.6) });
 const out = {
   id: "yeongdo",
   style: "flat",
+  region: "영도",
   w: W,
   h: H,
   upm: UPM,
@@ -172,7 +200,7 @@ const out = {
   roads,
   bldgs,
   trees: decor.trees,
-  props: decor.props,
+  props: [...city.props, ...decor.props],
   deco: decor.deco,
   labels: [],
   marks,
@@ -183,6 +211,6 @@ const out = {
 writeFileSync(OUT, JSON.stringify(out));
 const sm = shoreNear([(mb[0] + mb[2]) / 2, mb[1]]);
 console.log(`yeongdo-2d ${W}×${H} 면 ${areas.length} 길 ${roads.length}(다리 ${roads.filter((r) => r.b).length}) 해안 변 ${shore.length}`);
-console.log("나무", decor.trees.length / 2, "장식", decor.deco.length / 3, "가로등", decor.props.length);
+console.log("건물", bldgs.length, "길", roads.length, "나무", decor.trees.length / 2, "장식", decor.deco.length / 3, "가로등", decor.props.length);
 console.log("부산대교 영도 착지", land.map(Math.round), "걷는 길 점", route.length, Math.round(len(route) / UPM), "m", "벤치", mid);
 console.log("랜드마크", JSON.stringify(Object.fromEntries(Object.entries(L).map(([k, v]) => [k, v.at]))), "남포", nampo, "중앙", jungang, "시작", start, "모모스→물가", Math.round(sm.d / UPM), "m", [Math.round(sm.x), Math.round(sm.y)]);

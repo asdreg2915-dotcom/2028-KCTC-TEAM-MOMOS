@@ -1,5 +1,7 @@
 import { memo } from "react";
-import { bbox, type TownBldg } from "@/lib/walk/town";
+import { bbox, type Town, type TownBldg } from "@/lib/walk/town";
+import type { Win } from "./Flora";
+import CityBldg, { roofOf, wallOf } from "./CityBldg";
 import { pen } from "./RpgGround";
 
 const thin = pen(1.4);
@@ -9,9 +11,10 @@ const bold = pen(2);
  * 귀여운 2D MMORPG 풍 건물(위에서 비스듬히 본 3/4 시점): 앞벽 + 그 위로 보이는 지붕 면(기와 무늬) + 굵은 외곽선, 발밑 옅은 그림자.
  * 발자국 상자의 남쪽 끝(base)이 땅에 닿는 선. far = 멀리 볼 때(창 · 장식 없이 덩어리만)
  */
-export default memo(function Landmark({ b, far }: { b: TownBldg; far: boolean }) {
+const Building = memo(function Landmark({ b, far }: { b: TownBldg; far: boolean }) {
   const [x0, , x1, base] = bbox(b.p);
   const w = x1 - x0;
+  if (!b.id || b.id === "domoheon") return <CityBldg b={b} far={far} />;
   if (b.id === "momos") return <Momos x={x0} w={w} base={base} far={far} />;
   if (b.id === "lotte") return <House x={x0} w={w} base={base} h={110} roofH={70} wall="var(--stone)" roof="var(--clay)" far={far} rows={2} glass flags />;
   if (b.id === "police") return <House x={x0} w={w} base={base} h={62} roofH={46} wall="var(--porcelain)" roof="var(--navy)" far={far} rows={1} door siren />;
@@ -96,5 +99,13 @@ export function artHeight(b: TownBldg) {
     const h = (x1 - x0) / 3.4;
     return Math.round(h + h * 0.75);
   }
-  return { lotte: 220, police: 126, homeplus: 108 }[b.id ?? ""] ?? 96;
+  return { lotte: 220, police: 126, homeplus: 108 }[b.id ?? ""] ?? wallOf(b) + roofOf(b);
+}
+
+/** 보이는 칸(+ 키 큰 건물이 아래에서 올라오는 몫) 안 건물만, 바닥선 y 와 함께(캐릭터 앞뒤 나누기용) */
+export function visibleBldgs(town: Town, boxes: number[][], win: Win, far: boolean) {
+  return town.bldgs.flatMap((b, i) => {
+    const [x0, , x1, base] = boxes[i];
+    return x1 > win.x0 && x0 < win.x1 && base > win.y0 && base - 500 < win.y1 ? [{ y: base, el: <Building key={`b${i}`} b={b} far={far} /> }] : [];
+  });
 }

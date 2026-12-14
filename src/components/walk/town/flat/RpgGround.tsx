@@ -51,7 +51,11 @@ export const RpgGround = memo(function RpgGround({ town, far }: { town: Town; fa
   const { edge, wave } = shore(town);
   const sea = town.areas.filter((a) => a.k === "water").map((a) => `${poly(a.p)}Z`).join("");
   const lawn = town.areas.filter((a) => a.k === "lawn").map((a) => `${poly(a.p)}Z`).join("");
-  const islands = town.areas.filter((a) => a.k === "land").map((a) => `${poly(a.p)}Z`).join("");
+  const islands = town.areas.filter((a) => a.k === "land" && !a.pier).map((a) => `${poly(a.p)}Z`).join("");
+  const piers = town.areas.filter((a) => a.pier).map((a) => `${poly(a.p)}Z`).join("");
+  const pave = town.areas.filter((a) => a.k === "pave").map((a) => `${poly(a.p)}Z`).join("");
+  const rivers = town.roads.filter((r) => r.k === "river");
+  const lanes = town.roads.filter((r) => r.k === "foot" && !r.b).map((r) => poly(r.p)).join("");
   const bridges = town.roads.filter((r) => r.b);
   const route = town.stroll ? poly(town.stroll.route.flat()) : "";
   const near = nearRipples(town);
@@ -61,6 +65,7 @@ export const RpgGround = memo(function RpgGround({ town, far }: { town: Town; fa
       <Patterns />
       <rect width={town.w} height={town.h} fill={fill("rpg-grass", "var(--lawn)")} />
       <path d={lawn} fill="var(--lawn-deep)" opacity={0.55} />
+      <path d={pave} fill={fill("rpg-cobble", "var(--pave)")} stroke="var(--sand)" strokeWidth={10} />
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         {/* 물가: 모래사장(해안선을 굵게 그어 땅 쪽 절반만 보임) */}
         <path d={edge} stroke="var(--rattan)" strokeWidth={138} />
@@ -71,12 +76,24 @@ export const RpgGround = memo(function RpgGround({ town, far }: { town: Town; fa
         {groups.map((g) => (
           <path key={`f${g.k}${g.w}`} d={g.d} stroke={fill("rpg-cobble", "var(--pave)")} strokeWidth={g.w} />
         ))}
-        {/* 산책 코스 = 흙길(가장자리 진하게) */}
+        {/* 산책 코스 · 마을 오솔길 = 흙길(가장자리 진하게) */}
         <path d={route} stroke="var(--rattan)" strokeWidth={56} />
         <path d={route} stroke="var(--walk)" strokeWidth={46} />
+        <path d={lanes} stroke="var(--rattan)" strokeWidth={42} />
+        <path d={lanes} stroke="var(--walk)" strokeWidth={32} />
+        {/* 천: 모래 둔치 → 물줄기 */}
+        {rivers.map((r, i) => (
+          <g key={i}>
+            <path d={poly(r.p)} stroke="var(--rattan)" strokeWidth={r.w + 46} />
+            <path d={poly(r.p)} stroke={fill("rpg-sand", "var(--sand)")} strokeWidth={r.w + 36} />
+            <path d={poly(r.p)} stroke="var(--porcelain)" strokeWidth={r.w + 8} />
+            <path d={poly(r.p)} stroke={fill("rpg-sea", "var(--sea)")} strokeWidth={r.w} />
+          </g>
+        ))}
       </g>
       <path d={sea} fill={fill("rpg-sea", "var(--sea)")} fillRule="evenodd" />
       <path d={islands} fill={fill("rpg-grass", "var(--lawn)")} />
+      <path d={piers} fill={fill("rpg-planks", "var(--rattan)")} {...pen(1.4)} />
       {/* 하얀 거품 해안선 + 잔물결 */}
       <path d={edge} fill="none" stroke="var(--porcelain)" strokeWidth={10} strokeLinecap="round" opacity={0.9} />
       <path d={sea + islands} fill="none" {...pen(1.4)} />

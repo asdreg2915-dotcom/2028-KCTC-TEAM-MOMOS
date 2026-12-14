@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import Mascot from "@/components/shelf/Mascot";
+import RideArt from "./Ride";
 import type { Look } from "@/lib/shelf/look.ts";
 import type { Stroll } from "@/lib/walk/stroll";
 import { bbox, type Town } from "@/lib/walk/town";
@@ -30,11 +31,16 @@ export function items(t: Town, stroll?: Stroll): (Item & { y: number })[] {
 }
 
 /** 캐릭터(발 = 위치 기준점) — 진하게 한 번, 건물 뒤로 가도 보이게 흐린 그림자로 맨 위에 한 번 더(ghost) */
-export function Hero({ at, look, back, lean, motion, ghost }: { at: RefObject<HTMLDivElement | null>; look: Look; back: boolean; lean: number; motion: string; ghost?: boolean }) {
+type Vehicle = { kind: "bike" | "board"; face: number; spin: boolean } | null;
+export function Hero({ at, look, back, lean, motion, ghost, vehicle }: { at: RefObject<HTMLDivElement | null>; look: Look; back: boolean; lean: number; motion: string; ghost?: boolean; vehicle?: Vehicle }) {
+  // 탈것 위에선 몸을 조금 들어 올림(안장 · 발판 위), 기울기 없이 살짝 흔들림만
+  const lift = vehicle ? (vehicle.kind === "bike" ? -12 : -6) : 0;
+  const mo = vehicle ? (vehicle.spin ? "ride-roll" : "idle-wait") : motion;
   if (ghost)
     return (
       <div ref={at} className="absolute top-0 left-0 w-20 opacity-35" aria-hidden>
-        <div className={`idle ${motion}`} style={{ transform: `rotate(${lean}deg)` }}>
+        {vehicle && <RideArt {...vehicle} />}
+        <div className={`idle ${mo}`} style={{ transform: `translateY(${lift}px) rotate(${vehicle ? 0 : lean}deg)` }}>
           <Mascot look={look} back={back} className="size-20" />
         </div>
       </div>
@@ -43,8 +49,9 @@ export function Hero({ at, look, back, lean, motion, ghost }: { at: RefObject<HT
     <div ref={at} className="absolute top-0 left-0 w-20">
       {/* 발 바로 밑 작은 타원 그림자(발 = 위치 기준점, 그림 아래 5%) */}
       <div className={`idle-shadow ${motion} absolute top-18 left-5 h-2 w-10 rounded-full bg-text/20`} />
-      <div className="relative z-10 transition-transform duration-300 ease-out" style={{ transform: `rotate(${lean}deg)` }}>
-        <div className={`idle ${motion}`}>
+      {vehicle && <RideArt {...vehicle} />}
+      <div className="relative z-10 transition-transform duration-300 ease-out" style={{ transform: `translateY(${lift}px) rotate(${vehicle ? 0 : lean}deg)` }}>
+        <div className={`idle ${mo}`}>
           <Mascot look={look} back={back} className="size-20" />
         </div>
       </div>

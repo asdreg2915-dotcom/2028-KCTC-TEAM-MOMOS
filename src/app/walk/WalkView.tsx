@@ -18,11 +18,12 @@ import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
 import { DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
+import { type Ride, RIDES } from "@/lib/walk/ride";
 
 /** 안으로 들어갈 수 있는 가게(지금은 영도 로스터리) */
 const ENTER: Record<string, string> = { yeongdo: "로스터리 들어가기" };
-/** 2D 전용 지도가 따로 있는 장소(영도 = 랜드마크만 둔 납작한 지도, 3D 는 예전 지도 그대로) */
-const MAP_2D: Record<string, string> = { yeongdo: "yeongdo-2d" };
+/** 2D 전용 지도(귀여운 MMORPG 풍, 자연 랜드마크만 실제 · 동네는 만들어 넣음), 3D 는 예전 지도 그대로 */
+const MAP_2D: Record<string, string> = Object.fromEntries(WALK_PLACES.map((p) => [p.id, `${p.id}-2d`]));
 const EXIT_DOOR = { box: [DOOR[0], ROOM_H - 170, DOOR[1], ROOM_H] as [number, number, number, number], near: 40 };
 
 const NOTE: Record<Exclude<WalkStatus, "ready">, string> = {
@@ -45,10 +46,6 @@ const MODES: { key: Mode; label: string }[] = [
   { key: "photo", label: "로드뷰" },
 ];
 
-const SPEEDS: { key: "walk" | "run"; label: string }[] = [
-  { key: "walk", label: "걷기" },
-  { key: "run", label: "달리기" },
-];
 
 /**
  * 캐릭터 산책(모모스커피 근처 · 도모헌 · 북항 · 온천천).
@@ -63,7 +60,7 @@ export default function WalkView() {
   const [mode, setMode] = useState<Mode>("2d");
   const [town, setTown] = useState<Town | null>(null);
   const [town2d, setTown2d] = useState<Town | null>(null);
-  const [speed, setSpeed] = useState<"walk" | "run">("walk");
+  const [speed, setSpeed] = useState<Ride>("walk");
   const [meters, setMeters] = useState(0);
   const [inside, setInside] = useState(false);
   const [near, setNear] = useState(false);
@@ -171,24 +168,24 @@ export default function WalkView() {
           {near && !pick && !viewOpen && doorBtn("밖으로 나가기", () => go(false))}
         </TownStage2D>
       ) : mode !== "3d" && flat ? (
-        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} run={speed === "run"} door={flatDoor} onNear={setNear} onMeters={setMeters}>
+        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={speed} door={flatDoor} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
           {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
         </FlatStage2D>
       ) : mode !== "3d" ? (
-        <TownStage2D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
+        <TownStage2D key={place.id} town={town} look={look} run={speed !== "walk"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
           {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage2D>
       ) : (
-        <TownStage3D key={place.id} town={town} look={look} run={speed === "run"} door={door} onNear={setNear} onMeters={setMeters}>
+        <TownStage3D key={place.id} town={town} look={look} run={speed !== "walk"} door={door} onNear={setNear} onMeters={setMeters}>
           {top(meters)}
           {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
         </TownStage3D>
       )}
 
       {mode !== "photo" && town?.src && !inside && <p className="text-cap text-sub">{credit((mode === "2d" && flat ? flat : town).src)}</p>}
-      {mode === "photo" ? <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong /> : <Segmented label="속도" items={SPEEDS} value={speed} onChange={setSpeed} strong />}
+      {mode === "photo" ? <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong /> : <Segmented label="속도" items={inside || mode === "3d" ? RIDES.slice(0, 2) : RIDES} value={inside ? (speed === "run" ? "run" : "walk") : mode === "3d" && speed !== "walk" ? "run" : speed} onChange={setSpeed} strong />}
     </main>
   );
 }

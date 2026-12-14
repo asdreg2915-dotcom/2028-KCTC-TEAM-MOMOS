@@ -27,9 +27,12 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
     stage.evaluate((s) => {
       const cam = s.firstElementChild;
       const m = /scale\(([\d.]+)\) translate3d\((-?[\d.]+)px, (-?[\d.]+)px/.exec(cam.style.transform);
-      const h = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px, 0px\) scale\(([\d.]+)\)/.exec(cam.children[1].style.transform);
+      // 지도 층은 배율 칸(s0) 크기로 그리고 나머지만 transform(축소 깨짐 막기): 캐릭터는 scale(s0) 안쪽 층에
+      const inner = cam.children[1];
+      const s0 = +/scale\(([\d.]+)\)/.exec(inner.style.transform)[1];
+      const h = /translate3d\((-?[\d.]+)px, (-?[\d.]+)px, 0px\) scale\(([\d.]+)\)/.exec(inner.firstElementChild.style.transform);
       const r = s.getBoundingClientRect();
-      const [z, cx, cy, hx, hy] = [+m[1], -m[2], -m[3], +h[1] + 40, +h[2] + 76];
+      const [z, cx, cy, hx, hy] = [+m[1] * s0, -m[2] / s0, -m[3] / s0, +h[1] + 40, +h[2] + 76];
       const meters = /이동 ([\d.]+)(k?m)/.exec(s.textContent);
       return { z, cx, cy, left: r.left, top: r.top, hx, hy, sx: Math.round(r.left + (hx - cx) * z), sy: Math.round(r.top + (hy - cy) * z), heroPx: Math.round(80 * +h[3] * z), m: meters ? +meters[1] * (meters[2] === "km" ? 1000 : 1) : 0 };
     });

@@ -20,7 +20,8 @@ const noise = (x, y, cell) => {
   return a + (b - a) * s(fx) + (c - a) * s(fy) + (a - b - c + d) * s(fx) * s(fy);
 };
 
-export function decorate({ W, H, inSea, roads, bldgs, route, start, bench }) {
+/** city(x, y) = 0~1 도심 정도(높을수록 숲 덩어리를 덜 둠, 없으면 0) */
+export function decorate({ W, H, inSea, roads, bldgs, route, start, bench, city = () => 0 }) {
   const segs = [];
   for (const r of roads) for (let i = 0; i + 3 < r.p.length; i += 2) segs.push([r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3], r.w / 2]);
   const routeSegs = route.slice(1).map((p, i) => [...route[i], ...p]);
@@ -36,7 +37,7 @@ export function decorate({ W, H, inSea, roads, bldgs, route, start, bench }) {
     // 건물 앞(남쪽)은 마당으로 넉넉히 비움, 나무는 산책 코스에서 더 멀리(잎이 길 위 캐릭터를 가리지 않게)
     if (boxes.some(([x0, y0, x1, y1]) => x > x0 - pad && x < x1 + pad && y > y0 - pad && y < y1 + pad * 3)) return false;
     if (routeSegs.some((s) => segDist(x, y, ...s) < along)) return false;
-    if (Math.hypot(x - start[0], y - start[1]) < 160 || Math.hypot(x - bench[0], y - bench[1]) < 110) return false;
+    if (Math.hypot(x - start[0], y - start[1]) < 160 || (bench && Math.hypot(x - bench[0], y - bench[1]) < 110)) return false;
     return roadGap(x, y) > pad;
   };
   const trees = [];
@@ -45,7 +46,7 @@ export function decorate({ W, H, inSea, roads, bldgs, route, start, bench }) {
   for (let gy = STEP / 2; gy < H; gy += STEP)
     for (let gx = STEP / 2; gx < W; gx += STEP) {
       const [x, y] = [Math.round(gx + (hash(gx, gy) - 0.5) * 50), Math.round(gy + (hash(gy, gx) - 0.5) * 50)];
-      const n = noise(x, y, 520);
+      const n = noise(x, y, 520) - city(x, y) * 0.35;
       if (n > 0.6 && hash(x, y, 2) < 0.8 && free(x, y, 34, 170)) trees.push(x, y);
       else if (n > 0.48 && hash(x, y, 3) < 0.14 && free(x, y, 30, 170)) trees.push(x, y);
     }
