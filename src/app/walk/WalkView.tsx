@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import Segmented from "@/components/Segmented";
 import Icon from "@/components/Icon";
 import TopBar from "@/components/TopBar";
@@ -16,7 +16,10 @@ import { finishedCount, levelOf } from "@/lib/progress";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
-import { DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
+import { BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
+import { CafeCtx } from "@/components/walk/interior/cafe";
+import OrderSheet from "@/components/walk/interior/OrderSheet";
+import { useCafe } from "@/components/walk/interior/useCafe";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
 import { type Ride, RIDES } from "@/lib/walk/ride";
 
@@ -66,10 +69,15 @@ export default function WalkView() {
   const [near, setNear] = useState(false);
   const [pick, setPick] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
+  const [atBar, setAtBar] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const { cafe, held, served, order, busy } = useCafe(inside && atBar);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
-  const look = me ? loadLook(me.id) : DEFAULT_LOOK;
+  const own = me ? loadLook(me.id) : DEFAULT_LOOK;
+  /** 커피 바에서 받은 음료를 손에 들고 다님 */
+  const look = held ? { ...own, hold: held.cup } : own;
   const level = db && me ? levelOf(finishedCount(db.sessions, me.id)).level : 1;
 
   /** 가게 건물(모모스) 앞마당(둘레 55m) 안이면 '들어가기' — 시작 자리가 가게 앞 트인 곳이라 거기서부터 보이게 */
@@ -86,6 +94,8 @@ export default function WalkView() {
   const go = (into: boolean) => {
     setInside(into);
     setNear(false);
+    setAtBar(false);
+    setMenu(false);
   };
 
   useEffect(() => {
@@ -153,7 +163,7 @@ export default function WalkView() {
   );
 
   return (
-    <main className={`${shellPlain} h-dvh`}>
+    <main className={`${shellPlain} h-dvh`} style={{ "--drink": held?.color } as CSSProperties}>
       <TopBar back="/shelf" title="캐릭터 산책" />
 
       {mode === "photo" ? (
@@ -163,10 +173,14 @@ export default function WalkView() {
       ) : town?.id !== place.id ? (
         <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
       ) : inside ? (
-        <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={speed === "run"} interior={ROASTERY} zoom={0.85} door={EXIT_DOOR} onNear={setNear} onMeters={setMeters}>
-          {top(meters)}
-          {near && !pick && !viewOpen && doorBtn("밖으로 나가기", () => go(false))}
-        </TownStage2D>
+        <CafeCtx.Provider value={cafe}>
+          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={speed === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE]} face={served} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); if (!(n && i === 1)) setMenu(false); }} onMeters={setMeters}>
+            {top(meters)}
+            {near && !pick && !viewOpen && doorBtn("밖으로 나가기", () => go(false))}
+            {atBar && !busy && !menu && !pick && !viewOpen && doorBtn(held ? "한 잔 더 주문하기" : "주문하기", () => setMenu(true))}
+            {menu && <OrderSheet onPick={(d) => { order(d); setMenu(false); }} onClose={() => setMenu(false)} />}
+          </TownStage2D>
+        </CafeCtx.Provider>
       ) : mode !== "3d" && flat ? (
         <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={speed} door={flatDoor} onNear={setNear} onMeters={setMeters}>
           {top(meters)}

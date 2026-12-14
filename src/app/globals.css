@@ -508,9 +508,28 @@
     opacity: 0.6;
   }
 }
+/* 산책 로스터리 NPC(SVG g): 자기 상자 기준으로 움직임, 로스터는 계기판 ↔ 드럼 앞을 천천히 오감 */
+.npc {
+  transform-box: fill-box;
+}
+.roaster-walk {
+  animation: roaster-walk 9s ease-in-out infinite;
+}
+@keyframes roaster-walk {
+  0%,
+  40%,
+  100% {
+    transform: translateX(0);
+  }
+  50%,
+  90% {
+    transform: translateX(-56px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .idle,
-  .idle-shadow {
+  .idle-shadow,
+  .roaster-walk {
     animation: none !important;
   }
 }

@@ -1,6 +1,7 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { Furn } from "@/lib/walk/interior";
 import { pen } from "../town/frontParts";
+import { Barista, RoasterNpc } from "./Staff";
 
 const thin = { stroke: "var(--pen)", strokeWidth: 1.6, strokeLinejoin: "round" as const };
 
@@ -30,6 +31,53 @@ function Sack({ x, y }: { x: number; y: number }) {
   );
 }
 
+/** 로스터(드럼 · 호퍼 · 천장으로 가는 배기관 · 계기판 · 도는 냉각판), x = 왼쪽, base = 바닥 */
+function RoasterArt({ x, base }: { x: number; base: number }) {
+  return (
+    <g>
+      <path d={`M${x + 150} ${base - 150}V${base - 420}`} fill="none" stroke="var(--metal)" strokeWidth={14} />
+      <path d={`M${x + 150} ${base - 150}V${base - 420}`} fill="none" stroke="var(--pen)" strokeWidth={2} strokeDasharray="2 30" />
+      <rect x={x + 60} y={base - 160} width={180} height={120} rx={10} fill="var(--charcoal)" {...pen} />
+      <rect x={x + 80} y={base - 40} width={140} height={40} fill="var(--glaze-black)" {...pen} />
+      <circle cx={x + 110} cy={base - 100} r={34} fill="var(--metal)" {...pen} />
+      <circle cx={x + 110} cy={base - 100} r={20} fill="var(--sky-deep)" {...thin} />
+      <rect x={x + 170} y={base - 140} width={50} height={30} rx={4} fill="var(--porcelain)" {...thin} />
+      <circle cx={x + 184} cy={base - 125} r={5} fill="var(--alt)">
+        <animate attributeName="opacity" values="1;0.25;1" dur="1.2s" repeatCount="indefinite" />
+      </circle>
+      <circle cx={x + 204} cy={base - 125} r={5} fill="var(--leaf)" />
+      <path d={`M${x + 120} ${base - 160}l-20 -46h60l-20 46Z`} fill="var(--metal-hi)" {...pen} />
+      <ellipse cx={x + 40} cy={base - 30} rx={44} ry={18} fill="var(--metal)" {...pen} />
+      <ellipse cx={x + 40} cy={base - 34} rx={38} ry={13} fill="var(--roast-medium)" {...thin} />
+      <g>
+        <path d={`M${x + 40} ${base - 34}h34`} {...pen} strokeWidth={3} />
+        <animateTransform attributeName="transform" type="rotate" from={`0 ${x + 40} ${base - 34}`} to={`360 ${x + 40} ${base - 34}`} dur="3s" repeatCount="indefinite" />
+      </g>
+    </g>
+  );
+}
+
+/** 통유리 방(로스팅실 · 생두 창고): 바닥 · 뒷유리 · 안 물건 · 앞유리(옅게 비침, 반사 줄) 순서. 앞이 보이는 높이 GH */
+const GH = 120;
+function GlassRoom({ f, children }: { f: Furn; children: ReactNode }) {
+  const { x, y, w, h } = f;
+  const base = y + h;
+  const mull = (top: number) => Array.from({ length: Math.floor(w / 110) }, (_, i) => `M${x + (i + 1) * 110} ${top}v${GH}`).join("");
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} fill="var(--ivory-deep)" opacity={0.55} />
+      <rect x={x} y={y - GH} width={w} height={GH} fill="var(--sky)" opacity={0.35} {...thin} />
+      <path d={mull(y - GH)} {...thin} opacity={0.6} />
+      <path d={`M${x} ${y - GH}V${base - GH}M${x + w} ${y - GH}V${base - GH}M${x} ${y}V${base}M${x + w} ${y}V${base}`} {...pen} />
+      {children}
+      <rect x={x} y={base - GH} width={w} height={GH} fill="var(--sky)" opacity={0.16} {...pen} />
+      <path d={mull(base - GH)} {...thin} />
+      <path d={`M${x + 24} ${base - 20}l40 -70M${x + 44} ${base - 14}l22 -38M${x + w - 70} ${base - 24}l36 -62`} stroke="var(--porcelain)" strokeWidth={4} strokeLinecap="round" opacity={0.6} />
+      {f.label && <Tag x={x + w / 2} y={y - GH - 8} text={f.label} />}
+    </g>
+  );
+}
+
 /**
  * 로스터리 가구(정면 그림, 바닥 상자의 아랫변에 세움): 커피 바(에스프레소 머신 · 그라인더 · 컵 · 드립 주전자),
  * 포장대(봉투 · 저울), 로스터(드럼 · 호퍼 · 굴뚝 · 도는 냉각판), 유리 칸막이, 생두 자루 팔레트, 원두 진열장, 큰 나무 탁자, 화분
@@ -43,24 +91,22 @@ export default memo(function FurnArt({ f }: { f: Furn }) {
       return (
         <g>
           <rect x={x} y={y} width={w} height={h} fill="var(--stone)" {...pen} />
+          <Barista x={x} base={base} />
           <rect x={x} y={base - 70} width={w} height={70} fill="var(--rattan)" {...pen} />
           <path d={Array.from({ length: Math.floor(w / 24) }, (_, i) => `M${x + (i + 1) * 24} ${base - 66}v62`).join("")} stroke="var(--rattan-deep)" strokeWidth={2} />
           <rect x={x - 4} y={base - 78} width={w + 8} height={10} fill="var(--porcelain)" {...pen} />
-          {/* 에스프레소 머신 */}
-          <rect x={x + 40} y={base - 130} width={130} height={52} rx={6} fill="var(--metal)" {...pen} />
-          <path d={`M${x + 70} ${base - 78}v-10M${x + 140} ${base - 78}v-10`} {...pen} strokeWidth={5} />
-          <rect x={x + 54} y={base - 118} width={102} height={10} rx={3} fill="var(--alt)" {...thin} />
-          {[x + 210, x + 250].map((gx) => (
+          {/* 왼쪽 끝 = 잔을 건네는 자리(입구 통로 쪽), 그라인더 둘 · 드리퍼 받침 · 에스프레소 머신(오른쪽, 낮게 → 뒤의 바리스타가 보이게) */}
+          {[x + 120, x + 146].map((gx) => (
             <g key={gx}>
-              <rect x={gx} y={base - 120} width={26} height={42} rx={3} fill="var(--charcoal)" {...thin} />
-              <path d={`M${gx - 2} ${base - 120}l15 -24l15 24Z`} fill="var(--sky)" {...thin} />
+              <rect x={gx} y={base - 118} width={24} height={40} rx={3} fill="var(--charcoal)" {...thin} />
+              <path d={`M${gx - 2} ${base - 118}l14 -22l14 22Z`} fill="var(--sky)" {...thin} />
             </g>
           ))}
-          <path d={`M${x + 300} ${base - 78}v-26h22v26M${x + 322} ${base - 98}q14 -4 16 -14`} fill="var(--metal-hi)" {...thin} />
-          {[x + 360, x + 384, x + 408].map((cx2) => (
-            <path key={cx2} d={`M${cx2} ${base - 78}l2 -16h16l2 16Z`} fill="var(--porcelain)" {...thin} />
-          ))}
-          {f.label && <Tag x={cx} y={base - 150} text={f.label} />}
+          <path d={`M${x + 190} ${base - 78}v-12h26v12M${x + 186} ${base - 106}h34l-17 16Z`} fill="var(--porcelain)" {...thin} />
+          <rect x={x + 254} y={base - 114} width={110} height={36} rx={6} fill="var(--metal)" {...pen} />
+          <path d={`M${x + 280} ${base - 78}v-8M${x + 338} ${base - 78}v-8`} {...pen} strokeWidth={5} />
+          <rect x={x + 266} y={base - 106} width={86} height={8} rx={3} fill="var(--alt)" {...thin} />
+          {f.label && <Tag x={cx} y={base - 200} text={f.label} />}
         </g>
       );
     case "pack":
@@ -76,43 +122,26 @@ export default memo(function FurnArt({ f }: { f: Furn }) {
           {f.label && <Tag x={cx} y={base - 96} text={f.label} />}
         </g>
       );
-    case "roaster":
+    case "roastroom":
       return (
-        <g>
-          <path d={`M${x + 150} ${base - 150}V${y - 120}`} fill="none" stroke="var(--metal)" strokeWidth={14} />
-          <path d={`M${x + 150} ${base - 150}V${y - 120}`} fill="none" stroke="var(--pen)" strokeWidth={2} strokeDasharray="2 30" />
-          <rect x={x + 60} y={base - 160} width={180} height={120} rx={10} fill="var(--charcoal)" {...pen} />
-          <rect x={x + 80} y={base - 40} width={140} height={40} fill="var(--glaze-black)" {...pen} />
-          <circle cx={x + 110} cy={base - 100} r={34} fill="var(--metal)" {...pen} />
-          <circle cx={x + 110} cy={base - 100} r={20} fill="var(--sky-deep)" {...thin} />
-          <rect x={x + 170} y={base - 140} width={50} height={30} rx={4} fill="var(--porcelain)" {...thin} />
-          <circle cx={x + 184} cy={base - 125} r={5} fill="var(--alt)" />
-          <circle cx={x + 204} cy={base - 125} r={5} fill="var(--leaf)" />
-          <path d={`M${x + 120} ${base - 160}l-20 -46h60l-20 46Z`} fill="var(--metal-hi)" {...pen} />
-          {/* 냉각판(돌아가는 팔) */}
-          <ellipse cx={x + 40} cy={base - 30} rx={44} ry={18} fill="var(--metal)" {...pen} />
-          <ellipse cx={x + 40} cy={base - 34} rx={38} ry={13} fill="var(--roast-medium)" {...thin} />
-          <g>
-            <path d={`M${x + 40} ${base - 34}h34`} {...pen} strokeWidth={3} />
-            <animateTransform attributeName="transform" type="rotate" from={`0 ${x + 40} ${base - 34}`} to={`360 ${x + 40} ${base - 34}`} dur="3s" repeatCount="indefinite" />
-          </g>
-          {f.label && <Tag x={cx + 20} y={base - 214} text={f.label} />}
-        </g>
+        <GlassRoom f={f}>
+          <RoasterArt x={x + 14} base={base - 16} />
+          <RoasterNpc x={x + 284} base={base - 18} />
+        </GlassRoom>
       );
-    case "glass":
-      return <rect x={x} y={y - 60} width={w} height={h + 60} fill="var(--sky)" opacity={0.55} {...thin} />;
-    case "sacks":
+    case "beanroom":
       return (
-        <g>
+        <GlassRoom f={f}>
           {[0, 1, 2].map((p) => (
             <g key={p}>
-              <rect x={x + p * 96} y={base - 14} width={88} height={14} fill="var(--rattan-deep)" {...thin} />
-              <Sack x={x + 6 + p * 96} y={base - 14} />
-              <Sack x={x + 26 + p * 96} y={base - 46} />
+              <rect x={x + 18 + p * 100} y={base - 30} width={88} height={14} fill="var(--rattan-deep)" {...thin} />
+              <Sack x={x + 24 + p * 100} y={base - 30} />
+              <Sack x={x + 44 + p * 100} y={base - 62} />
+              <Sack x={x + 36 + p * 100 - 12 * (p % 2)} y={base - 94} />
             </g>
           ))}
-          {f.label && <Tag x={cx} y={base - 104} text={f.label} />}
-        </g>
+          <path d={`M${x + 20} ${y + 30}h${w - 40}`} stroke="var(--pen)" strokeWidth={2} opacity={0.3} />
+        </GlassRoom>
       );
     case "shelf":
       return (

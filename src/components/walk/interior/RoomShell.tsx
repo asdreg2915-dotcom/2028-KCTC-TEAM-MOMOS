@@ -3,36 +3,63 @@ import { pen } from "../town/frontParts";
 
 const thin = { stroke: "var(--pen)", strokeWidth: 1.6, strokeLinejoin: "round" as const };
 
+/** 안쪽 벽 오른쪽 통창(부두 쪽): 하늘 · 바다 · 정박한 배 · 항만 크레인 · 창살 */
+function Harbor({ x0, x1 }: { x0: number; x1: number }) {
+  const w = x1 - x0;
+  return (
+    <g>
+      <rect x={x0} y={24} width={w} height={150} fill="var(--sky)" />
+      <rect x={x0} y={118} width={w} height={56} fill="var(--sea)" />
+      <path d={`M${x0 + 20} 132h60M${x0 + 140} 150h80M${x0 + 300} 138h70`} stroke="var(--porcelain)" strokeWidth={3} strokeLinecap="round" opacity={0.6} />
+      {/* 크레인 */}
+      <path d={`M${x1 - 90} 118V44h-80M${x1 - 90} 60l-60 -16M${x1 - 150} 44v26`} fill="none" stroke="var(--tangerine)" strokeWidth={6} strokeLinejoin="round" />
+      {/* 배 */}
+      <g>
+        <path d={`M${x0 + 60} 112h190l-20 22h-150Z`} fill="var(--navy)" {...pen} />
+        <rect x={x0 + 150} y={88} width={60} height={24} fill="var(--porcelain)" {...thin} />
+        <path d={`M${x0 + 160} 98h10M${x0 + 180} 98h10`} {...thin} />
+        <rect x={x0 + 188} y={74} width={10} height={14} fill="var(--cherry)" {...thin} />
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 2;0 0" dur="3.4s" repeatCount="indefinite" />
+      </g>
+      <rect x={x0} y={24} width={w} height={150} fill="none" {...pen} />
+      <path d={Array.from({ length: Math.floor(w / 72) }, (_, i) => `M${x0 + (i + 1) * 72} 24v150`).join("") + `M${x0} 98H${x1}`} stroke="var(--charcoal)" strokeWidth={4} />
+    </g>
+  );
+}
+
 /**
- * 로스터리 바닥과 안쪽 벽(뒤 층): 매끈한 콘크리트 바닥 + 줄눈, 골함석 창고 벽, 높은 창 띠, 철골 트러스,
- * 벽에 단 스피커 일곱 개, 커피 바 뒤 메뉴판, 'MOMOS COFFEE ROASTERY' 글자, 입구 매트
+ * 로스터리 바닥과 안쪽 벽(뒤 층): 매끈한 콘크리트 바닥 + 줄눈, 높은 천장 철골 트러스, 왼쪽은 골함석 창고 벽(글자 · 스피커 · 메뉴판),
+ * 오른쪽은 부두 쪽 통창(배 · 크레인), 입구 매트
  */
 export default function RoomShell() {
   const joints = [];
   for (let x = 160; x < ROOM_W; x += 160) joints.push(`M${x} 236V${ROOM_H}`);
   for (let y = 396; y < ROOM_H; y += 160) joints.push(`M0 ${y}H${ROOM_W}`);
+  const mid = 400;
   return (
     <g>
       <rect x={0} y={0} width={ROOM_W} height={ROOM_H} fill="var(--stone)" />
       <path d={joints.join("")} fill="none" stroke="var(--pen)" strokeWidth={1.2} opacity={0.18} />
       {/* 안쪽 벽 */}
       <rect x={0} y={0} width={ROOM_W} height={236} fill="var(--metal-hi)" {...pen} />
-      <rect x={0} y={0} width={ROOM_W} height={236} fill="url(#wp-metal)" />
-      <rect x={0} y={20} width={ROOM_W} height={54} fill="var(--sky)" {...thin} />
-      <path d={Array.from({ length: Math.floor(ROOM_W / 80) }, (_, i) => `M${(i + 1) * 80} 20v54`).join("")} {...thin} />
+      <rect x={0} y={0} width={mid} height={236} fill="url(#wp-metal)" />
+      <Harbor x0={mid + 10} x1={ROOM_W - 10} />
       <path d={`M0 10H${ROOM_W}${Array.from({ length: Math.ceil(ROOM_W / 80) }, (_, i) => `M${i * 80} 10l40 -10l40 10`).join("")}`} fill="none" {...pen} stroke="var(--charcoal)" />
-      <text x={30} y={112} fontSize={24} fontWeight={800} fill="var(--espresso)" letterSpacing={2}>
-        MOMOS COFFEE ROASTERY
+      <text x={28} y={56} fontSize={24} fontWeight={800} fill="var(--espresso)" letterSpacing={2}>
+        MOMOS COFFEE
       </text>
-      {[0.05, 0.19, 0.33, 0.5, 0.64, 0.8, 0.95].map((u) => ROOM_W * u).map((x) => (
+      <text x={28} y={84} fontSize={20} fontWeight={800} fill="var(--espresso)" letterSpacing={4}>
+        ROASTERY &amp; COFFEE BAR
+      </text>
+      {[40, 150, 260, 370].map((x) => (
         <g key={x}>
-          <rect x={x - 12} y={134} width={24} height={34} rx={4} fill="var(--charcoal)" {...thin} />
-          <circle cx={x} cy={157} r={6} fill="var(--metal)" {...thin} />
+          <rect x={x - 12} y={100} width={24} height={34} rx={4} fill="var(--charcoal)" {...thin} />
+          <circle cx={x} cy={123} r={6} fill="var(--metal)" {...thin} />
         </g>
       ))}
       {/* 메뉴판 */}
-      <rect x={430} y={100} width={290} height={64} rx={6} fill="var(--glaze-black)" {...pen} />
-      <path d="M450 120h110M450 136h90M450 152h120M600 120h96M600 136h70M600 152h86" stroke="var(--porcelain)" strokeWidth={3} strokeLinecap="round" opacity={0.85} />
+      <rect x={80} y={140} width={240} height={34} rx={6} fill="var(--glaze-black)" {...pen} />
+      <path d="M96 152h80M96 162h60M200 152h100M200 162h70" stroke="var(--porcelain)" strokeWidth={3} strokeLinecap="round" opacity={0.85} />
       <rect x={0} y={180} width={ROOM_W} height={56} fill="var(--ivory-deep)" {...thin} />
       {/* 옆벽 · 앞벽(아래) */}
       <path d={`M0 236V${ROOM_H}M${ROOM_W} 236V${ROOM_H}`} {...pen} strokeWidth={6} />

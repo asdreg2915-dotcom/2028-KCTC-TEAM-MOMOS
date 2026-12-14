@@ -4,12 +4,13 @@
  */
 export interface Look {
   body: "light" | "medium" | "dark";
-  hat: null | "beret-oat" | "beret-berry" | "beanie" | "straw";
+  /** cap-ivory · uniform-ivory · glass · demi 는 산책 로스터리 NPC · 받은 음료 전용(꾸미기 목록엔 없음, toLook 이 걸러 냄) */
+  hat: null | "beret-oat" | "beret-berry" | "beanie" | "straw" | "cap-ivory";
   hair: null | "ribbon-coral" | "ribbon-mint" | "flower" | "cherry";
   glasses: null | "round" | "square" | "sun";
   neck: null | "scarf" | "bowtie" | "bandana";
-  outfit: null | "apron-denim" | "apron-linen" | "stripe" | "vest";
-  hold: null | "spoon" | "cup" | "kettle" | "bag";
+  outfit: null | "apron-denim" | "apron-linen" | "stripe" | "vest" | "uniform-ivory";
+  hold: null | "spoon" | "cup" | "kettle" | "bag" | "glass" | "demi";
 }
 
 export const DEFAULT_LOOK: Look = { body: "medium", hat: null, hair: null, glasses: null, neck: null, outfit: null, hold: null };

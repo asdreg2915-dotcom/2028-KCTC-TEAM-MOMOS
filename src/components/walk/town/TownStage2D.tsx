@@ -38,9 +38,11 @@ const SEAT = 18;
  * door 상자 둘레 near 안이면 onNear(true). 산책 코스가 있는 장소(strollOf)는 덜어 낸 동네 + 물가 산책로,
  * 길을 탭하면 그곳까지 걸어가고(끌기는 보조), 카메라는 걷는 쪽을 조금 앞서 보여 주며 부드럽게 따라오고, 물가 벤치에 앉을 수 있음.
  */
-type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; children?: ReactNode };
+type Zone = { box: bbox4; near: number };
+/** door 가 여럿이면(실내: 나가는 곳 · 커피 바) onNear(가까운가, 몇 번째) */
+type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; children?: ReactNode };
 
-export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, children }: Props) {
+export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, children }: Props) {
   const [close, setClose] = useState(false);
   const [tapped, setTapped] = useState(-1);
   const zoom = !interior && close ? CLOSE : baseZoom;
@@ -73,13 +75,12 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   const [sit, setSit] = useState(false);
   const sitRef = useRef(false);
   const [benchNear, setBenchNear] = useState(false);
+  // face 가 바뀌면(커피 바에서 음료를 받음) 앞을 봄 — 손에 든 잔이 보이게
+  const [faced, setFaced] = useState(face);
+  if (face !== faced) { setFaced(face); setBack(false); }
 
   useEffect(() => {
-    runRef.current = run;
-    meterCb.current = onMeters;
-    nearCb.current = onNear;
-    doorRef.current = door;
-    sitRef.current = sit;
+    [runRef.current, meterCb.current, nearCb.current, doorRef.current, sitRef.current] = [run, onMeters, onNear, door, sit];
   });
 
   const visible = useMemo(() => around(all, chunk, CHUNK), [all, chunk]);
@@ -100,7 +101,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
     let last = performance.now();
     let dist = 0;
     let stuck = 0;
-    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, cx: -1, cy: -1, near: false, bench: false };
+    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, cx: -1, cy: -1, near: -1, bench: false };
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -159,9 +160,8 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
         [seen.cx, seen.cy] = [kx, ky];
         setChunk([kx, ky]);
       }
-      const d = doorRef.current;
-      const near = !!d && x > d.box[0] - d.near && x < d.box[2] + d.near && y > d.box[1] - d.near && y < d.box[3] + d.near;
-      if (near !== seen.near) nearCb.current?.((seen.near = near));
+      const near = [doorRef.current ?? []].flat().findIndex((d) => x > d.box[0] - d.near && x < d.box[2] + d.near && y > d.box[1] - d.near && y < d.box[3] + d.near);
+      if (near !== seen.near) nearCb.current?.((seen.near = near) >= 0, near);
       const bn = !!stroll && Math.hypot(x - stroll.bench.x, y - stroll.bench.y) < BENCH_NEAR;
       if (bn !== seen.bench) setBenchNear((seen.bench = bn));
       const m = Math.floor(dist / town.upm);
