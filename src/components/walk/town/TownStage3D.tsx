@@ -38,9 +38,11 @@ type Props = {
   onNear?: (near: boolean) => void;
   onMeters: (m: number) => void;
   children?: ReactNode;
+  /** 캐릭터 머리 위에 띄울 말풍선(들어가기 등) */
+  pin?: ReactNode;
 };
 
-export default function TownStage3D({ town, look, run, door, onNear, onMeters, children }: Props) {
+export default function TownStage3D({ town, look, run, door, onNear, onMeters, pin, children }: Props) {
   const box = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dot = useRef<SVGCircleElement>(null);
@@ -161,6 +163,7 @@ export default function TownStage3D({ town, look, run, door, onNear, onMeters, c
           </div>
         </div>
         <div className={`idle-shadow ${motion} -mt-4 h-3 w-16 rounded-full bg-text/25`} />
+        {pin && <div className="absolute top-0 left-12">{pin}</div>}
       </div>
       <StickRing stick={stick} />
       <TownMiniMap town={town} dot={dot} />

@@ -13,7 +13,7 @@ import { TownMiniMap } from "../TownGround";
 import { type Ride, RIDE_SPEED, vehicleOf } from "@/lib/walk/ride";
 import { Flora, type Win } from "./Flora";
 import { RpgGround } from "./RpgGround";
-import { HeroTag, ZoneBanner, zoneAt, zonesOf } from "./rpgHud";
+import { HeroTag } from "./rpgHud";
 import { NameTags } from "./NameTags";
 import { visibleBldgs } from "./Landmarks";
 import { mergePointers, usePinch } from "./usePinch";
@@ -24,7 +24,7 @@ const PACE = 0.75;
 const BENCH_NEAR = 90;
 const SEAT = 18;
 
-type Props = { town: Town; look: Look; name: string; level: number; ride: Ride; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; children?: ReactNode };
+type Props = { town: Town; look: Look; name: string; level: number; ride: Ride; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; pins?: ReactNode; children?: ReactNode };
 
 /**
  * 영도 2D 랜드마크 지도(town.style = "flat"): 지도와 캐릭터 크기를 따로 계산 — 핀치 · −/+ 로 지도만 확대 · 축소하고
@@ -32,7 +32,7 @@ type Props = { town: Town; look: Look; name: string; level: number; ride: Ride; 
  * 두 손가락이 닿으면 걷기 입력은 멈춤. 카메라는 늦게 따라오며 걷는 쪽을 조금 앞서 보여 줌.
  * 그림은 귀여운 2D MMORPG 풍(잔디 · 자갈길 · 모래사장 · 나무 숲, 머리 위 이름표, 구역 이름 띠).
  */
-export default function FlatStage2D({ town, look, name, level, ride, door, onNear, onMeters, children }: Props) {
+export default function FlatStage2D({ town, look, name, level, ride, door, onNear, onMeters, pins, children }: Props) {
   const stroll = town.stroll;
   const start = useMemo(() => startOf(town), [town]);
   const box = useRef<HTMLElement>(null);
@@ -40,7 +40,6 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
   const hero = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
-  const zones = useMemo(() => zonesOf(town), [town]);
   const boxes = useMemo(() => town.bldgs.map((b) => bbox(b.p)), [town]);
   const dot = useRef<SVGCircleElement>(null);
   const pos = useRef(start);
@@ -64,7 +63,6 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
   const [sit, setSit] = useState(false);
   const [benchNear, setBenchNear] = useState(false);
   const [win, setWin] = useState<Win>({ x0: start.x - 900, y0: start.y - 900, x1: start.x + 900, y1: start.y + 900 });
-  const [zone, setZone] = useState<string | null>(null);
   const [sc, setSc] = useState(bucketOf(Z0));
   const scRef = useRef(sc);
   useEffect(() => {
@@ -86,7 +84,7 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
     let stuck = 0;
     if (hero.current) hero.current.style.transformOrigin = "40px 76px";
     if (ghost.current) Object.assign(ghost.current.style, { transformOrigin: "40px 76px", display: "none" });
-    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, near: false, bench: false, far: false, ghost: false, face: 1, zq: Z0, win: "", zone: "" };
+    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, near: false, bench: false, far: false, ghost: false, face: 1, zq: Z0, win: "" };
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -156,8 +154,6 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
       // 그릴 나무 · 장식 범위: 카메라가 400단위 칸을 넘거나 배율이 바뀔 때만 다시
       const wk = `${Math.floor(c.x / 400)},${Math.floor(c.y / 400)},${Math.round(Math.log(z) * 4)}`;
       if (wk !== seen.win) setWin(((seen.win = wk), { x0: c.x - 500, y0: c.y - 400, x1: c.x + W / z + 500, y1: c.y + H / z + 600 }));
-      const zn = zoneAt(zones, x, y, 90 * town.upm) ?? "";
-      if (zn !== seen.zone) setZone((seen.zone = zn) || null);
       // 건물 뒤로 들어갔을 때만 흐린 캐릭터를 위에 한 번 더(평소엔 하나만)
       const hidden = boxes.some(([x0, , x1, base]) => x > x0 - 10 && x < x1 + 10 && y < base && y > base - 260);
       if (hidden !== seen.ghost && ghost.current) ghost.current.style.display = (seen.ghost = hidden) ? "" : "none";
@@ -179,7 +175,7 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sitDown · pinch 는 ref 만 씀
-  }, [town, read, stroll, zones, boxes]);
+  }, [town, read, stroll, boxes]);
 
   /** 톡 누르면 그곳까지 걸어감(건물을 누르면 그 앞까지, 벤치를 누르면 가서 앉음). 핀치 직후 · 위 알약 · 버튼(자식)에서 올라온 클릭은 무시 */
   const tap = (e: React.MouseEvent) => {
@@ -226,10 +222,10 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
           <NameTags town={town} z={zq} />
           <HeroTag at={tag} name={name} level={level} />
           <Hero ghost at={ghost} look={look} back={back} lean={lean} motion="idle-wait" vehicle={vehicle} />
+          {pins}
         </div>
       </div>
       <StickRing stick={stick} />
-      <ZoneBanner zone={zone} region={town.region ?? "영도"} />
       {stroll && (benchNear || sit) && (
         <MapButton className="bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-surface/90 px-5 text-body font-bold" onTap={() => (sit ? setSit((sitRef.current = false)) : sitDown())}>
           {sit ? "일어나기" : "잠깐 앉기"}

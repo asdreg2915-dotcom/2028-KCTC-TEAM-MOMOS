@@ -29,14 +29,20 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
     await p.getByRole("button", { name: new RegExp(name) }).first().click();
     await p.waitForTimeout(2500);
     const tag = `rpg${i + 1}`;
-    await p.getByRole("radio", { name: "걷기" }).click();
+    // 처음 들어설 때 마을 이름이 떠 있음(1-기본) → 사라진 뒤 아이템 칸을 열어 둔 모습(0-아이템)
     await p.screenshot({ path: `${PRE}/${tag}-1-기본.png` });
+    await p.waitForTimeout(2000);
+    await p.getByRole("button", { name: /이동수단/ }).click();
+    await p.waitForTimeout(700);
+    await p.screenshot({ path: `${PRE}/${tag}-0-아이템.png` });
+    await p.getByRole("button", { name: "걷기", exact: false }).first().click();
     for (let k = 0; k < 9; k++) await p.getByRole("button", { name: "축소" }).click();
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${PRE}/${tag}-2-축소.png` });
     for (let k = 0; k < 9; k++) await p.getByRole("button", { name: "확대" }).click();
     await p.waitForTimeout(1500);
-    await p.getByRole("radio", { name: i % 2 ? "킥보드" : "자전거" }).click();
+    await p.getByRole("button", { name: /이동수단/ }).click();
+    await p.getByRole("button", { name: i % 2 ? "킥보드" : "자전거" }).click();
     const box = await stage.boundingBox();
     const f0 = await feet();
     const cx = box.x + box.width / 2;

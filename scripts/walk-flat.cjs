@@ -144,11 +144,11 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   log("돌아온 거리(m)", (await state()).m);
   const enter = p.getByRole("button", { name: "로스터리 들어가기" });
   log("가게 앞 들어가기 버튼", await enter.isVisible());
-  await enter.click();
+  await enter.click({ force: true });
   await p.waitForTimeout(1200);
   const exit = p.getByRole("button", { name: "밖으로 나가기" });
   log("안: 나가기 버튼", await exit.isVisible());
-  await exit.click();
+  await exit.click({ force: true });
   await p.waitForTimeout(1500);
   const s4 = await state();
   log("나온 뒤 = 로스터리 앞", Math.hypot(s4.hx - s0.hx, s4.hy - s0.hy) < 5);

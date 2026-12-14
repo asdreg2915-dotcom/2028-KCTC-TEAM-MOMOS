@@ -673,3 +673,44 @@ html.rot-270 body {
     animation: none;
   }
 }
+
+/* 산책: 문 · 카운터 · NPC 앞에 뜨는 말풍선 버튼이 둥실 */
+.prompt-bob {
+  animation: prompt-bob 1.6s ease-in-out infinite;
+}
+@keyframes prompt-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+/* 산책: 장소에 처음 들어설 때 마을 이름이 떠올랐다 사라짐(3.6초) */
+.place-title {
+  animation: place-title 3.6s ease-out both;
+}
+@keyframes place-title {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-bob {
+    animation: none;
+  }
+}

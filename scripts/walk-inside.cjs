@@ -29,7 +29,7 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   };
   const shot = (name) => p.screenshot({ path: `${PRE}/${TAG}-${name}.png` });
   await shot("1-가게앞");
-  await p.getByRole("button", { name: "로스터리 들어가기" }).click();
+  await p.getByRole("button", { name: "로스터리 들어가기" }).click({ force: true });
   await p.waitForTimeout(900);
   await shot("2-입구");
   console.log("들어가자마자 나가기 버튼:", await p.getByRole("button", { name: "밖으로 나가기" }).isVisible());
@@ -37,10 +37,10 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await p.waitForTimeout(300);
   await shot("3-로스팅");
   // 커피 바: 다시 들어가 입구에서 곧장 위로(키보드)
-  await p.getByRole("button", { name: "밖으로 나가기" }).click().catch(() => {});
+  await p.getByRole("button", { name: "밖으로 나가기" }).click({ force: true }).catch(() => {});
   await p.reload();
   await p.waitForTimeout(1800);
-  await p.getByRole("button", { name: "로스터리 들어가기" }).click();
+  await p.getByRole("button", { name: "로스터리 들어가기" }).click({ force: true });
   await p.waitForTimeout(600);
   await p.locator("section[aria-label*='산책 지도']").focus().catch(() => {});
   await p.keyboard.down("ArrowUp");
@@ -50,9 +50,9 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await shot("4-커피바");
   await p.reload();
   await p.waitForTimeout(1800);
-  await p.getByRole("button", { name: "로스터리 들어가기" }).click();
+  await p.getByRole("button", { name: "로스터리 들어가기" }).click({ force: true });
   await p.waitForTimeout(600);
-  await p.getByRole("button", { name: "밖으로 나가기" }).click();
+  await p.getByRole("button", { name: "밖으로 나가기" }).click({ force: true });
   await p.waitForTimeout(800);
   console.log("나가면 다시 가게 앞:", await p.getByRole("button", { name: "로스터리 들어가기" }).isVisible());
   await b.close();

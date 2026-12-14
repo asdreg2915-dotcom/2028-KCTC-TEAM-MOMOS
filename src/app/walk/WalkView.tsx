@@ -16,12 +16,14 @@ import { finishedCount, levelOf } from "@/lib/progress";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
-import { BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
+import { BAR, BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
 import { CafeCtx } from "@/components/walk/interior/cafe";
 import OrderSheet from "@/components/walk/interior/OrderSheet";
 import { useCafe } from "@/components/walk/interior/useCafe";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
 import { type Ride, RIDES } from "@/lib/walk/ride";
+import { PlaceTitle, RideSlot, WorldPrompt } from "@/components/walk/WalkHud";
+import { artHeight } from "@/components/walk/town/flat/Landmarks";
 
 /** 안으로 들어갈 수 있는 가게(지금은 영도 로스터리) */
 const ENTER: Record<string, string> = { yeongdo: "로스터리 들어가기" };
@@ -153,13 +155,22 @@ export default function WalkView() {
     </div>
   );
 
-  /** 입구 앞에서만 뜨는 들어가기 · 나가기 */
-  const doorBtn = (label: string, on: () => void) => (
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 flex pr-32 pl-3" onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" className="fx-rise pointer-events-auto h-12 rounded-full bg-accent px-5 text-body font-semibold whitespace-nowrap text-on-accent" onClick={on}>
-        {label}
-      </button>
-    </div>
+  /** 문 · 카운터 앞에서만 그 자리 위에 뜨는 말풍선(목록이 열려 있으면 숨김) */
+  const prompt = (show: boolean, at: [number, number], label: string, icon: "door" | "cup", on: () => void) =>
+    show && !pick && !viewOpen ? <WorldPrompt x={at[0]} y={at[1]} label={label} icon={<Icon name={icon} className="size-5" />} onTap={on} /> : null;
+  /** 가게 문 앞(건물 앞벽 아래쪽 가운데) */
+  const doorAt = (t: Town | null): [number, number] => {
+    const b = t?.bldgs.find((x) => x.k === "momos");
+    if (!b) return [0, 0];
+    const [x0, , x1, base] = bbox(b.p);
+    return [(x0 + x1) / 2, base - Math.min(60, artHeight(b) * 0.3)];
+  };
+  const allowed = inside || mode === "3d" ? RIDES.slice(0, 2).map((r) => r.key) : RIDES.map((r) => r.key);
+  const ride = allowed.includes(speed) ? speed : speed === "walk" ? "walk" : "run";
+  const slot = <RideSlot look={look} value={ride} allowed={allowed} onPick={setSpeed} />;
+  const momosName = (flat ?? town)?.bldgs.find((b) => b.k === "momos")?.n;
+  const title = mode !== "photo" && town?.id === place.id && (
+    <PlaceTitle key={`${place.id}-${inside}`} region={inside ? "영도" : ((flat ?? town)?.region ?? place.name)} title={inside ? "모모스 로스터리 안" : (momosName ?? place.name)} />
   );
 
   return (
@@ -174,32 +185,35 @@ export default function WalkView() {
         <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
       ) : inside ? (
         <CafeCtx.Provider value={cafe}>
-          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={speed === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE]} face={served} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); if (!(n && i === 1)) setMenu(false); }} onMeters={setMeters}>
+          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={ride === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE]} face={served} pins={<>{prompt(near, [(DOOR[0] + DOOR[1]) / 2, ROOM_H - 150], "밖으로 나가기", "door", () => go(false))}{prompt(atBar && !busy && !menu, [BAR.x + 110, BAR.y + 20], held ? "한 잔 더 주문하기" : "주문하기", "cup", () => setMenu(true))}</>} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); if (!(n && i === 1)) setMenu(false); }} onMeters={setMeters}>
             {top(meters)}
-            {near && !pick && !viewOpen && doorBtn("밖으로 나가기", () => go(false))}
-            {atBar && !busy && !menu && !pick && !viewOpen && doorBtn(held ? "한 잔 더 주문하기" : "주문하기", () => setMenu(true))}
+            {title}
+            {slot}
             {menu && <OrderSheet onPick={(d) => { order(d); setMenu(false); }} onClose={() => setMenu(false)} />}
           </TownStage2D>
         </CafeCtx.Provider>
       ) : mode !== "3d" && flat ? (
-        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={speed} door={flatDoor} onNear={setNear} onMeters={setMeters}>
+        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={ride} door={flatDoor} onNear={setNear} onMeters={setMeters} pins={prompt(near, doorAt(flat), ENTER[place.id], "door", () => go(true))}>
           {top(meters)}
-          {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
+          {title}
+          {slot}
         </FlatStage2D>
       ) : mode !== "3d" ? (
-        <TownStage2D key={place.id} town={town} look={look} run={speed !== "walk"} door={door} onNear={setNear} onMeters={setMeters}>
+        <TownStage2D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={setMeters} pins={prompt(near, doorAt(town), ENTER[place.id], "door", () => go(true))}>
           {top(meters)}
-          {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
+          {title}
+          {slot}
         </TownStage2D>
       ) : (
-        <TownStage3D key={place.id} town={town} look={look} run={speed !== "walk"} door={door} onNear={setNear} onMeters={setMeters}>
+        <TownStage3D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={setMeters} pin={prompt(near, [0, 0], ENTER[place.id], "door", () => go(true))}>
           {top(meters)}
-          {near && !pick && !viewOpen && doorBtn(ENTER[place.id], () => go(true))}
+          {title}
+          {slot}
         </TownStage3D>
       )}
 
       {mode !== "photo" && town?.src && !inside && <p className="text-cap text-sub">{credit((mode === "2d" && flat ? flat : town).src)}</p>}
-      {mode === "photo" ? <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong /> : <Segmented label="속도" items={inside || mode === "3d" ? RIDES.slice(0, 2) : RIDES} value={inside ? (speed === "run" ? "run" : "walk") : mode === "3d" && speed !== "walk" ? "run" : speed} onChange={setSpeed} strong />}
+      {mode === "photo" && <Segmented label="속도" items={PACES} value={pace} onChange={setPace} strong />}
     </main>
   );
 }

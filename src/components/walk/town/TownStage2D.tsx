@@ -40,9 +40,9 @@ const SEAT = 18;
  */
 type Zone = { box: bbox4; near: number };
 /** door 가 여럿이면(실내: 나가는 곳 · 커피 바) onNear(가까운가, 몇 번째) */
-type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; children?: ReactNode };
+type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; pins?: ReactNode; children?: ReactNode };
 
-export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, children }: Props) {
+export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, pins, children }: Props) {
   const [close, setClose] = useState(false);
   const [tapped, setTapped] = useState(-1);
   const zoom = !interior && close ? CLOSE : baseZoom;
@@ -146,7 +146,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
       const seat = stroll && sitRef.current ? stroll.bench.look : null;
       const c = stroll ? moveCam(camS.current, { x, y, vx, vy, dt, zoom: seat ? zoom * 0.8 : zoom, view, size: [town.w, town.h], peek: nextRoutePoint(stroll, x, y), seat }) : fixedCam(x, y, zoom, view, [town.w, town.h]);
       camAt.current = c;
-      if (cam.current) cam.current.style.transform = `scale(${c.z}) translate3d(${-c.x}px, ${-c.y}px, 0)`;
+      if (cam.current) [cam.current.style.transform] = [`scale(${c.z}) translate3d(${-c.x}px, ${-c.y}px, 0)`, cam.current.style.setProperty("--ls", String(1 / c.z))];
       const at = `translate3d(${x - 40}px, ${y - 76}px, 0)`;
       if (hero.current) hero.current.style.transform = at;
       if (ghost.current) ghost.current.style.transform = at;
@@ -230,7 +230,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
           <Labels labels={names} />
           {(town.marks ?? []).filter((m) => m.st).map((m) => <Station key={m.t} x={m.x} y={m.y} name={m.t} />)}
         </svg>
-        {!sit && <Hero ghost at={ghost} look={look} back={back} lean={lean} motion={motion} />}
+        {!sit && <Hero ghost at={ghost} look={look} back={back} lean={lean} motion={motion} />}{pins}
       </div>
       <StickRing stick={stick} />
       {stroll && (benchNear || sit) && (
