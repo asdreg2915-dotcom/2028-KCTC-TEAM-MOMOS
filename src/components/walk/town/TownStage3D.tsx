@@ -40,9 +40,11 @@ type Props = {
   children?: ReactNode;
   /** 캐릭터 머리 위에 띄울 말풍선(들어가기 등) */
   pin?: ReactNode;
+  /** 캐릭터를 누르면(이동수단 고르기) */
+  onHero?: () => void;
 };
 
-export default function TownStage3D({ town, look, run, door, onNear, onMeters, pin, children }: Props) {
+export default function TownStage3D({ town, look, run, door, onNear, onMeters, pin, onHero, children }: Props) {
   const box = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dot = useRef<SVGCircleElement>(null);
@@ -157,7 +159,7 @@ export default function TownStage3D({ town, look, run, door, onNear, onMeters, p
       <canvas ref={canvas} className="absolute inset-0 size-full" aria-hidden />
       {failed && <p className="absolute inset-x-4 top-1/2 rounded-card bg-surface p-4 text-center text-cap text-sub">이 기기에서는 3D 를 그릴 수 없어요. 2D 지도로 걸어 주세요.</p>}
       <div ref={hero} className="pointer-events-none absolute top-0 left-0 flex w-24 flex-col items-center">
-        <div className="relative z-10 transition-transform duration-300 ease-out" style={{ transform: `rotate(${lean}deg)` }}>
+        <div className="pointer-events-auto relative z-10 transition-transform duration-300 ease-out" style={{ transform: `rotate(${lean}deg)` }} onClick={onHero}>
           <div className={`idle ${motion}`}>
             <Mascot look={look} back={back} className="size-24" />
           </div>

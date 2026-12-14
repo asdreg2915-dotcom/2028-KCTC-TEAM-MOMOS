@@ -48,6 +48,9 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await p.keyboard.up("ArrowUp");
   await p.waitForTimeout(300);
   await shot("4-커피바");
+  await p.getByRole("button", { name: "주문하기" }).click({ force: true });
+  await p.waitForTimeout(500);
+  await shot("5-주문");
   await p.reload();
   await p.waitForTimeout(1800);
   await p.getByRole("button", { name: "로스터리 들어가기" }).click({ force: true });

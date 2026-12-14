@@ -1,3 +1,4 @@
+import Icon from "@/components/Icon";
 import type { ReactNode, RefObject } from "react";
 import Mascot from "@/components/shelf/Mascot";
 import RideArt from "./Ride";
@@ -38,7 +39,7 @@ export function Hero({ at, look, back, lean, motion, ghost, vehicle }: { at: Ref
   const mo = vehicle ? (vehicle.spin ? "ride-roll" : "idle-wait") : motion;
   if (ghost)
     return (
-      <div ref={at} className="absolute top-0 left-0 w-20 opacity-35" aria-hidden>
+      <div ref={at} className="absolute top-0 left-0 w-20 opacity-35 will-change-transform" aria-hidden>
         {vehicle && <RideArt {...vehicle} />}
         <div className={`idle ${mo}`} style={{ transform: `translateY(${lift}px) rotate(${vehicle ? 0 : lean}deg)` }}>
           <Mascot look={look} back={back} className="size-20" />
@@ -46,7 +47,7 @@ export function Hero({ at, look, back, lean, motion, ghost, vehicle }: { at: Ref
       </div>
     );
   return (
-    <div ref={at} className="absolute top-0 left-0 w-20">
+    <div ref={at} className="absolute top-0 left-0 w-20 will-change-transform">
       {/* 발 바로 밑 작은 타원 그림자(발 = 위치 기준점, 그림 아래 5%) */}
       <div className={`idle-shadow ${motion} absolute top-18 left-5 h-2 w-10 rounded-full bg-text/20`} />
       {vehicle && <RideArt {...vehicle} />}
@@ -88,4 +89,18 @@ export function around<T extends Item>(all: T[], chunk: number[], size: number) 
   const cx = (chunk[0] + 0.5) * size;
   const cy = (chunk[1] + 0.5) * size;
   return all.filter((it) => it.base[2] > cx - vw && it.base[0] < cx + vw && it.base[3] > cy - vh && it.base[1] < cy + vh);
+}
+
+/** 오른쪽 아래 확대 · 축소 단추 둘(지도 배율에 f 를 곱함) */
+export function ZoomPair({ onZoom }: { onZoom: (f: number) => void }) {
+  return (
+    <>
+      <MapButton className="right-3 bottom-28 w-11 bg-surface/80 text-sub" label="확대" onTap={() => onZoom(1.4)}>
+        <Icon name="plus" className="size-5" />
+      </MapButton>
+      <MapButton className="right-3 bottom-16 w-11 bg-surface/80 text-sub" label="축소" onTap={() => onZoom(1 / 1.4)}>
+        <Icon name="minus" className="size-5" />
+      </MapButton>
+    </>
+  );
 }

@@ -714,3 +714,65 @@ html.rot-270 body {
     animation: none;
   }
 }
+/* 산책: 캐릭터를 누르면 이동수단 단추가 머리 위로 톡톡 펼쳐짐 */
+.ring-pop {
+  animation: ring-pop 0.28s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes ring-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* 산책: 문턱(포털) — 바닥 빛이 숨 쉬듯, 화살표가 들어가는 쪽으로 솟으며 사라짐 */
+.portal-glow {
+  animation: portal-glow 1.8s ease-in-out infinite;
+}
+@keyframes portal-glow {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+.portal-rise {
+  animation: portal-rise 1.2s ease-out infinite;
+}
+@keyframes portal-rise {
+  from {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+/* 산책: 말 걸 수 있는 NPC 표시가 가까이 오면 퍼지는 빛 */
+.mark-ping {
+  animation: mark-ping 1.4s ease-out infinite;
+}
+@keyframes mark-ping {
+  from {
+    opacity: 0.7;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-pop,
+  .portal-glow,
+  .portal-rise,
+  .mark-ping {
+    animation: none;
+  }
+}

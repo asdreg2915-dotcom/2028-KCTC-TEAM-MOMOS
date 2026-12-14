@@ -87,6 +87,17 @@ function Lamp({ x, y }: { x: number; y: number }) {
  */
 type Item = { y: number; el: React.ReactNode };
 
+/** 캐릭터 앞뒤를 가르는 발 줄들(건물 · 나무 · 장식 · 소품의 y, 정렬): 캐릭터가 이 중 하나를 넘을 때만 다시 그리면 됨 */
+export function floraYs(town: Town, win: Win, extra: Item[]) {
+  const ys = extra.map((t) => t.y);
+  const inWin = (x: number, y: number) => x > win.x0 && x < win.x1 && y > win.y0 && y < win.y1;
+  for (let i = 0; i < town.trees.length; i += 2) if (inWin(town.trees[i], town.trees[i + 1])) ys.push(town.trees[i + 1]);
+  const d = town.deco ?? [];
+  for (let i = 0; i < d.length; i += 3) if (inWin(d[i], d[i + 1])) ys.push(d[i + 1]);
+  for (const q of town.props) if (inWin(q.x, q.y)) ys.push(q.y);
+  return ys.sort((a, b) => a - b);
+}
+
 export const Flora = memo(function Flora({ town, win, far, side, heroY, extra }: { town: Town; win: Win; far: boolean; side: "behind" | "ahead"; heroY: number; extra: Item[] }) {
   const inWin = (x: number, y: number) => x > win.x0 && x < win.x1 && y > win.y0 && y < win.y1;
   const pick = (y: number) => (side === "behind" ? y <= heroY : y > heroY);

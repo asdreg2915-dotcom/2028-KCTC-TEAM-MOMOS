@@ -22,8 +22,7 @@ import OrderSheet from "@/components/walk/interior/OrderSheet";
 import { useCafe } from "@/components/walk/interior/useCafe";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
 import { type Ride, RIDES } from "@/lib/walk/ride";
-import { PlaceTitle, RideSlot, WorldPrompt } from "@/components/walk/WalkHud";
-import { artHeight } from "@/components/walk/town/flat/Landmarks";
+import { DoorTag, NpcMark, PlaceTitle, Portal, RideRing } from "@/components/walk/WalkHud";
 
 /** 안으로 들어갈 수 있는 가게(지금은 영도 로스터리) */
 const ENTER: Record<string, string> = { yeongdo: "로스터리 들어가기" };
@@ -73,6 +72,7 @@ export default function WalkView() {
   const [viewOpen, setViewOpen] = useState(false);
   const [atBar, setAtBar] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [ring, setRing] = useState<[number, number] | null>(null);
   const { cafe, held, served, order, busy } = useCafe(inside && atBar);
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
@@ -155,19 +155,22 @@ export default function WalkView() {
     </div>
   );
 
-  /** 문 · 카운터 앞에서만 그 자리 위에 뜨는 말풍선(목록이 열려 있으면 숨김) */
-  const prompt = (show: boolean, at: [number, number], label: string, icon: "door" | "cup", on: () => void) =>
-    show && !pick && !viewOpen ? <WorldPrompt x={at[0]} y={at[1]} label={label} icon={<Icon name={icon} className="size-5" />} onTap={on} /> : null;
-  /** 가게 문 앞(건물 앞벽 아래쪽 가운데) */
-  const doorAt = (t: Town | null): [number, number] => {
-    const b = t?.bldgs.find((x) => x.k === "momos");
-    if (!b) return [0, 0];
+  /** 가게 입구 문턱(모모스 그림의 어두운 입구 앞 바닥) — 들어갈 수 있는 장소만 */
+  const portalOf = (t: Town | null) => {
+    const b = ENTER[place.id] ? t?.bldgs.find((x) => x.k === "momos") : undefined;
+    if (!b) return null;
     const [x0, , x1, base] = bbox(b.p);
-    return [(x0 + x1) / 2, base - Math.min(60, artHeight(b) * 0.3)];
+    return <Portal x={x0 + (x1 - x0) * 0.57} y={base + 16} near={near && !pick && !viewOpen} label={ENTER[place.id]} dir="up" tag="below" onTap={() => go(true)} />;
   };
   const allowed = inside || mode === "3d" ? RIDES.slice(0, 2).map((r) => r.key) : RIDES.map((r) => r.key);
   const ride = allowed.includes(speed) ? speed : speed === "walk" ? "walk" : "run";
-  const slot = <RideSlot look={look} value={ride} allowed={allowed} onPick={setSpeed} />;
+  /** 캐릭터를 누르면 머리 위로 이동수단 고리(다시 누르거나 걸으면 닫힘) */
+  const onHero = (x: number, y: number) => setRing(ring ? null : [x, y]);
+  const rideRing = ring && <RideRing x={ring[0]} y={ring[1]} look={look} value={ride} allowed={allowed} onPick={(r) => { setSpeed(r); setRing(null); }} />;
+  const moved = (m: number) => {
+    setMeters(m);
+    setRing(null);
+  };
   const momosName = (flat ?? town)?.bldgs.find((b) => b.k === "momos")?.n;
   const title = mode !== "photo" && town?.id === place.id && (
     <PlaceTitle key={`${place.id}-${inside}`} region={inside ? "영도" : ((flat ?? town)?.region ?? place.name)} title={inside ? "모모스 로스터리 안" : (momosName ?? place.name)} />
@@ -185,30 +188,33 @@ export default function WalkView() {
         <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
       ) : inside ? (
         <CafeCtx.Provider value={cafe}>
-          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={ride === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE]} face={served} pins={<>{prompt(near, [(DOOR[0] + DOOR[1]) / 2, ROOM_H - 150], "밖으로 나가기", "door", () => go(false))}{prompt(atBar && !busy && !menu, [BAR.x + 110, BAR.y + 20], held ? "한 잔 더 주문하기" : "주문하기", "cup", () => setMenu(true))}</>} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); if (!(n && i === 1)) setMenu(false); }} onMeters={setMeters}>
+          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={ride === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE]} face={served} onHero={onHero} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); }} onMeters={moved}
+            pins={
+              <>
+                <Portal x={(DOOR[0] + DOOR[1]) / 2} y={ROOM_H - 70} near={near && !pick && !viewOpen} label="밖으로 나가기" dir="down" onTap={() => go(false)} />
+                <NpcMark x={BAR.x + 132} y={BAR.y + BAR.h - 120} tagY={BAR.y + BAR.h - 74} name="바리스타" icon={<Icon name="cup" className="size-5" />} near={atBar} label={held ? "한 잔 더 주문하기" : "주문하기"} onTap={busy || menu ? undefined : () => setMenu(true)} />
+                {rideRing}
+              </>
+            }>
             {top(meters)}
             {title}
-            {slot}
             {menu && <OrderSheet onPick={(d) => { order(d); setMenu(false); }} onClose={() => setMenu(false)} />}
           </TownStage2D>
         </CafeCtx.Provider>
       ) : mode !== "3d" && flat ? (
-        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={ride} door={flatDoor} onNear={setNear} onMeters={setMeters} pins={prompt(near, doorAt(flat), ENTER[place.id], "door", () => go(true))}>
+        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={ride} door={flatDoor} onNear={setNear} onMeters={moved} onHero={onHero} pins={<>{portalOf(flat)}{rideRing}</>}>
           {top(meters)}
           {title}
-          {slot}
         </FlatStage2D>
       ) : mode !== "3d" ? (
-        <TownStage2D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={setMeters} pins={prompt(near, doorAt(town), ENTER[place.id], "door", () => go(true))}>
+        <TownStage2D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={moved} onHero={onHero} pins={<>{portalOf(town)}{rideRing}</>}>
           {top(meters)}
           {title}
-          {slot}
         </TownStage2D>
       ) : (
-        <TownStage3D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={setMeters} pin={prompt(near, [0, 0], ENTER[place.id], "door", () => go(true))}>
+        <TownStage3D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={moved} onHero={() => setRing(ring ? null : [0, 0])} pin={near && !pick && !viewOpen ? <DoorTag label={ENTER[place.id]} dir="up" onTap={() => go(true)} /> : ring ? <RideRing x={0} y={-20} look={look} value={ride} allowed={allowed} onPick={(r) => { setSpeed(r); setRing(null); }} /> : null}>
           {top(meters)}
           {title}
-          {slot}
         </TownStage3D>
       )}
 

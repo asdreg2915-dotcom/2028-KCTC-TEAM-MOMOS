@@ -52,3 +52,14 @@ export function followCam(c: Cam, s: Step) {
   c.x = Math.min(Math.max(c.x, 0), town.w - vw);
   c.y = Math.min(Math.max(c.y, 0), town.h - vh);
 }
+
+/** 정렬된 수 목록에서 y 이하인 것의 개수(이분 탐색) */
+export function rankOf(sp: number[], y: number) {
+  let k = 0;
+  for (let hi = sp.length; k < hi; ) {
+    const mid = (k + hi) >> 1;
+    if (sp[mid] <= y) k = mid + 1;
+    else hi = mid;
+  }
+  return k;
+}

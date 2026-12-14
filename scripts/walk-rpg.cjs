@@ -24,6 +24,15 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
     const r = document.querySelector("section[aria-label*='산책 지도'] .w-20")?.getBoundingClientRect();
     return r ? [Math.round(r.x + r.width / 2), Math.round(r.bottom)] : null;
   });
+  // 캐릭터(발 위 몸통 가운데)를 톡 → 머리 위 이동수단 고리
+  const tapHero = async () => {
+    const r = await p.evaluate(() => {
+      const b = document.querySelector("section[aria-label*='산책 지도'] .w-20")?.getBoundingClientRect();
+      return b && [b.x + b.width / 2, b.y + b.height * 0.55];
+    });
+    await p.mouse.click(r[0], r[1]);
+    await p.waitForTimeout(600);
+  };
   for (const [i, name] of NAMES.entries()) {
     await p.getByRole("button", { name: /장소 고르기/ }).click();
     await p.getByRole("button", { name: new RegExp(name) }).first().click();
@@ -32,17 +41,16 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
     // 처음 들어설 때 마을 이름이 떠 있음(1-기본) → 사라진 뒤 아이템 칸을 열어 둔 모습(0-아이템)
     await p.screenshot({ path: `${PRE}/${tag}-1-기본.png` });
     await p.waitForTimeout(2000);
-    await p.getByRole("button", { name: /이동수단/ }).click();
-    await p.waitForTimeout(700);
-    await p.screenshot({ path: `${PRE}/${tag}-0-아이템.png` });
-    await p.getByRole("button", { name: "걷기", exact: false }).first().click();
+    await tapHero();
+    await p.screenshot({ path: `${PRE}/${tag}-0-고리.png` });
+    await p.getByRole("button", { name: "걷기", exact: true }).click({ force: true });
     for (let k = 0; k < 9; k++) await p.getByRole("button", { name: "축소" }).click();
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${PRE}/${tag}-2-축소.png` });
     for (let k = 0; k < 9; k++) await p.getByRole("button", { name: "확대" }).click();
     await p.waitForTimeout(1500);
-    await p.getByRole("button", { name: /이동수단/ }).click();
-    await p.getByRole("button", { name: i % 2 ? "킥보드" : "자전거" }).click();
+    await tapHero();
+    await p.getByRole("button", { name: i % 2 ? "킥보드" : "자전거", exact: true }).click({ force: true });
     const box = await stage.boundingBox();
     const f0 = await feet();
     const cx = box.x + box.width / 2;

@@ -1,30 +1,29 @@
 "use client";
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import Icon from "@/components/Icon";
 import type { Look } from "@/lib/shelf/look.ts";
 import { findPath } from "@/lib/walk/stroll";
 import { bbox, startOf, type Town, townStep } from "@/lib/walk/town";
 import { StickRing, useStick } from "../../useStick";
-import { type bbox4, Hero, MapButton } from "../stage2dParts";
+import { type bbox4, Hero, MapButton, ZoomPair } from "../stage2dParts";
 import { BackBench, DestRing } from "../StrollGround";
 import { pathDir } from "../strollMove";
 import { TownMiniMap } from "../TownGround";
 import { type Ride, RIDE_SPEED, vehicleOf } from "@/lib/walk/ride";
-import { Flora, type Win } from "./Flora";
+import { Flora, floraYs, type Win } from "./Flora";
 import { RpgGround } from "./RpgGround";
 import { HeroTag } from "./rpgHud";
 import { NameTags } from "./NameTags";
 import { visibleBldgs } from "./Landmarks";
 import { mergePointers, usePinch } from "./usePinch";
-import { bucketOf, type Cam, charPx, clampZ, FAR, followCam, Z0 } from "./flatCam";
+import { bucketOf, type Cam, charPx, clampZ, FAR, followCam, rankOf, Z0 } from "./flatCam";
 
 /** 탭한 길을 걸어갈 때 걷기 빠르기에 곱하는 값(여유 있게) */
 const PACE = 0.75;
 const BENCH_NEAR = 90;
 const SEAT = 18;
 
-type Props = { town: Town; look: Look; name: string; level: number; ride: Ride; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; pins?: ReactNode; children?: ReactNode };
+type Props = { town: Town; look: Look; name: string; level: number; ride: Ride; door?: { box: bbox4; near: number }; onNear?: (near: boolean) => void; onMeters: (m: number) => void; pins?: ReactNode; onHero?: (x: number, y: number) => void; children?: ReactNode };
 
 /**
  * 영도 2D 랜드마크 지도(town.style = "flat"): 지도와 캐릭터 크기를 따로 계산 — 핀치 · −/+ 로 지도만 확대 · 축소하고
@@ -32,7 +31,7 @@ type Props = { town: Town; look: Look; name: string; level: number; ride: Ride; 
  * 두 손가락이 닿으면 걷기 입력은 멈춤. 카메라는 늦게 따라오며 걷는 쪽을 조금 앞서 보여 줌.
  * 그림은 귀여운 2D MMORPG 풍(잔디 · 자갈길 · 모래사장 · 나무 숲, 머리 위 이름표, 구역 이름 띠).
  */
-export default function FlatStage2D({ town, look, name, level, ride, door, onNear, onMeters, pins, children }: Props) {
+export default function FlatStage2D({ town, look, name, level, ride, door, onNear, onMeters, pins, onHero, children }: Props) {
   const stroll = town.stroll;
   const start = useMemo(() => startOf(town), [town]);
   const box = useRef<HTMLElement>(null);
@@ -50,6 +49,7 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
   const sitRef = useRef(false);
   const downAt = useRef({ x: 0, y: 0, ok: true });
   const live = useRef({ ride, onMeters, onNear, door });
+  const splitRef = useRef<number[]>([]);
   const { read, stick, handlers } = useStick();
   const pinch = usePinch((f) => (zoomTo.current = clampZ(zoomTo.current * f)));
   const [heroY, setHeroY] = useState(start.y);
@@ -84,7 +84,7 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
     let stuck = 0;
     if (hero.current) hero.current.style.transformOrigin = "40px 76px";
     if (ghost.current) Object.assign(ghost.current.style, { transformOrigin: "40px 76px", display: "none" });
-    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, near: false, bench: false, far: false, ghost: false, face: 1, zq: Z0, win: "" };
+    const seen = { y: -1, moving: false, back: true, lean: 0, m: 0, near: false, bench: false, far: false, ghost: false, face: 1, zq: Z0, win: "", mt: 0, k: -1, sp: [] as number[] };
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -159,8 +159,10 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
       if (hidden !== seen.ghost && ghost.current) ghost.current.style.display = (seen.ghost = hidden) ? "" : "none";
       dot.current?.setAttribute("cx", String(x));
       dot.current?.setAttribute("cy", String(y));
-      const ry = Math.round(y);
-      if (ry !== seen.y) setHeroY((seen.y = ry));
+      // 앞뒤 나누기는 캐릭터가 물건(건물 · 나무 · 소품)의 발 줄을 넘을 때만 다시 그림(매 프레임 다시 그리면 폰에서 버벅임)
+      const sp = splitRef.current;
+      const k = rankOf(sp, y);
+      if (k !== seen.k || sp !== seen.sp) [seen.k, seen.sp] = [k, sp, setHeroY(Math.round(y))];
       if (z < FAR !== seen.far) setFar((seen.far = z < FAR));
       if (Math.abs(Math.log(z / seen.zq)) > 0.12) setZq((seen.zq = z));
       const d = live.current.door;
@@ -169,14 +171,14 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
       const bn = !!stroll && Math.hypot(x - stroll.bench.x, y - stroll.bench.y) < BENCH_NEAR;
       if (bn !== seen.bench) setBenchNear((seen.bench = bn));
       const m = Math.floor(dist / town.upm);
-      if (m !== seen.m) live.current.onMeters((seen.m = m));
+      // 이동 거리는 0.3초마다만 알림(위 화면 전체가 다시 그려지지 않게)
+      if (m !== seen.m && now - seen.mt > 300) [seen.mt] = [now, live.current.onMeters((seen.m = m))];
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sitDown · pinch 는 ref 만 씀
   }, [town, read, stroll, boxes]);
-
   /** 톡 누르면 그곳까지 걸어감(건물을 누르면 그 앞까지, 벤치를 누르면 가서 앉음). 핀치 직후 · 위 알약 · 버튼(자식)에서 올라온 클릭은 무시 */
   const tap = (e: React.MouseEvent) => {
     if (e.target !== e.currentTarget || !downAt.current.ok || Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 8) return;
@@ -184,6 +186,9 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
     if (!r) return;
     const c = view.current;
     const [wx, wy] = [(e.clientX - r.left) / c.z + c.x, (e.clientY - r.top) / c.z + c.y];
+    // 캐릭터를 누르면 이동수단 고르기(화면에서 캐릭터 그림 크기만큼)
+    const hp = charPx(c.z) / c.z;
+    if (Math.abs(wx - pos.current.x) < hp * 0.6 && wy > pos.current.y - hp * 1.1 && wy < pos.current.y + 10 / c.z) return onHero?.(pos.current.x, pos.current.y);
     const toBench = !!stroll && Math.hypot(wx - stroll.bench.x, wy - (stroll.bench.y - 20)) < 70;
     const goal = toBench && stroll ? { x: stroll.bench.x, y: stroll.bench.y + 14 } : { x: wx, y: wy };
     const way = findPath(town, pos.current, goal);
@@ -196,8 +201,14 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
   const ev = mergePointers(pinch, handlers, downAt);
   const zoomBy = (f: number) => (zoomTo.current = clampZ(zoomTo.current * f));
   const layer = { width: "100%", height: "100%", viewBox: `0 0 ${town.w} ${town.h}` };
-  const bench = stroll && { y: stroll.bench.y, el: <BackBench key="bench" x={stroll.bench.x} y={stroll.bench.y} /> };
-  const things = [...visibleBldgs(town, boxes, win, far), ...(bench ? [bench] : [])];
+  const things = useMemo(() => {
+    const bn = stroll && { y: stroll.bench.y, el: <BackBench key="bench" x={stroll.bench.x} y={stroll.bench.y} /> };
+    return [...visibleBldgs(town, boxes, win, far), ...(bn ? [bn] : [])];
+  }, [town, boxes, win, far, stroll]);
+  const splits = useMemo(() => floraYs(town, win, things), [things, town, win]);
+  useEffect(() => {
+    splitRef.current = splits;
+  }, [splits]);
   const behind = things.filter((t) => t.y <= heroY);
   const ahead = things.filter((t) => t.y > heroY);
   const flora = { town, win, far, heroY };
@@ -231,12 +242,7 @@ export default function FlatStage2D({ town, look, name, level, ride, door, onNea
           {sit ? "일어나기" : "잠깐 앉기"}
         </MapButton>
       )}
-      <MapButton className="right-3 bottom-28 w-11 bg-surface/80 text-sub" label="확대" onTap={() => zoomBy(1.4)}>
-        <Icon name="plus" className="size-5" />
-      </MapButton>
-      <MapButton className="right-3 bottom-16 w-11 bg-surface/80 text-sub" label="축소" onTap={() => zoomBy(1 / 1.4)}>
-        <Icon name="minus" className="size-5" />
-      </MapButton>
+      <ZoomPair onZoom={zoomBy} />
       <TownMiniMap town={town} dot={dot} />
       {children}
     </section>

@@ -40,9 +40,9 @@ const SEAT = 18;
  */
 type Zone = { box: bbox4; near: number };
 /** door 가 여럿이면(실내: 나가는 곳 · 커피 바) onNear(가까운가, 몇 번째) */
-type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; pins?: ReactNode; children?: ReactNode };
+type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; pins?: ReactNode; onHero?: (x: number, y: number) => void; children?: ReactNode };
 
-export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, pins, children }: Props) {
+export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, pins, onHero, children }: Props) {
   const [close, setClose] = useState(false);
   const [tapped, setTapped] = useState(-1);
   const zoom = !interior && close ? CLOSE : baseZoom;
@@ -82,11 +82,9 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   useEffect(() => {
     [runRef.current, meterCb.current, nearCb.current, doorRef.current, sitRef.current] = [run, onMeters, onNear, door, sit];
   });
-
   const visible = useMemo(() => around(all, chunk, CHUNK), [all, chunk]);
   const front = visible.findIndex((it) => it.y > heroY);
   const split = front < 0 ? visible.length : front;
-
   /** 벤치에 앉기: 등받이 뒤(물 쪽)로 들어가 물을 바라봄 */
   const sitDown = () => {
     if (!stroll) return;
@@ -188,11 +186,13 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   }, [tapped]);
   /** 끌지 않고 톡 누르면: 이름 있는 건물이면 이름 3초, 산책 코스에선 누른 곳까지 걸어감(벤치를 누르면 가서 앉음). 지도 위 알약 · 목록(자식)에서 올라온 클릭은 무시 */
   const tap = (e: React.MouseEvent) => {
-    if (interior || e.target !== e.currentTarget || Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 8) return;
     const r = box.current?.getBoundingClientRect();
-    if (!r) return;
+    if (!r || e.target !== e.currentTarget || Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 8) return;
     const c = camAt.current;
     const [wx, wy] = [(e.clientX - r.left) / c.z + c.x, (e.clientY - r.top) / c.z + c.y];
+    // 캐릭터를 누르면 이동수단 고르기(onHero), 실내는 그 밖의 톡 = 아무것도 안 함
+    if (Math.abs(wx - pos.current.x) < 40 && wy > pos.current.y - 84 && wy < pos.current.y + 10) return onHero?.(pos.current.x, pos.current.y);
+    if (interior) return;
     const hit = bldgAt(world, wx, wy);
     if (hit >= 0 && (world.bldgs[hit].s || world.bldgs[hit].n)) setTapped(hit);
     if (!stroll) return;

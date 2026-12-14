@@ -3,18 +3,20 @@
 import { type ReactNode, useEffect, useState } from "react";
 import Mascot from "@/components/shelf/Mascot";
 import type { Look } from "@/lib/shelf/look.ts";
-import { type Ride, RIDES, RIDE_SPEED, vehicleOf } from "@/lib/walk/ride";
+import { type Ride, RIDES, vehicleOf } from "@/lib/walk/ride";
 import RideArt from "./town/Ride";
 
 /** 누르는 것들이 아래 지도로 걷기 입력을 넘기지 않게 */
-const stop = { onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onClick: (e: React.MouseEvent) => e.stopPropagation() };
+const stop = { onPointerDown: (e: React.PointerEvent) => e.stopPropagation() };
+/** 지도 층 안에서 화면 크기를 늘 같게(부모가 --ls = 1 ÷ 배율) */
+const fixed = (x: number, y: number) => ({ left: x, top: y, scale: "var(--ls, 1)" });
 
-/** 캐릭터 + 탈것 작은 그림(아이템 칸 · 아이템 카드 공용) */
-function RideIcon({ look, ride, className }: { look: Look; ride: Ride; className: string }) {
+/** 캐릭터 + 탈것 작은 그림 */
+function RideIcon({ look, ride }: { look: Look; ride: Ride }) {
   const vk = vehicleOf(ride);
   return (
-    <span className={`relative block ${className}`} aria-hidden>
-      <span className="absolute inset-0 origin-top-left" style={{ scale: "var(--ri)" }}>
+    <span className="relative block size-10 overflow-visible" aria-hidden>
+      <span className="absolute top-0 left-0 size-20 origin-top-left scale-50">
         {vk && <RideArt kind={vk} face={1} spin={false} />}
         <span className="absolute inset-0" style={{ transform: `translateY(${vk === "bike" ? -12 : vk ? -6 : 0}px)` }}>
           <Mascot look={look} className="size-20" />
@@ -24,68 +26,98 @@ function RideIcon({ look, ride, className }: { look: Look; ride: Ride; className
   );
 }
 
-/** 빠르기 칸(걷기 1 · 달리기 2 · 킥보드 3 · 자전거 4) */
-const stars = (r: Ride) => [...Object.values(RIDE_SPEED)].sort((a, b) => a - b).indexOf(RIDE_SPEED[r]) + 1;
-
 /**
- * 이동수단 = 게임의 아이템 고르기(사용자 요청: 아래 줄 대신 아이템 선택하듯이): 지도 왼쪽 아래 아이템 칸(지금 탄 것) →
- * 누르면 가방이 열려 아이템 카드(그림 · 이름 · 빠르기 칸) 중 하나를 '장착'. allowed 밖(실내 · 3D 의 자전거 · 킥보드)은 잠금 표시
+ * 캐릭터를 톡 누르면 머리 위로 펼쳐지는 이동수단 고리(게임의 퀵 메뉴처럼, 사용자 요청: 캐릭터를 눌러 바꾸기).
+ * (x, y) = 캐릭터 발(지도 좌표), 단추 넷이 머리 위 부채꼴로. 걸으면 닫힘(부모가 처리), allowed 밖은 잠김
  */
-export function RideSlot({ look, value, allowed, onPick }: { look: Look; value: Ride; allowed: Ride[]; onPick: (r: Ride) => void }) {
-  const [open, setOpen] = useState(false);
-  const now = RIDES.find((r) => r.key === value) ?? RIDES[0];
+export function RideRing({ x, y, look, value, allowed, onPick }: { x: number; y: number; look: Look; value: Ride; allowed: Ride[]; onPick: (r: Ride) => void }) {
+  const n = RIDES.length;
   return (
-    <div className="absolute bottom-3 left-3 z-20 flex flex-col items-start gap-2" {...stop}>
-      {open && (
-        <div className="fx-rise flex flex-col gap-2 rounded-card border-2 border-text bg-surface p-3" role="dialog" aria-label="이동수단 고르기">
-          <p className="text-cap font-bold text-sub">이동수단</p>
-          <div className="grid grid-cols-4 gap-2">
-            {RIDES.map((r) => {
-              const ok = allowed.includes(r.key);
-              const on = r.key === value;
-              return (
-                <button key={r.key} type="button" disabled={!ok} aria-pressed={on} className={`flex w-18 flex-col items-center gap-1 rounded-btn border-2 p-1 pb-2 ${on ? "border-accent bg-raised" : "border-line bg-surface"} ${ok ? "" : "opacity-40"}`} onClick={() => { onPick(r.key); setOpen(false); }}>
-                  <span className="relative">
-                    <RideIcon look={look} ride={r.key} className="size-14 [--ri:0.7]" />
-                    {on && <span className="absolute -top-1 -right-1 rounded-full bg-accent px-1 text-cap font-bold text-on-accent">✓</span>}
-                  </span>
-                  <span className="text-cap font-bold whitespace-nowrap">{r.label}</span>
-                  <span className="flex gap-0.5" aria-label={`빠르기 ${stars(r.key)}`}>
-                    {[1, 2, 3, 4].map((i) => <span key={i} className={`h-1 w-2 rounded-full ${i <= stars(r.key) ? "bg-accent" : "bg-line"}`} />)}
-                  </span>
-                  {!ok && <span className="text-cap text-sub">밖에서</span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-      <button type="button" className="relative flex size-16 items-center justify-center rounded-card border-2 border-text bg-surface/90" aria-label={`이동수단: ${now.label}. 눌러서 바꾸기`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <RideIcon look={look} ride={value} className="size-12 [--ri:0.6]" />
-        <span className="absolute -bottom-2 rounded-full bg-text px-2 text-cap font-bold whitespace-nowrap text-surface">{now.label}</span>
-      </button>
+    <div className="absolute size-0" style={fixed(x, y)} role="group" aria-label="이동수단 고르기">
+      {RIDES.map((r, i) => {
+        const a = ((-160 + (140 * i) / (n - 1)) * Math.PI) / 180;
+        const ok = allowed.includes(r.key);
+        const on = r.key === value;
+        return (
+          <button
+            key={r.key}
+            type="button"
+            disabled={!ok}
+            aria-pressed={on}
+            aria-label={ok ? r.label : `${r.label}(밖에서만)`}
+            className={`ring-pop pointer-events-auto absolute flex -translate-1/2 flex-col items-center gap-1 ${ok ? "" : "opacity-40"}`}
+            style={{ left: Math.cos(a) * 86, top: -40 + Math.sin(a) * 74, animationDelay: `${i * 40}ms` }}
+            {...stop}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPick(r.key);
+            }}
+          >
+            <span className={`flex size-14 items-center justify-center rounded-full border-2 bg-surface ${on ? "border-accent" : "border-text/30"}`}>
+              <RideIcon look={look} ride={r.key} />
+            </span>
+            <span className={`rounded-full px-2 text-cap font-bold whitespace-nowrap ${on ? "bg-accent text-on-accent" : "bg-text/70 text-surface"}`}>{r.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
 
 /**
- * 지도 위 그 자리(문 · 카운터 · NPC 앞)에 떠 있는 말풍선 버튼(게임의 상호작용 알림). 지도 층 안에 넣으면 x · y = 지도 좌표,
- * 크기는 화면에서 늘 같음(부모가 --ls = 1 ÷ 배율). 말풍선 꼬리가 가리키는 곳 = (x, y)
+ * 문 = 바닥에 빛나는 문턱(게임의 포털처럼, 지도와 같이 커지고 작아짐) + 화살표가 들어가는 쪽으로 솟음.
+ * 가까이 오면 문턱 옆(실내) · 아래(가게 앞 길)에 작은 이름표(누르면 들어가기 · 나가기). dir = 화살표 방향(위 = 안으로, 아래 = 밖으로)
  */
-export function WorldPrompt({ x, y, label, icon, onTap }: { x: number; y: number; label: string; icon: ReactNode; onTap: () => void }) {
+export function Portal({ x, y, near, label, dir, tag = "side", onTap }: { x: number; y: number; near: boolean; label: string; dir: "up" | "down"; tag?: "side" | "below"; onTap: () => void }) {
   return (
-    <div className="absolute size-0" style={{ left: x, top: y, scale: "var(--ls, 1)" }}>
-      <div className="absolute bottom-0 left-0 -translate-x-1/2">
-        <div className="prompt-bob flex flex-col items-center">
-          <button type="button" className="fx-rise pointer-events-auto flex h-12 items-center gap-2 rounded-full border-2 border-text bg-surface pr-4 pl-1 text-body font-bold whitespace-nowrap text-text" {...stop} onClick={(e) => { e.stopPropagation(); onTap(); }}>
-            <span className="flex size-9 items-center justify-center rounded-full bg-accent text-body text-on-accent" aria-hidden>{icon}</span>
-            {label}
-          </button>
-          <span className="-mt-2 size-3 rotate-45 border-r-2 border-b-2 border-text bg-surface" aria-hidden />
-          <span className="h-2" />
+    <>
+      <svg className="pointer-events-none absolute overflow-visible" style={{ left: x - 70, top: y - 60 }} width={140} height={84} viewBox="-70 -60 140 84" aria-hidden>
+        <ellipse rx={58} ry={17} fill="var(--butter)" opacity={near ? 0.55 : 0.3} className="portal-glow" />
+        <ellipse rx={40} ry={11} fill="none" stroke="var(--porcelain)" strokeWidth={3} opacity={0.9} />
+        {[0, 1, 2].map((i) => (
+          <path key={i} className="portal-rise" style={{ animationDelay: `${i * 0.4}s` }} d={dir === "up" ? "M-14 -10l14 -12l14 12" : "M-14 -22l14 12l14 -12"} fill="none" stroke="var(--porcelain)" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+        ))}
+      </svg>
+      {near && (
+        <div className="absolute size-0" style={fixed(x, y)}>
+          <DoorTag at={tag} label={label} dir={dir} onTap={onTap} />
         </div>
+      )}
+    </>
+  );
+}
+
+/** 문턱 위 작은 이름표 단추(밑변 가운데 = 부모 자리). 3D 에선 캐릭터 머리 위에 이것만 */
+export function DoorTag({ label, dir, at = "above", onTap }: { label: string; dir: "up" | "down"; at?: "side" | "below" | "above"; onTap: () => void }) {
+  // side = 문턱 오른쪽 옆, below = 문턱 바로 아래 길 위(문 · 캐릭터를 가리지 않게), above = 위 가운데(3D 머리 위)
+  const pos = { side: "top-0 left-12 -translate-y-1/2", below: "top-5 left-0 -translate-x-1/2", above: "bottom-0 left-0 -translate-x-1/2" }[at];
+  return (
+    <button type="button" className={`fx-rise pointer-events-auto absolute flex h-11 items-center ${pos} gap-1 rounded-full bg-text/80 px-4 text-cap font-bold whitespace-nowrap text-surface`} {...stop} onClick={(e) => (e.stopPropagation(), onTap())}>
+      <span aria-hidden>{dir === "up" ? "▲" : "▼"}</span>
+      {label}
+    </button>
+  );
+}
+
+/**
+ * NPC 머리 옆에 둥실 떠 있는 작은 표시(게임의 퀘스트 표시처럼 — 말 걸 수 있음) + 발치 이름표.
+ * 표시를 누르면 말 걸기(주문). near = 가까우면 표시 둘레가 반짝임
+ */
+export function NpcMark({ x, y, tagY, name, icon, near, label, onTap }: { x: number; y: number; tagY: number; name: string; icon: ReactNode; near: boolean; label: string; onTap?: () => void }) {
+  return (
+    <>
+      <div className="absolute size-0" style={fixed(x, tagY)}>
+        <span className="absolute top-0 left-0 -translate-x-1/2 rounded-mark bg-text/70 px-2 text-cap font-bold whitespace-nowrap text-[var(--butter)]">{name}</span>
       </div>
-    </div>
+      {onTap && (
+        <div className="absolute size-0" style={fixed(x, y)}>
+          <button type="button" aria-label={label} className="prompt-bob pointer-events-auto absolute -top-6 -left-6 flex size-12 items-center justify-center" {...stop} onClick={(e) => (e.stopPropagation(), onTap())}>
+            {near && <span className="mark-ping absolute size-10 rounded-full bg-[var(--butter)]" aria-hidden />}
+            <span className="relative flex size-9 items-center justify-center rounded-full border-2 border-text bg-[var(--butter)] text-text">{icon}</span>
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
