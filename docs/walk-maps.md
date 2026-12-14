@@ -66,6 +66,7 @@
 - [x] 영도 2D 를 납작한 랜드마크 지도로 다시(사용자 요청: 격자 · 반복 상점 걷어내고 바다 · 해안선 → 다리 → 랜드마크 넷 → 지하철 점선): `scripts/yeongdo-2d.mjs` → `public/walk/yeongdo-2d.json`(3D 는 `yeongdo.json` 그대로), 화면 `town/flat/*`(핀치 · +/− 확대 · 축소, 지도와 캐릭터 크기 따로, 발 자리 고정), 시험 `tests/stroll.test.ts`, 캡처 `scripts/walk-flat.cjs`
 - [x] 영도 2D 컨셉 리셋 → 귀여운 2D MMORPG 풍(잔디 · 자갈길 · 모래사장 · 숲 · 3/4 시점 건물 · 머리 위 'Lv.n 이름' · 구역 이름 띠): `town/flat/RpgGround` · `Flora` · `Landmarks` · `rpgHud`, 장식 `scripts/yeongdo-decor.mjs`
 - [x] 모든 장소 2D 를 MMORPG 풍으로(사용자 요청: 실제 지도와 맞추지 말고 도시 + 마을이 섞인 자연스러운 동네, 천 · 대교 · 부두 같은 자연 랜드마크만 지킴): 자연 `scripts/rpg-nature.mjs` + 동네 `scripts/rpg-city.mjs` → `node scripts/rpg-town.mjs`(영도 말고) · `node scripts/yeongdo-2d.mjs` → `public/walk/<id>-2d.json`, 건물 그림 `town/flat/CityBldg`, 축소 깨짐 막기(배율 칸 크기 층 `bucketOf`), 이동수단 걷기 · 달리기 · 자전거 · 킥보드(`lib/walk/ride.ts`, `town/Ride`), 시험 `tests/rpgTowns.test.ts`, 캡처 `scripts/walk-rpg.cjs`(장소마다 기본 · 최대 축소 · 자전거)
+- [x] 2D 정리(사용자 요청: 조잡함 → 덕지덕지 붙인 느낌 없이): 다리는 물 위만 `town/flat/Bridge`(`spansOf` 조각 잇기 · 짧은 조각 버림), 건물 조각 `town/flat/bldgBits`(소품 최소), 건물 사이 골목 · 층수 상한 · 그림 상자 겹침 제거(`rpg-city.mjs` `artH`), 나무 구름 모양(`Flora`), 잔디 · 길 · 바다 무늬 잔잔하게
 - [ ] MMORPG 동네 다듬기: 골목 모퉁이 둥글게, 울타리 · 텃밭 · 우물 소품, 강가 둔치 산책로, 매장 없는 곳(북항 · 온천천)의 산책 코스 `stroll`
 - [ ] 영도 2D: 사용자 첨부 실제 지도 · 시안 그림을 받으면 그림체 · 밀도 다시 맞추기(이번엔 글 설명만 받음), 모모스 영도점 실제 외관 사진으로 창고 비율 확인
 - [ ] 모모스 매장별 전용 그림: 사진(공식 · 사용자 제공)으로 창 · 간판 · 입구 · 테라스 중 하나를 확인한 뒤에만(확인 전에는 임시 그림). 영도점(창고) · 온천장점(대나무 숲)은 글로만 확인 — 사진 확인 필요, 마린시티점은 아직 임시

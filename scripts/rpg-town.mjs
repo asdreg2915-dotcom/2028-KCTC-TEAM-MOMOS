@@ -52,7 +52,7 @@ function build(id) {
     const c = spec.center ?? { id: "momos", n: spec.momos, k: "momos", w: 300, d: 96 };
     const b = { p: rect(center, c.w, c.d), lv: 2, k: c.k, n: c.n, lm: 1, id: c.id };
     bldgs.push(b);
-    keep.push([center[0] - c.w / 2 - 40, center[1] - c.d - 60, center[0] + c.w / 2 + 40, center[1] + 50]);
+    keep.push([center[0] - c.w / 2 - 40, center[1] - c.d - c.w / 3 - 40, center[0] + c.w / 2 + 40, center[1] + 50]);
     if (spec.center) {
       // 도모헌: 정원(잔디) 안의 집
       const g = [center[0] - c.w / 2 - 120, center[1] - c.d - 140, center[0] + c.w / 2 + 120, center[1] + 120];

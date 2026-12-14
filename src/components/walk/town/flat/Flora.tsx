@@ -11,21 +11,31 @@ const hash = (x: number, y: number) => {
   return v - Math.floor(v);
 };
 
-/** 나무 한 그루(발 = 둥치 밑): 둥근 활엽수 · 뾰족 침엽수 · 분홍 꽃나무. 아래 옅은 둥근 그림자 */
+/**
+ * 나무 한 그루(발 = 둥치 밑): 뭉게뭉게 활엽수(잎 덩어리 셋 + 아래 그늘 + 위 빛) · 층층 침엽수 · 분홍 꽃나무.
+ * 크기 · 기울기를 자리마다 조금씩 달리하고, 발밑에 옅은 둥근 그림자
+ */
 function Tree({ x, y }: { x: number; y: number }) {
   const r = hash(x, y);
-  const s = 0.85 + hash(y, x) * 0.35;
+  const s = 0.78 + hash(y, x) * 0.3;
+  const flip = hash(x + 3, y) < 0.5 ? -1 : 1;
+  const leaf = r < 0.38 ? "var(--rose)" : r < 0.7 ? "var(--leaf)" : "var(--lawn-deep)";
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <ellipse cx={0} cy={0} rx={30} ry={9} fill="var(--pen)" opacity={0.14} />
-      <rect x={-7} y={-34} width={14} height={34} rx={5} fill="var(--roast-medium)" {...o} />
-      {r < 0.3 ? (
-        <path d="M0 -128L34 -60H22L42 -24H-42L-22 -60H-34Z" fill="var(--forest)" {...o} />
+    <g transform={`translate(${x} ${y}) scale(${s * flip} ${s})`}>
+      <ellipse cx={6} cy={0} rx={34} ry={10} fill="var(--pen)" opacity={0.14} />
+      <path d="M-6 0q2-20 0-38h12q-2 18 0 38Z" fill="var(--roast-medium)" {...o} />
+      {r < 0.28 ? (
+        <g>
+          <path d="M0 -130L28 -86H14L40 -46H22L48 -14H-48L-22 -46H-40L-14 -86H-28Z" fill="var(--forest)" {...o} />
+          <path d="M-4 -118L-18 -92M-6 -78L-26 -52M-8 -40L-34 -20" stroke="var(--lawn)" strokeWidth={3} strokeLinecap="round" opacity={0.5} />
+        </g>
       ) : (
         <g>
-          <circle cx={0} cy={-74} r={44} fill={r < 0.38 ? "var(--rose)" : "var(--leaf)"} {...o} />
-          <circle cx={-14} cy={-90} r={14} fill={r < 0.38 ? "var(--porcelain)" : "var(--lawn)"} opacity={0.7} />
-          {r < 0.38 && <path d="M18 -70h.1M-20 -58h.1M6 -100h.1" stroke="var(--porcelain)" strokeWidth={8} strokeLinecap="round" />}
+          <path d="M-46 -54a24 24 0 0 1 10-40a30 30 0 0 1 52-6a24 24 0 0 1 30 32a22 22 0 0 1-16 34a26 26 0 0 1-40 4a24 24 0 0 1-36-24Z" fill={leaf} {...o} />
+          <path d="M-36 -46a22 22 0 0 0 30 18a26 26 0 0 0 40-4" fill="none" stroke="var(--pen)" strokeWidth={10} strokeLinecap="round" opacity={0.08} />
+          <path d="M-24 -92a20 20 0 0 1 26-10" fill="none" stroke="var(--porcelain)" strokeWidth={6} strokeLinecap="round" opacity={0.45} />
+          {r < 0.38 && <path d="M18 -70h.1M-20 -58h.1M6 -100h.1M28 -90h.1M-30 -80h.1" stroke="var(--porcelain)" strokeWidth={7} strokeLinecap="round" />}
+          {r >= 0.38 && r < 0.5 && <path d="M14 -64h.1M-18 -76h.1M24 -86h.1" stroke="var(--cherry)" strokeWidth={7} strokeLinecap="round" />}
         </g>
       )}
     </g>

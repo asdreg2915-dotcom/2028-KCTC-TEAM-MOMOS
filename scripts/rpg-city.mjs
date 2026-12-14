@@ -12,6 +12,12 @@ const AVE = 84;
 const ST = 60;
 const LANE = 40;
 const rect = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1].map(Math.round);
+/** 화면 CityBldg 의 벽 높이 + 지붕 깊이와 같은 셈(그림이 차지하는 위쪽 높이) */
+const artH = (b) => {
+  const lv = Math.max(1, b.lv);
+  const wall = b.k === "house" ? 50 + (lv - 1) * 22 : b.k === "shop" ? 52 + (lv - 1) * 26 : b.k === "villa" ? 34 + lv * 26 : b.k === "apt" ? 30 + lv * 24 : b.k === "tower" ? 30 + lv * 22 : 64;
+  return wall + (b.p[5] - b.p[1]) * (b.k === "house" ? 0.7 : 0.5);
+};
 const inBox = (x, y, [x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1;
 
 /**
@@ -120,15 +126,17 @@ export function buildCity({ W, H, water, keep, cores, avoid = [], anchor, upm = 
           props.push({ k: "bench", x: Math.round((x0 + x1) / 2), y: Math.round(base - 20) });
           continue;
         }
-        const n = r < 0.55 ? 2 : 3;
-        const cuts = n === 2 ? [0, 0.42 + hash(i, j, 5) * 0.16, 1] : [0, 0.33, 0.66, 1];
-        for (let q = 0; q < n; q++) {
+        // 한 구획에 두 채까지, 사이 골목을 넉넉히(벽을 맞대 붙이지 않음). 높이는 구획 안에 들어오게 낮춤
+        const n = bw > 300 && r < 0.6 ? 2 : 1;
+        const cut = 0.44 + hash(i, j, 5) * 0.12;
+        const spans = n === 2 ? [[x0 + 10, x0 + bw * cut - 22], [x0 + bw * cut + 22, x1 - 10]] : [[x0 + bw * 0.14, x1 - bw * 0.14]];
+        spans.forEach(([a, b], q) => {
           const kr = hash(i * 3 + q, j, 6);
-          const k = d > 0.82 && kr < 0.35 ? "tower" : kr < 0.55 ? "shop" : kr < 0.8 ? "apt" : "villa";
-          const lv = k === "tower" ? 9 + Math.floor(kr * 10) : k === "apt" ? 5 + Math.floor(kr * 4) : k === "villa" ? 3 + Math.floor(kr * 2) : 1 + Math.floor(kr * 2);
-          const depth = k === "shop" ? 110 : 150;
-          bldgs.push({ p: rect(x0 + bw * cuts[q] + 4, base - depth, x0 + bw * cuts[q + 1] - 4, base), lv, k, v: v(q) });
-        }
+          const k = d > 0.82 && kr < 0.3 ? "tower" : kr < 0.55 ? "shop" : kr < 0.8 ? "apt" : "villa";
+          const lv = k === "tower" ? 5 + Math.floor(kr * 6) : k === "apt" ? 4 + Math.floor(kr * 2) : k === "villa" ? 3 + Math.floor(kr * 2) : 1 + Math.floor(kr * 2);
+          const depth = k === "shop" ? 100 : 120;
+          bldgs.push({ p: rect(a, base - depth, b, base), lv, k, v: v(q) });
+        });
       } else if (d > 0.22) {
         // 마을 가운데: 가끔 작은 공원, 아니면 빌라 · 상가 · 주택 두 채(사이 골목)
         if (r < 0.12) {
@@ -136,10 +144,10 @@ export function buildCity({ W, H, water, keep, cores, avoid = [], anchor, upm = 
           continue;
         }
         const m = x0 + bw * (0.45 + hash(i, j, 7) * 0.1);
-        for (const [a, b, q] of [[x0 + 6, m - 16, 0], [m + 16, x1 - 6, 1]]) {
+        for (const [a, b, q] of [[x0 + 16, m - 26, 0], [m + 26, x1 - 16, 1]]) {
           const kr = hash(i * 3 + q, j, 8);
           const k = kr < 0.4 ? "villa" : kr < 0.65 ? "shop" : "house";
-          bldgs.push({ p: rect(a, base - (k === "villa" ? 130 : 105), b, base), lv: k === "villa" ? 3 + Math.floor(kr * 3) : 1 + Math.floor(kr * 2), k, v: v(q) });
+          bldgs.push({ p: rect(a, base - (k === "villa" ? 115 : 100), b, base), lv: k === "villa" ? 3 + Math.floor(kr * 3) : 1 + Math.floor(kr * 2), k, v: v(q) });
         }
       } else {
         // 바깥 마을: 마당 넓은 집 한두 채(자리 · 크기 들쭉날쭉), 가끔 빈 들
@@ -152,6 +160,20 @@ export function buildCity({ W, H, water, keep, cores, avoid = [], anchor, upm = 
         if (two) bldgs.push({ p: rect(x1 - 14 - hwid, yb - 96, x1 - 14, yb), lv: 1, k: "house", v: v(1) });
       }
     }
+  // 그림이 겹치지 않게: 건물 그림 상자(바닥 + 벽 · 지붕 높이)가 비울 곳 · 다른 건물 그림과 닿으면 뺌(먼저 놓인 것이 남음)
+  const art = (b) => {
+    const [x0, y0, x1, y1] = [b.p[0], b.p[1], b.p[2], b.p[5]];
+    return [x0 - 10, y0 - artH(b), x1 + 10, y1 + 6];
+  };
+  const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const boxes = keep.filter((b) => typeof b !== "function");
+  const kept = [];
+  for (const b of bldgs) {
+    const a = art(b);
+    if (boxes.some((k) => hit(a, k)) || kept.some((o) => hit(a, art(o)))) continue;
+    kept.push(b);
+  }
+  bldgs.splice(0, bldgs.length, ...kept);
   // 큰길 가로등(도심 · 마을 가운데만, 약 30m마다 길 남쪽 보도에)
   for (const r of roads)
     if (r.k === "major" && !r.b) {
