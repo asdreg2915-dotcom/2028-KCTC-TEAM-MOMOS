@@ -12,7 +12,7 @@ import { CafeCtx, type CafeState } from "./cafe";
  * 데스 = 커피 바 왼쪽 주문 자리에서 주문을 받고 호뜨 말고 다른 음료를 만듦(아이보리 모자 + 알이 작은 동그란 까만 안경),
  * 라이스 = 호뜨 담당(사용자 요청: 호뜨 주문이 들어오면 라이스가 만듦, 머리 반다나 + 귀걸이), 평소엔 커피 바 오른쪽 끝에서 대기.
  * 만드는 사람은 과정(drink.steps)마다 그라인더 · 머신 · 드리퍼 · 작업대로 옮겨 가며 추출 · 라떼아트를 보여 주고, 다 되면 건네는 자리에서 잔을 들고 기다림.
- * 보나스 = 원두 진열장 담당(곱슬머리): 진열장 옆에 서 있고, 진열장을 열면 원두를 하나씩 소개(사셰 파나마는 데스가 나와서).
+ * 보나스 = 원두 진열장 담당(곱슬머리): 진열장 옆에 서 있고, 진열장을 열면 원두를 하나씩 소개(사셰 파나마는 다스가 나와서).
  * 로스터 = 유리 로스팅실에서 드럼 ↔ 냉각판을 오가며 생산. (머리 옆 표시는 WalkHud NpcMark)
  */
 export const STAFF: Look = { body: "light", hat: "cap-ivory", hair: null, glasses: null, neck: null, outfit: "uniform-ivory", hold: null };
@@ -20,8 +20,8 @@ export const DES: Look = { ...STAFF, glasses: "tiny" };
 const RICE: Look = { ...STAFF, body: "medium", hat: "bandana-head", hair: "earrings" };
 /** 보나스 = 원두 진열장 담당(곱슬머리, 모자 없음) */
 export const BONAS: Look = { ...STAFF, body: "light", hat: null, hair: "curly" };
-/** 사셰 파나마를 고르면 데스가 하늘색 워크 재킷 차림으로 한 손엔 주전자 트로피, 한 손은 엄지척(사용자가 보낸 사진) */
-export const DES_SACHET: Look = { ...DES, hat: null, outfit: "jacket-sky", hold: "trophy" };
+/** 다스 = 사셰 파나마 소개 담당(데스와 다른 사람): 하늘색 워크 재킷 차림으로 한 손엔 주전자 트로피, 한 손은 엄지척(사용자가 보낸 사진) */
+export const DAS: Look = { ...STAFF, body: "dark", hat: null, outfit: "jacket-sky", hold: "trophy" };
 const ROASTER: Look = { ...STAFF, body: "dark", hold: "spoon" };
 
 /** 발 = (x, y), 키 size. motion = 대기실과 같은 제자리 움직임 클래스 */
