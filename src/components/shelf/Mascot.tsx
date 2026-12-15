@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { Look } from "@/lib/shelf/look.ts";
 import { Glasses, Hair, Hat, Hold, Neck, Outfit, line, open, PEN } from "./MascotParts";
+import { Curls, Jacket, Trophy } from "./MascotCrew";
 import { Cap, Drink, Earrings, HeadBandana, TinyGlasses, Uniform } from "./MascotStaff";
 
 /**
@@ -36,7 +37,7 @@ export default function Mascot({ look, className, label, back = false }: { look:
         <path d="M86 60 C 95 70, 95 83, 88 92" {...open} strokeWidth={2.4} opacity={dark ? 0.7 : 0.45} />
         <path d="M54 92 C 52 104, 53 112, 56 118" stroke="var(--porcelain)" strokeWidth={4} strokeLinecap="round" fill="none" opacity={dark ? 0.35 : 0.55} />
 
-        {look.outfit === "uniform-ivory" ? <Uniform clip={`url(#${id}b)`} /> : look.outfit && (!back || look.outfit === "stripe") && <Outfit kind={look.outfit} clip={`url(#${id}b)`} />}
+        {look.outfit === "jacket-sky" ? <Jacket clip={`url(#${id}b)`} /> : look.outfit === "uniform-ivory" ? <Uniform clip={`url(#${id}b)`} /> : look.outfit && (!back || look.outfit === "stripe") && <Outfit kind={look.outfit} clip={`url(#${id}b)`} />}
         {back && <path d="M100 56 C 92 92, 108 140, 100 180" {...open} strokeWidth={2.6} opacity={dark ? 0.7 : 0.5} />}
 
         {/* 팔 */}
@@ -62,10 +63,10 @@ export default function Mascot({ look, className, label, back = false }: { look:
 
         {look.glasses === "tiny" ? <TinyGlasses /> : look.glasses && <Glasses kind={look.glasses} />}
         {look.neck && <Neck kind={look.neck} clip={`url(#${id}b)`} />}
-        {look.hold === "glass" || look.hold === "demi" || look.hold === "togo" || look.hold === "hoatte" ? <Drink kind={look.hold} skin={body} /> : look.hold && <Hold kind={look.hold} skin={body} />}
+        {look.hold === "trophy" ? <Trophy skin={body} /> : look.hold === "glass" || look.hold === "demi" || look.hold === "togo" || look.hold === "hoatte" ? <Drink kind={look.hold} skin={body} /> : look.hold && <Hold kind={look.hold} skin={body} />}
           </>
         )}
-        {look.hair === "earrings" ? <Earrings /> : look.hair && <Hair kind={look.hair} />}
+        {look.hair === "curly" ? <Curls /> : look.hair === "earrings" ? <Earrings /> : look.hair && <Hair kind={look.hair} />}
         {look.hat === "cap-ivory" ? <Cap /> : look.hat === "bandana-head" ? <HeadBandana /> : look.hat && <Hat kind={look.hat} />}
       </g>
     </svg>

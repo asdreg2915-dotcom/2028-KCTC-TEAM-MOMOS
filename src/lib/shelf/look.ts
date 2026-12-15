@@ -4,13 +4,13 @@
  */
 export interface Look {
   body: "light" | "medium" | "dark";
-  /** cap-ivory · bandana-head · earrings · tiny · uniform-ivory · glass · demi · togo · hoatte 는 산책 로스터리 NPC · 받은 음료 전용(꾸미기 목록엔 없음, toLook 이 걸러 냄) */
+  /** cap-ivory · bandana-head · earrings · curly · tiny · jacket-sky · trophy · uniform-ivory · glass · demi · togo · hoatte 는 산책 로스터리 NPC · 받은 음료 전용(꾸미기 목록엔 없음, toLook 이 걸러 냄) */
   hat: null | "beret-oat" | "beret-berry" | "beanie" | "straw" | "cap-ivory" | "bandana-head";
-  hair: null | "ribbon-coral" | "ribbon-mint" | "flower" | "cherry" | "earrings";
+  hair: null | "ribbon-coral" | "ribbon-mint" | "flower" | "cherry" | "earrings" | "curly";
   glasses: null | "round" | "square" | "sun" | "tiny";
   neck: null | "scarf" | "bowtie" | "bandana";
-  outfit: null | "apron-denim" | "apron-linen" | "stripe" | "vest" | "uniform-ivory";
-  hold: null | "spoon" | "cup" | "kettle" | "bag" | "glass" | "demi" | "togo" | "hoatte";
+  outfit: null | "apron-denim" | "apron-linen" | "stripe" | "vest" | "uniform-ivory" | "jacket-sky";
+  hold: null | "spoon" | "cup" | "kettle" | "bag" | "glass" | "demi" | "togo" | "hoatte" | "trophy";
 }
 
 export const DEFAULT_LOOK: Look = { body: "medium", hat: null, hair: null, glasses: null, neck: null, outfit: null, hold: null };

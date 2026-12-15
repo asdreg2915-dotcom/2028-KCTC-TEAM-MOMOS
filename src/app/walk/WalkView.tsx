@@ -209,7 +209,7 @@ export default function WalkView() {
                 <Portal x={(DOOR[0] + DOOR[1]) / 2} y={ROOM_H - 70} near={near && !pick && !viewOpen} label="밖으로 나가기" dir="down" onTap={() => warpTo(() => go(false))} />
                 <NpcMark x={BAR.x + crewMark(cafe).at + 42} y={BAR.y + BAR.h - 104} tagY={BAR.y + BAR.h - 50} name={crewMark(cafe).name} note={crewMark(cafe).note} icon={<Icon name="cup" className="size-5" />} near={atBar} label={cafe.phase === "ready" ? "음료 받기" : held ? "한 잔 더 주문하기" : "주문하기"} state={cafe.phase === "brewing" ? "wait" : cafe.phase === "ready" ? "ready" : "talk"} onTap={cafe.phase === "ready" ? () => atBar && take() : menu ? undefined : () => setMenu(true)} />
                 {seat != null && held && !held.togo && <TableCup x={TABLES[seat].cup[0] + 46} y={TABLES[seat].cup[1]} cup={held.cup} left={held.left} />}
-                <NpcMark x={SHELF.x + SHELF.w / 2} y={SHELF.y + SHELF.h - 150} tagY={SHELF.y + SHELF.h - 118} name="원두 진열장" icon={<BeanPack pack={BEANS[0].pack} className="w-5" />} near={atShelf} label="원두 둘러보기" onTap={shelf ? undefined : () => setShelf(true)} />
+                <NpcMark x={SHELF.x - 36} y={SHELF.y + SHELF.h - 66} tagY={SHELF.y + SHELF.h + 14} name="보나스" icon={<BeanPack pack={BEANS[0].pack} className="w-5" />} near={atShelf} label="원두 둘러보기" onTap={shelf ? undefined : () => setShelf(true)} />
                 {rideRing}
               </>
             }>

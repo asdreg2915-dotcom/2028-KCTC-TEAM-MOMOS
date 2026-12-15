@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from "react";
 import type { Furn } from "@/lib/walk/interior";
 import { pen } from "../town/frontParts";
-import { Crew, CrewFx, RoasterNpc } from "./Staff";
+import { Bonas, Crew, CrewFx, RoasterNpc } from "./Staff";
 import { BEANS } from "@/lib/walk/beans";
 
 const thin = { stroke: "var(--pen)", strokeWidth: 1.6, strokeLinejoin: "round" as const };
@@ -171,6 +171,7 @@ export default memo(function FurnArt({ f }: { f: Furn }) {
             </g>
           ))}
           <path d={`M${x + w - 22} ${base - 84}v-8h12v8M${x + w - 26} ${base - 92}q10 -26 20 0Z`} fill="var(--butter-deep)" {...thin} />
+          <Bonas x={x - 36} base={base + 6} />
           {f.label && <Tag x={cx} y={base - 118} text={f.label} />}
         </g>
       );

@@ -90,8 +90,10 @@ export default function NpcTalk({ again, onPick, onClose }: { again: boolean; on
                 <button type="button" className={row} onClick={() => pick(d)}>
                   {cursor}
                   <span className="size-3 shrink-0 rounded-full border border-text/40" style={{ background: d.color }} aria-hidden />
-                  <span className="text-body font-bold whitespace-nowrap">{d.name}</span>
-                  {d.note && <span className="min-w-0 truncate text-cap text-sub">{d.note}</span>}
+                  <span className="flex min-w-0 flex-col py-1">
+                    <span className="text-body font-bold whitespace-nowrap">{d.name}</span>
+                    {d.note && <span className="text-cap text-sub">{d.note}</span>}
+                  </span>
                 </button>
               </li>
             ))}

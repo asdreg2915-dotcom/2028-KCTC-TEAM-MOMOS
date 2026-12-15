@@ -51,7 +51,7 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await p.waitForTimeout(300);
   await shot("4-커피바");
   const line = p.locator("[role=dialog] button[aria-live]");
-  const menuShown = () => p.getByRole("button", { name: "에스프레소" }).isVisible();
+  const menuShown = () => p.getByRole("button", { name: /^에스프레소 / }).isVisible();
   /** 키를 조금씩 눌러 이름의 단추가 보일 때까지 걸음 */
   const until = async (name, key, max = 30) => {
     for (let k = 0; k < max && !(await p.getByRole("button", { name }).first().isVisible()); k++) {
@@ -115,7 +115,7 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
     await p.waitForTimeout(2400);
     await line.click();
     await p.waitForTimeout(2400);
-    await p.getByRole("button", { name: drink }).click();
+    await p.getByRole("button", { name: new RegExp(`^${drink} `) }).click();
     await p.waitForTimeout(3000);
     await p.getByRole("button", { name: where }).click();
     await p.waitForTimeout(3000);
@@ -147,8 +147,13 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await p.waitForTimeout(700);
   await shot("10-포장받음");
   console.log("진열장 앞:", await until("원두 둘러보기", "ArrowDown", 60));
+  await shot("11b-보나스앞");
   await p.getByRole("button", { name: "원두 둘러보기" }).first().click({ force: true });
   await p.waitForTimeout(800);
+  await shot("12a-진열장");
+  await p.getByRole("button", { name: "알로 보나" }).click();
+  await p.waitForTimeout(800);
+  await shot("12b-보나스");
   await p.getByText("사셰 파나마").first().scrollIntoViewIfNeeded();
   await p.getByRole("button", { name: "트라피체 4WB" }).click();
   await p.waitForTimeout(800);
@@ -157,7 +162,7 @@ const DB = { version: 1, profiles: [{ id: "p1", name: "산책", createdAt: 1 }],
   await p.locator("section[aria-label*='산책 지도']").focus().catch(() => {});
   for (let k = 0; k < 30 && !(await until("밖으로 나가기", "ArrowDown", 10)); k++) await until("밖으로 나가기", "ArrowLeft", 1);
   await until("밖으로 나가기", "ArrowRight", 60);
-  await shot("12b-문쪽");
+  await shot("12c-문쪽");
   console.log("문 앞:", await until("밖으로 나가기", "ArrowDown", 80));
   await p.getByRole("button", { name: "밖으로 나가기" }).click({ force: true });
   await p.waitForTimeout(1200);
