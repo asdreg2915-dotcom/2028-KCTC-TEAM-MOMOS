@@ -70,6 +70,10 @@ function GlassRoom({ f, children }: { f: Furn; children: ReactNode }) {
       <rect x={x} y={y - GH} width={w} height={GH} fill="var(--sky)" opacity={0.35} {...thin} />
       <path d={mull(y - GH)} {...thin} opacity={0.6} />
       <path d={`M${x} ${y - GH}V${base - GH}M${x + w} ${y - GH}V${base - GH}M${x} ${y}V${base}M${x + w} ${y}V${base}`} {...pen} />
+      {/* 흰 기둥(사진 레퍼런스: 유리 사이 굵은 흰 기둥) */}
+      {[x - 10, x + w - 10].map((px) => (
+        <rect key={px} x={px} y={y - GH - 10} width={20} height={h + 10} fill="var(--wall-white)" {...thin} />
+      ))}
       {children}
       <rect x={x} y={base - GH} width={w} height={GH} fill="var(--sky)" opacity={0.16} {...pen} />
       <path d={mull(base - GH)} {...thin} />
@@ -93,8 +97,8 @@ export default memo(function FurnArt({ f }: { f: Furn }) {
         <g>
           <rect x={x} y={y} width={w} height={h} fill="var(--stone)" {...pen} />
           <Barista x={x} base={base} />
-          <rect x={x} y={base - 70} width={w} height={70} fill="var(--rattan)" {...pen} />
-          <path d={Array.from({ length: Math.floor(w / 24) }, (_, i) => `M${x + (i + 1) * 24} ${base - 66}v62`).join("")} stroke="var(--rattan-deep)" strokeWidth={2} />
+          <rect x={x} y={base - 70} width={w} height={70} fill="var(--wall-white)" {...pen} />
+          <path d={`M${x} ${base - 14}h${w}`} stroke="var(--ivory-deep)" strokeWidth={6} />
           <rect x={x - 4} y={base - 78} width={w + 8} height={10} fill="var(--porcelain)" {...pen} />
           {/* 왼쪽 끝 = 잔을 건네는 자리(입구 통로 쪽), 그라인더 둘 · 드리퍼 받침 · 에스프레소 머신(오른쪽, 낮게 → 뒤의 바리스타가 보이게) */}
           {[x + 120, x + 146].map((gx) => (
@@ -147,28 +151,37 @@ export default memo(function FurnArt({ f }: { f: Furn }) {
     case "shelf":
       return (
         <g>
-          <rect x={x} y={base - 110} width={w} height={110} fill="var(--ivory)" {...pen} />
-          {[base - 76, base - 40].map((sy) => (
+          {/* 흰 철제 선반(사진 레퍼런스): 위 칸 = 알록달록 상자, 아래 칸 = 원두 봉투, 오른쪽 끝 트로피 */}
+          <rect x={x} y={base - 120} width={w} height={120} fill="var(--wall-white)" {...pen} />
+          <path d={`M${x + w / 2} ${base - 120}v120`} {...thin} />
+          {[base - 84, base - 44].map((sy, row) => (
             <g key={sy}>
               <path d={`M${x} ${sy}h${w}`} {...pen} />
-              {Array.from({ length: Math.floor(w / 30) }, (_, i) => (
-                <rect key={i} x={x + 8 + i * 30} y={sy - 26} width={20} height={26} rx={4} fill={BEANS[(i + (sy % 7)) % BEANS.length].pack.band[0]} {...thin} />
-              ))}
+              {Array.from({ length: Math.floor(w / 30) - (row ? 0 : 1) }, (_, i) =>
+                row ? (
+                  <rect key={i} x={x + 8 + i * 30} y={sy - 26} width={20} height={26} rx={4} fill={BEANS[i % BEANS.length].pack.band[0]} {...thin} />
+                ) : (
+                  <rect key={i} x={x + 8 + i * 30} y={sy - 20} width={24} height={20} rx={2} fill={["var(--pack-cobalt)", "var(--pack-sun)", "var(--pack-orange)", "var(--pack-magenta)", "var(--pack-sky)"][i % 5]} {...thin} />
+                ),
+              )}
             </g>
           ))}
+          <path d={`M${x + w - 22} ${base - 84}v-8h12v8M${x + w - 26} ${base - 92}q10 -26 20 0Z`} fill="var(--butter-deep)" {...thin} />
           {f.label && <Tag x={cx} y={base - 118} text={f.label} />}
         </g>
       );
     case "table":
       return (
         <g>
-          <rect x={x} y={y} width={w} height={h - 30} fill="var(--rattan)" {...pen} />
-          <rect x={x} y={y + h - 30} width={w} height={10} fill="var(--rattan-deep)" {...pen} />
-          <path d={`M${x + 14} ${y + h - 20}v20M${x + w - 14} ${y + h - 20}v20`} {...pen} strokeWidth={5} />
+          {/* 흰 탁자 + 푸른 회색 방석을 얹은 흰 상자 벤치(사진 레퍼런스), 벤치 자리 = 예전 스툴 자리(TABLES seat) */}
+          <rect x={x} y={y} width={w} height={h - 30} fill="var(--wall-white)" {...pen} />
+          <rect x={x} y={y + h - 30} width={w} height={8} fill="var(--ivory-deep)" {...pen} />
+          <path d={`M${x + 14} ${y + h - 22}v22M${x + w - 14} ${y + h - 22}v22`} {...pen} strokeWidth={5} />
           {[0.2, 0.45, 0.7].map((u) => (
             <g key={u}>
               <ellipse cx={x + w * u} cy={y + 18} rx={9} ry={5} fill="var(--porcelain)" {...thin} />
-              <circle cx={x + w * u + 34} cy={base + 4} r={12} fill="var(--charcoal)" {...thin} />
+              <rect x={x + w * u + 14} y={base - 6} width={40} height={20} rx={2} fill="var(--wall-white)" {...thin} />
+              <rect x={x + w * u + 12} y={base - 12} width={44} height={8} rx={3} fill="var(--cushion)" {...thin} />
             </g>
           ))}
         </g>

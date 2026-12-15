@@ -89,6 +89,12 @@
   --pack-amber: #d0943c;
   --pack-sun: #f2d21a;
   --pack-teal: #37c1be;
+  /* 영도 로스터리 안(사용자 레퍼런스 사진: 어두운 나무 트러스 천장 · 흰 벽 · 광택 콘크리트 바닥 · 흰 상자 벤치 + 푸른 회색 방석) */
+  --truss: #4a3628;
+  --truss-deep: #2f241c;
+  --wall-white: #f4f3ef;
+  --concrete: #ddd6cb;
+  --cushion: #9ba7b8;
   --sky: #9fcdf2;
   --sky-deep: #6fa9d8;
   --cherry: #c62a3d;

@@ -27,9 +27,35 @@ function Harbor({ x0, x1 }: { x0: number; x1: number }) {
   );
 }
 
+/** 천장(사용자가 준 매장 사진 레퍼런스): 어두운 나무 트러스가 X 자로 얽히고 레일 조명이 점점이 켜짐 */
+function Truss() {
+  const xs = Array.from({ length: Math.ceil(ROOM_W / 120) + 1 }, (_, i) => i * 120);
+  return (
+    <g>
+      <rect x={0} y={0} width={ROOM_W} height={30} fill="var(--truss-deep)" />
+      <path d={xs.map((x) => `M${x} 0l60 30l60 -30`).join("") + `M0 2H${ROOM_W}M0 28H${ROOM_W}`} fill="none" stroke="var(--truss)" strokeWidth={6} strokeLinecap="round" />
+      {xs.map((x) => (
+        <circle key={x} cx={x + 60} cy={34} r={4} fill="var(--butter)" stroke="var(--pen)" strokeWidth={1.2} />
+      ))}
+    </g>
+  );
+}
+
+/** 입구 안내판 둘(사진: '테이크아웃 및 상품 구매 고객님' · '매장 이용') — 포장 / 매장 주문과 같은 갈림 */
+function Guide({ x, text }: { x: number; text: string }) {
+  return (
+    <g>
+      <path d={`M${x} ${ROOM_H - 30}l10 -64M${x + 70} ${ROOM_H - 30}l-10 -64`} stroke="var(--charcoal)" strokeWidth={3} />
+      <rect x={x} y={ROOM_H - 104} width={70} height={46} rx={3} fill="var(--porcelain)" stroke="var(--charcoal)" strokeWidth={3} />
+      <text x={x + 35} y={ROOM_H - 86} textAnchor="middle" fontSize={8} fontWeight={800} fill="var(--pen)" letterSpacing={1}>MOMOS</text>
+      <text x={x + 35} y={ROOM_H - 70} textAnchor="middle" fontSize={11} fontWeight={800} fill="var(--pen)">{text}</text>
+    </g>
+  );
+}
+
 /**
- * 로스터리 바닥과 안쪽 벽(뒤 층): 매끈한 콘크리트 바닥 + 줄눈, 높은 천장 철골 트러스, 왼쪽은 골함석 창고 벽(글자 · 스피커 · 메뉴판),
- * 오른쪽은 부두 쪽 통창(배 · 크레인), 입구 매트
+ * 로스터리 바닥과 안쪽 벽(뒤 층), 사용자가 준 매장 사진을 레퍼런스로: 광택 콘크리트 바닥(옅은 실금), 어두운 나무 트러스 천장 + 레일 조명,
+ * 흰 벽(글자 · 스피커 · 메뉴판), 오른쪽은 부두 쪽 통창(배 · 크레인), 입구 안내판(포장 · 매장)
  */
 export default function RoomShell() {
   const joints = [];
@@ -38,13 +64,13 @@ export default function RoomShell() {
   const mid = 400;
   return (
     <g>
-      <rect x={0} y={0} width={ROOM_W} height={ROOM_H} fill="var(--stone)" />
-      <path d={joints.join("")} fill="none" stroke="var(--pen)" strokeWidth={1.2} opacity={0.18} />
+      <rect x={0} y={0} width={ROOM_W} height={ROOM_H} fill="var(--concrete)" />
+      <path d={joints.join("")} fill="none" stroke="var(--pen)" strokeWidth={1.2} opacity={0.1} />
+      <path d="M120 520l40 30l-10 40l50 34M640 700l-30 50l20 40M260 960l60 -20l30 30" fill="none" stroke="var(--pen)" strokeWidth={1} opacity={0.18} />
       {/* 안쪽 벽 */}
-      <rect x={0} y={0} width={ROOM_W} height={236} fill="var(--metal-hi)" {...pen} />
-      <rect x={0} y={0} width={mid} height={236} fill="url(#wp-metal)" />
+      <rect x={0} y={0} width={ROOM_W} height={236} fill="var(--wall-white)" {...pen} />
       <Harbor x0={mid + 10} x1={ROOM_W - 10} />
-      <path d={`M0 10H${ROOM_W}${Array.from({ length: Math.ceil(ROOM_W / 80) }, (_, i) => `M${i * 80} 10l40 -10l40 10`).join("")}`} fill="none" {...pen} stroke="var(--charcoal)" />
+      <Truss />
       <text x={28} y={56} fontSize={24} fontWeight={800} fill="var(--espresso)" letterSpacing={2}>
         MOMOS COFFEE
       </text>
@@ -63,6 +89,8 @@ export default function RoomShell() {
       <rect x={0} y={180} width={ROOM_W} height={56} fill="var(--ivory-deep)" {...thin} />
       {/* 옆벽 · 앞벽(아래) */}
       <path d={`M0 236V${ROOM_H}M${ROOM_W} 236V${ROOM_H}`} {...pen} strokeWidth={6} />
+      <Guide x={DOOR[0] - 90} text="포장 · 상품" />
+      <Guide x={DOOR[1] + 20} text="매장 이용" />
       <rect x={DOOR[0] + 10} y={ROOM_H - 90} width={DOOR[1] - DOOR[0] - 20} height={60} rx={6} fill="var(--espresso)" opacity={0.85} />
       <text x={(DOOR[0] + DOOR[1]) / 2} y={ROOM_H - 54} textAnchor="middle" fontSize={14} fontWeight={800} fill="var(--porcelain)">
         나가는 곳
