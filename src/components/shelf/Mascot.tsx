@@ -62,7 +62,7 @@ export default function Mascot({ look, className, label, back = false }: { look:
 
         {look.glasses && <Glasses kind={look.glasses} />}
         {look.neck && <Neck kind={look.neck} clip={`url(#${id}b)`} />}
-        {look.hold === "glass" || look.hold === "demi" ? <Drink kind={look.hold} skin={body} /> : look.hold && <Hold kind={look.hold} skin={body} />}
+        {look.hold === "glass" || look.hold === "demi" || look.hold === "togo" ? <Drink kind={look.hold} skin={body} /> : look.hold && <Hold kind={look.hold} skin={body} />}
           </>
         )}
         {look.hair && <Hair kind={look.hair} />}

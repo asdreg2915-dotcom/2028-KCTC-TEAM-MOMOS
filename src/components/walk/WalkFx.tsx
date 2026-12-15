@@ -39,3 +39,24 @@ export function ItemGet({ drink }: { drink: CafeDrink }) {
     </div>
   );
 }
+
+/** 매장 잔을 탁자에 내려놓고 마시는 중: 잔(음료 색 = --drink) + 김이 모락모락(지도 좌표, 지도와 같이 커짐) */
+export function TableCup({ x, y, demi }: { x: number; y: number; demi: boolean }) {
+  return (
+    <svg className="pointer-events-none absolute" style={{ left: x - 16, top: y - 40 }} width={32} height={44} viewBox="0 0 32 44" aria-hidden>
+      <path className="talk-cursor" d="M12 14c-3-4 3-6 0-10M20 14c-3-4 3-6 0-10" fill="none" stroke="var(--porcelain)" strokeWidth={2} strokeLinecap="round" />
+      {demi ? (
+        <g stroke="var(--text)" strokeWidth={1.6}>
+          <ellipse cx={16} cy={40} rx={14} ry={3.5} fill="var(--porcelain)" />
+          <path d="M7 24h18l-2 14c-4 2-10 2-14 0Z" fill="var(--porcelain)" />
+          <ellipse cx={16} cy={24} rx={9} ry={2.5} fill="var(--drink, var(--espresso))" />
+        </g>
+      ) : (
+        <g stroke="var(--text)" strokeWidth={1.6}>
+          <path d="M6 16h20l-3 26c-4 2-10 2-14 0Z" fill="var(--sky)" fillOpacity={0.5} />
+          <path d="M7.2 26h17.6l-1.8 16c-4 2-10 2-14 0Z" fill="var(--drink, var(--espresso))" stroke="none" />
+        </g>
+      )}
+    </svg>
+  );
+}

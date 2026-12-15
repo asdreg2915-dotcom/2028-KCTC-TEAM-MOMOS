@@ -118,10 +118,11 @@ export function NpcMark({ x, y, tagY, name, icon, near, label, state = "talk", o
             ))}
           </span>
         ) : state === "ready" ? (
-          <span className="prompt-bob absolute -top-6 -left-6 flex size-12 items-center justify-center" role="img" aria-label={`${name}: 다 됐어요, 가까이 가면 받아요`}>
+          <button type="button" className="prompt-bob pointer-events-auto absolute -top-6 -left-6 flex size-12 items-center justify-center" aria-label={`${name}: 다 됐어요. ${label}`} {...stop} onClick={(e) => (e.stopPropagation(), onTap?.())}>
             <span className="mark-ping absolute size-10 rounded-full bg-[var(--butter)]" aria-hidden />
             <span className={`npc-bang ${badge} text-lead font-bold`}>!</span>
-          </span>
+            {near && <span className="absolute top-12 rounded-mark bg-text px-2 text-cap font-bold whitespace-nowrap text-[var(--butter)]">{label}</span>}
+          </button>
         ) : (
           onTap && (
             <button type="button" aria-label={label} className="prompt-bob pointer-events-auto absolute -top-6 -left-6 flex size-12 items-center justify-center" {...stop} onClick={(e) => (e.stopPropagation(), onTap())}>

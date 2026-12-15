@@ -59,3 +59,16 @@ export const SHELF_ZONE = { box: [SHELF.x, SHELF.y, SHELF.x + SHELF.w, SHELF.y +
 
 /** 입구 앞(나가기 버튼을 보일 곳) */
 export const atDoor = (x: number, y: number) => y > ROOM_H - 170 && x > DOOR[0] - 60 && x < DOOR[1] + 60;
+
+/**
+ * 큰 탁자(매장에서 마시기): 탁자 앞 이만큼 가까우면 '자리에 앉기'. seat = 가운데 스툴 위 발 자리(캐릭터는 탁자를 보고 등을 보임),
+ * cup = 매장 잔을 내려놓는 탁자 위 자리(FurnArt 탁자 스툴 = x + w·u + 34, 아랫변 + 4)
+ */
+export const TABLES = ROASTERY.filter((f) => f.k === "table").map((f) => {
+  const sx = f.x + f.w * 0.45 + 34;
+  return {
+    zone: { box: [f.x, f.y, f.x + f.w, f.y + f.h] as [number, number, number, number], near: 60 },
+    seat: [sx, f.y + f.h + 14] as [number, number],
+    cup: [sx, f.y + 30] as [number, number],
+  };
+});

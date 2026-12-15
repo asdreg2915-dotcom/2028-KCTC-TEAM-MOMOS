@@ -6,7 +6,10 @@
  * cup = 받는 잔(Mascot hold), color = 잔 속 음료 색(그림 토큰), how = 바리스타가 만드는 자리, ms = 추출 시간
  */
 export type DrinkHow = "machine" | "pour" | "pitcher";
-export type CafeDrink = { id: string; name: string; note?: string; cup: "glass" | "demi"; color: string; how: DrinkHow; ms: number };
+/** togo = 포장(종이컵, 들고 나갈 수 있음), 아니면 매장 잔(테이블에서 마시고, 나갈 때는 두고 감) */
+export type CafeDrink = { id: string; name: string; note?: string; cup: "glass" | "demi"; color: string; how: DrinkHow; ms: number; togo?: boolean };
+/** 손에 드는 잔: 포장이면 종이컵 */
+export const cupOf = (d: CafeDrink): "togo" | "glass" | "demi" => (d.togo ? "togo" : d.cup);
 
 export const CAFE_MENU: CafeDrink[] = [
   { id: "matsatang", name: "모모스 맛사탕", cup: "demi", color: "var(--roast-light)", how: "machine", ms: 4500 },

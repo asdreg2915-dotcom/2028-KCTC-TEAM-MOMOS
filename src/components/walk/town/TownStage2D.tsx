@@ -30,8 +30,7 @@ const CHUNK = 300;
 /** 캐릭터 둘레 이 거리 안의 건물만 자세히(간판 · 종류별 모양), 나머지는 단순한 실루엣 */
 const DETAIL = 320;
 /** 벤치에 이만큼 가까우면 '잠깐 앉기'(앉으면 등받이 뒤로 이만큼 들어감) */
-const BENCH_NEAR = 90;
-const SEAT = 18;
+const [BENCH_NEAR, SEAT] = [90, 18];
 
 /**
  * 실물 지도 2D 산책: 정면에서 본 그림 건물(BldgFront, 실제 가게 이름 간판) 동네를 걸음. interior = 건물 안 가구(town.bldgs 순서),
@@ -40,11 +39,10 @@ const SEAT = 18;
  */
 type Zone = { box: bbox4; near: number };
 /** door 가 여럿이면(실내: 나가는 곳 · 커피 바) onNear(가까운가, 몇 번째) */
-type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; pins?: ReactNode; onHero?: (x: number, y: number) => void; children?: ReactNode };
+type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; pins?: ReactNode; onHero?: (x: number, y: number) => void; seat?: [number, number] | null; onStand?: () => void; children?: ReactNode };
 
-export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, pins, onHero, children }: Props) {
-  const [close, setClose] = useState(false);
-  const [tapped, setTapped] = useState(-1);
+export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, pins, onHero, seat = null, onStand, children }: Props) {
+  const [[close, setClose], [tapped, setTapped]] = [useState(false), useState(-1)];
   const zoom = !interior && close ? CLOSE : baseZoom;
   const stroll = interior ? undefined : strollOf(town);
   const world = useMemo(() => (stroll ? strollTown(town) : town), [town, stroll]);
@@ -53,8 +51,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   const downAt = useRef({ x: 0, y: 0 });
   const box = useRef<HTMLElement>(null);
   const cam = useRef<HTMLDivElement>(null);
-  const hero = useRef<HTMLDivElement>(null);
-  const ghost = useRef<HTMLDivElement>(null);
+  const [hero, ghost] = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
   const dot = useRef<SVGCircleElement>(null);
   const start = useMemo(() => startOf(town), [town]);
   const pos = useRef(start);
@@ -64,6 +61,8 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   const meterCb = useRef(onMeters);
   const nearCb = useRef(onNear);
   const doorRef = useRef(door);
+  const seatRef = useRef(seat); // 실내 자리(seat)에 앉으면 그 자리에 붙어 있고, 끌면 일어남(onStand)
+  const standCb = useRef(onStand);
   const all = useMemo(() => items(world, stroll), [world, stroll]);
   const { read, stick, handlers } = useStick();
   const [chunk, setChunk] = useState(() => [Math.floor(start.x / CHUNK), Math.floor(start.y / CHUNK)]);
@@ -78,9 +77,8 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   // face 가 바뀌면(커피 바에서 음료를 받음) 앞을 봄 — 손에 든 잔이 보이게
   const [faced, setFaced] = useState(face);
   if (face !== faced) { setFaced(face); setBack(false); }
-
   useEffect(() => {
-    [runRef.current, meterCb.current, nearCb.current, doorRef.current, sitRef.current] = [run, onMeters, onNear, door, sit];
+    [runRef.current, meterCb.current, nearCb.current, doorRef.current, sitRef.current, seatRef.current, standCb.current] = [run, onMeters, onNear, door, sit, seat, onStand];
   });
   const visible = useMemo(() => around(all, chunk, CHUNK), [all, chunk]);
   const front = visible.findIndex((it) => it.y > heroY);
@@ -111,7 +109,9 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
         // 끌기(보조 조작)를 하면 탭한 길 · 앉기는 그만
         if (path.current.length) { path.current = []; setDest(null); }
         if (sitRef.current) setSit((sitRef.current = false));
-      } else if (path.current.length && !sitRef.current) {
+        if (seatRef.current) { seatRef.current = null; standCb.current?.(); }
+      } else if (seatRef.current) pos.current = { x: seatRef.current[0], y: seatRef.current[1] };
+      else if (path.current.length && !sitRef.current) {
         const d = pathDir(path.current, p.x, p.y);
         if (d) [ix, iy, mag, pace] = [d[0], d[1], 1, runRef.current ? 1 : STROLL_PACE];
         else {
@@ -136,7 +136,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
         const l = ix > 0.3 ? 8 : ix < -0.3 ? -8 : 0;
         if (l !== seen.lean) setLean((seen.lean = l));
       } else if (seen.lean !== 0) setLean((seen.lean = 0));
-      if (sitRef.current && !seen.back) setBack((seen.back = true));
+      if ((sitRef.current || seatRef.current) && !seen.back) setBack((seen.back = true));
       if (moved > 0.01 !== seen.moving) setMoving((seen.moving = moved > 0.01));
       const { x, y } = pos.current;
       const el = box.current;
@@ -217,20 +217,20 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
     );
   const names = labelsOf(town, stroll, close);
   return (
-    <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label={stroll ? "산책 지도. 가고 싶은 곳을 누르면 그곳까지 걸어가요. 누른 채 끌어도 걸어요" : "산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요"} {...handlers} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={tap}>
+    <section ref={box} className="relative min-h-96 flex-1 touch-none select-none overflow-hidden rounded-card bg-raised" aria-label={stroll ? "산책 지도. 가고 싶은 곳을 누르면 그곳까지 걸어가요. 누른 채 끌어도 걸어요" : "산책 지도. 화면을 누른 채 끌면 그쪽으로 걸어요"} {...handlers} onPointerDownCapture={(e) => (downAt.current = { x: e.clientX, y: e.clientY })} onClick={tap} onScroll={(e) => e.currentTarget.scrollTo(0, 0)}>
       <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w, height: town.h }}>
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {interior ? <RoomShell /> : stroll ? <StrollGround town={world} stroll={stroll} /> : <TownGround town={town} />}
           {dest && <DestRing key={dest.join()} x={dest[0]} y={dest[1]} />}
           {visible.slice(0, split).map(draw)}
         </svg>
-        <Hero at={hero} look={look} back={back} lean={lean} motion={sit ? "idle-wait" : motion} />
+        <Hero at={hero} look={look} back={back} lean={lean} motion={sit || seat ? "idle-wait" : motion} />
         <svg {...layer} className="absolute inset-0" aria-hidden>
           {visible.slice(split).map(draw)}
           <Labels labels={names} />
           {(town.marks ?? []).filter((m) => m.st).map((m) => <Station key={m.t} x={m.x} y={m.y} name={m.t} />)}
         </svg>
-        {!sit && <Hero ghost at={ghost} look={look} back={back} lean={lean} motion={motion} />}{pins}
+        {!sit && !seat && <Hero ghost at={ghost} look={look} back={back} lean={lean} motion={motion} />}{pins}
       </div>
       <StickRing stick={stick} />
       {stroll && (benchNear || sit) && (

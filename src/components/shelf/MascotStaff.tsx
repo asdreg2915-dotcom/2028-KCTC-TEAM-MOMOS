@@ -33,8 +33,19 @@ export function Cap() {
   );
 }
 
-/** 받은 음료: glass = 유리잔(음료가 비침), demi = 받침 위 작은 잔 */
-export function Drink({ kind, skin }: { kind: "glass" | "demi"; skin: string }) {
+/** 받은 음료: glass = 유리잔(음료가 비침), demi = 받침 위 작은 잔(둘 다 매장 잔), togo = 포장 종이컵(뚜껑 · 슬리브) */
+export function Drink({ kind, skin }: { kind: "glass" | "demi" | "togo"; skin: string }) {
+  if (kind === "togo")
+    return (
+      <g>
+        <path d="M162 130 L 190 130 L 186 172 C 180 175, 172 175, 166 172 Z" fill="var(--porcelain)" {...thin} />
+        <path d="M163.6 146 L 188.4 146 L 187 160 L 165 160 Z" fill="var(--rattan)" {...thin} strokeWidth={1.6} />
+        <circle cx="176" cy="153" r="3" fill="var(--drink, var(--espresso))" />
+        <path d="M159 124 L 193 124 L 191 131 L 161 131 Z" fill="var(--ivory-deep)" {...thin} />
+        <path d="M164 124 C 166 119, 186 119, 188 124" fill="var(--ivory-deep)" {...thin} strokeWidth={1.6} />
+        <circle cx="160" cy="154" r="6.5" fill={skin} {...thin} />
+      </g>
+    );
   if (kind === "demi")
     return (
       <g>
