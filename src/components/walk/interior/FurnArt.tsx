@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import type { Furn } from "@/lib/walk/interior";
 import { pen } from "../town/frontParts";
 import { Barista, RoasterNpc } from "./Staff";
+import { BEANS } from "@/lib/walk/beans";
 
 const thin = { stroke: "var(--pen)", strokeWidth: 1.6, strokeLinejoin: "round" as const };
 
@@ -151,7 +152,7 @@ export default memo(function FurnArt({ f }: { f: Furn }) {
             <g key={sy}>
               <path d={`M${x} ${sy}h${w}`} {...pen} />
               {Array.from({ length: Math.floor(w / 30) }, (_, i) => (
-                <rect key={i} x={x + 8 + i * 30} y={sy - 26} width={20} height={26} rx={2} fill={["var(--butter-deep)", "var(--sage)", "var(--rose)", "var(--sky-deep)"][i % 4]} {...thin} />
+                <rect key={i} x={x + 8 + i * 30} y={sy - 26} width={20} height={26} rx={4} fill={BEANS[(i + (sy % 7)) % BEANS.length].pack.band[0]} {...thin} />
               ))}
             </g>
           ))}

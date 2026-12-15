@@ -26,7 +26,7 @@ export const ROASTERY: Furn[] = [
   { k: "pack", x: 40, y: 610, w: 260, h: 60, label: "포장" },
   { k: "table", x: 440, y: 680, w: 320, h: 70 },
   { k: "beanroom", x: 30, y: 820, w: 330, h: 150, label: "생두 창고" },
-  { k: "shelf", x: 560, y: 880, w: 240, h: 50, label: "원두" },
+  { k: "shelf", x: 560, y: 880, w: 240, h: 50 },
   { k: "plant", x: 560, y: 1010, w: 50, h: 40 },
   { k: "wall", x: 0, y: ROOM_H - 24, w: DOOR[0], h: 24 },
   { k: "wall", x: DOOR[1], y: ROOM_H - 24, w: ROOM_W - DOOR[1], h: 24 },
@@ -52,6 +52,10 @@ export const ROASTERY_TOWN: Town = {
 
 /** 커피 바 앞(주문하기 버튼을 보일 곳): 바 상자 둘레 이만큼 */
 export const BAR_ZONE = { box: [BAR.x, BAR.y, BAR.x + BAR.w, BAR.y + BAR.h] as [number, number, number, number], near: 110 };
+
+/** 원두 진열대(이름표 · 원두 둘러보기 표시는 WalkView 의 NpcMark) 와 그 앞(가까우면 '원두 둘러보기') */
+export const SHELF = ROASTERY.find((f) => f.k === "shelf")!;
+export const SHELF_ZONE = { box: [SHELF.x, SHELF.y, SHELF.x + SHELF.w, SHELF.y + SHELF.h] as [number, number, number, number], near: 90 };
 
 /** 입구 앞(나가기 버튼을 보일 곳) */
 export const atDoor = (x: number, y: number) => y > ROOM_H - 170 && x > DOOR[0] - 60 && x < DOOR[1] + 60;

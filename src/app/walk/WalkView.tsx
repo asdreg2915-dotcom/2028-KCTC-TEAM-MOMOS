@@ -16,7 +16,10 @@ import { finishedCount, levelOf } from "@/lib/progress";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
-import { BAR, BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H } from "@/lib/walk/interior";
+import { BAR, BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H, SHELF, SHELF_ZONE } from "@/lib/walk/interior";
+import BeanShelf from "@/components/walk/interior/BeanShelf";
+import BeanPack from "@/components/walk/interior/BeanPack";
+import { BEANS } from "@/lib/walk/beans";
 import { CafeCtx } from "@/components/walk/interior/cafe";
 import { baristaAt } from "@/components/walk/interior/Staff";
 import NpcTalk from "@/components/walk/interior/NpcTalk";
@@ -72,6 +75,8 @@ export default function WalkView() {
   const [pick, setPick] = useState(false);
   const [viewOpen, setViewOpen] = useState(false);
   const [atBar, setAtBar] = useState(false);
+  const [atShelf, setAtShelf] = useState(false);
+  const [shelf, setShelf] = useState(false);
   const [menu, setMenu] = useState(false);
   const [ring, setRing] = useState<[number, number] | null>(null);
   const { cafe, held, served, order } = useCafe(inside && atBar);
@@ -99,6 +104,7 @@ export default function WalkView() {
     setNear(false);
     setAtBar(false);
     setMenu(false);
+    setShelf(false);
   };
   /** 문 · 장소를 지날 때 화면이 동그랗게 닫혔다 열림(닫힌 순간에 바꿈) */
   const [warp, setWarp] = useState(0);
@@ -195,11 +201,12 @@ export default function WalkView() {
         <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
       ) : inside ? (
         <CafeCtx.Provider value={cafe}>
-          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={ride === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE]} face={served} onHero={onHero} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); }} onMeters={moved}
+          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={ride === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE, SHELF_ZONE]} face={served} onHero={onHero} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); setAtShelf(n && i === 2); }} onMeters={moved}
             pins={
               <>
                 <Portal x={(DOOR[0] + DOOR[1]) / 2} y={ROOM_H - 70} near={near && !pick && !viewOpen} label="밖으로 나가기" dir="down" onTap={() => warpTo(() => go(false))} />
                 <NpcMark x={BAR.x + baristaAt(cafe) + 42} y={BAR.y + BAR.h - 120} tagY={BAR.y + BAR.h - 74} name="바리스타" icon={<Icon name="cup" className="size-5" />} near={atBar} label={held ? "한 잔 더 주문하기" : "주문하기"} state={cafe.phase === "brewing" ? "wait" : cafe.phase === "ready" ? "ready" : "talk"} onTap={menu ? undefined : () => setMenu(true)} />
+                <NpcMark x={SHELF.x + SHELF.w / 2} y={SHELF.y + SHELF.h - 150} tagY={SHELF.y + SHELF.h - 118} name="원두 진열장" icon={<BeanPack pack={BEANS[0].pack} className="w-5" />} near={atShelf} label="원두 둘러보기" onTap={shelf ? undefined : () => setShelf(true)} />
                 {rideRing}
               </>
             }>
@@ -207,6 +214,7 @@ export default function WalkView() {
             {title}
             {served > 0 && held && <ItemGet key={served} drink={held} />}
             {menu && <NpcTalk again={!!held} onPick={order} onClose={() => setMenu(false)} />}
+            {shelf && <BeanShelf onClose={() => setShelf(false)} />}
           </TownStage2D>
         </CafeCtx.Provider>
       ) : mode !== "3d" && flat ? (
