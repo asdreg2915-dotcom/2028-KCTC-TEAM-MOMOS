@@ -15,7 +15,7 @@ import BldgFront from "./BldgFront";
 import { bldgAt, pickSigns } from "./signs2d";
 import { around, type bbox4, Hero, type Item, items, MapButton, Station } from "./stage2dParts";
 import { BackBench, DestRing, StrollGround } from "./StrollGround";
-import { type Cam, fixedCam, labelsOf, moveCam, nextRoutePoint, pathDir } from "./strollMove";
+import { type Cam, easeFocus, type Focus, fixedCam, labelsOf, moveCam, nextRoutePoint, pathDir } from "./strollMove";
 import { TownGround, TownMiniMap } from "./TownGround";
 
 /** 화면에 그리는 배율(기본 · '확대' 버튼) */
@@ -39,9 +39,9 @@ const [BENCH_NEAR, SEAT] = [90, 18];
  */
 type Zone = { box: bbox4; near: number };
 /** door 가 여럿이면(실내: 나가는 곳 · 커피 바) onNear(가까운가, 몇 번째) */
-type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; pins?: ReactNode; onHero?: (x: number, y: number) => void; seat?: [number, number] | null; onStand?: () => void; children?: ReactNode };
+type Props = { town: Town; look: Look; run: boolean; interior?: Furn[]; zoom?: number; door?: Zone | Zone[]; onNear?: (near: boolean, i: number) => void; onMeters: (m: number) => void; face?: number; pins?: ReactNode; onHero?: (x: number, y: number) => void; seat?: [number, number] | null; onStand?: () => void; focus?: [number, number] | null; children?: ReactNode };
 
-export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, pins, onHero, seat = null, onStand, children }: Props) {
+export default function TownStage2D({ town, look, run, interior, zoom: baseZoom = ZOOM, door, onNear, onMeters, face = 0, pins, onHero, seat = null, onStand, focus = null, children }: Props) {
   const [[close, setClose], [tapped, setTapped]] = [useState(false), useState(-1)];
   const zoom = !interior && close ? CLOSE : baseZoom;
   const stroll = interior ? undefined : strollOf(town);
@@ -61,8 +61,8 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   const meterCb = useRef(onMeters);
   const nearCb = useRef(onNear);
   const doorRef = useRef(door);
-  const seatRef = useRef(seat); // 실내 자리(seat)에 앉으면 그 자리에 붙어 있고, 끌면 일어남(onStand)
-  const standCb = useRef(onStand);
+  const seatRef = useRef(seat), standCb = useRef(onStand); // 실내 자리(seat)에 앉으면 그 자리에 붙어 있고, 끌면 일어남(onStand)
+  const focusRef = useRef<Focus>({ at: focus, dx: 0, dy: 0 }); // 실내: 볼거리(focus, 음료 만드는 자리) 쪽으로 화면을 천천히 옮김
   const all = useMemo(() => items(world, stroll), [world, stroll]);
   const { read, stick, handlers } = useStick();
   const [chunk, setChunk] = useState(() => [Math.floor(start.x / CHUNK), Math.floor(start.y / CHUNK)]);
@@ -78,7 +78,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
   const [faced, setFaced] = useState(face);
   if (face !== faced) { setFaced(face); setBack(false); }
   useEffect(() => {
-    [runRef.current, meterCb.current, nearCb.current, doorRef.current, sitRef.current, seatRef.current, standCb.current] = [run, onMeters, onNear, door, sit, seat, onStand];
+    [runRef.current, meterCb.current, nearCb.current, doorRef.current, sitRef.current, seatRef.current, standCb.current, focusRef.current.at] = [run, onMeters, onNear, door, sit, seat, onStand, focus];
   });
   const visible = useMemo(() => around(all, chunk, CHUNK), [all, chunk]);
   const front = visible.findIndex((it) => it.y > heroY);
@@ -142,7 +142,7 @@ export default function TownStage2D({ town, look, run, interior, zoom: baseZoom 
       const el = box.current;
       const view: [number, number] = [el?.clientWidth ?? 390, el?.clientHeight ?? 600];
       const seat = stroll && sitRef.current ? stroll.bench.look : null;
-      const c = stroll ? moveCam(camS.current, { x, y, vx, vy, dt, zoom: seat ? zoom * 0.8 : zoom, view, size: [town.w, town.h], peek: nextRoutePoint(stroll, x, y), seat }) : fixedCam(x, y, zoom, view, [town.w, town.h]);
+      const c = stroll ? moveCam(camS.current, { x, y, vx, vy, dt, zoom: seat ? zoom * 0.8 : zoom, view, size: [town.w, town.h], peek: nextRoutePoint(stroll, x, y), seat }) : fixedCam(...easeFocus(focusRef.current, x, y, dt, view[0] / zoom), zoom, view, [town.w, town.h]);
       camAt.current = c;
       if (cam.current) [cam.current.style.transform] = [`scale(${c.z}) translate3d(${-c.x}px, ${-c.y}px, 0)`, cam.current.style.setProperty("--ls", String(1 / c.z))];
       const at = `translate3d(${x - 40}px, ${y - 76}px, 0)`;

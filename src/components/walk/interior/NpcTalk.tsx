@@ -5,7 +5,7 @@ import Mascot from "@/components/shelf/Mascot";
 import { type Bean, FILTER_BEANS } from "@/lib/walk/beans";
 import { CAFE_MENU, type CafeDrink } from "@/lib/walk/cafeMenu";
 import BeanPack from "./BeanPack";
-import { STAFF } from "./Staff";
+import { DES } from "./Staff";
 
 /** 한 글자씩(35ms) 써 내려가는 대사, 누르면 바로 끝까지. 움직임 줄이기면 처음부터 다 보임.
  * settled = 대사가 다 나오고 PAUSE_MS 가 지남(고르기 줄은 그때 뜸, 사용자 요청: 멘트 후 좀 있다가 메뉴) */
@@ -35,7 +35,7 @@ function useTyped(line: string) {
 type Step = "hi" | "menu" | "filterHi" | "filter" | "where" | "ok";
 
 /**
- * 바리스타 대화창(2D 온라인 게임의 NPC 대화 관례: 아래 대화 상자 · 위로 솟은 NPC · 이름 탭 · 한 글자씩 대사 · ▼ 눌러 넘기기 · ▶ 고르기).
+ * 주문 대화창(주문받는 데스, 2D 온라인 게임의 NPC 대화 관례: 아래 대화 상자 · 위로 솟은 NPC · 이름 탭 · 한 글자씩 대사 · ▼ 눌러 넘기기 · ▶ 고르기).
  * 사용자 요청: 대사는 보통 빠르기, 인사는 눌러야 넘어가며, 고르기 줄은 대사가 끝나고 잠깐(PAUSE_MS) 뒤에. 매장에서 마실지 포장할지 물음.
  * 필터커피 = 지금 숍에서 파는 싱글 오리진(`FILTER_BEANS`) 중 하나로 내림
  */
@@ -73,11 +73,11 @@ export default function NpcTalk({ again, onPick, onClose }: { again: boolean; on
   const row = "talk-choice group flex min-h-11 w-full items-center gap-2 rounded-btn px-2 text-left";
   const cursor = <span className="talk-cursor text-cap text-alt" aria-hidden>▶</span>;
   return (
-    <div className="talk-in absolute inset-x-3 bottom-3 flex max-h-full flex-col pt-12" role="dialog" aria-label="바리스타와 대화" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+    <div className="talk-in absolute inset-x-3 bottom-3 flex max-h-full flex-col pt-12" role="dialog" aria-label="데스와 대화" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       <div className="relative flex min-h-0 flex-col gap-3 rounded-card border-2 border-text bg-surface p-4 pt-6">
-        <span className="absolute -top-4 left-4 rounded-full bg-text px-4 py-1 text-cap font-bold text-surface">바리스타</span>
+        <span className="absolute -top-4 left-4 rounded-full bg-text px-4 py-1 text-cap font-bold text-surface">데스</span>
         <span className="pointer-events-none absolute -top-16 right-3 size-24" aria-hidden>
-          <Mascot look={STAFF} className="size-24" />
+          <Mascot look={DES} className="size-24" />
         </span>
         <button type="button" className="min-h-11 pr-20 text-left text-body font-semibold" aria-live="polite" onClick={tapLine}>
           {shown}

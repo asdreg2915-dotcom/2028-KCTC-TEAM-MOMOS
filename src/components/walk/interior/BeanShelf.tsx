@@ -24,7 +24,9 @@ function Slot({ b, on, onTap }: { b: Bean; on: boolean; onTap: () => void }) {
  */
 export default function BeanShelf({ onClose }: { onClose: () => void }) {
   const [pick, setPick] = useState<Bean | null>(null);
-  const rows = Array.from({ length: Math.ceil(BEANS.length / 4) }, (_, i) => BEANS.slice(i * 4, i * 4 + 4));
+  const four = (list: Bean[]) => Array.from({ length: Math.ceil(list.length / 4) }, (_, i) => list.slice(i * 4, i * 4 + 4));
+  /** 원두 칸 → 아래 '사셰 파나마' 칸(따로 이름표) */
+  const groups: [string | null, Bean[][]][] = [[null, four(BEANS.filter((b) => b.kind !== "sachet"))], ["사셰 파나마", four(BEANS.filter((b) => b.kind === "sachet"))]];
   return (
     <div className="talk-in absolute inset-0 z-30 flex flex-col gap-2 bg-text/50 p-3" role="dialog" aria-label="레어로우 진열장" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
       <div className="flex min-h-0 flex-1 flex-col rounded-card border-2 border-text bg-[var(--rattan)] p-2">
@@ -35,13 +37,18 @@ export default function BeanShelf({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-btn bg-[var(--ivory)] p-2">
-          {rows.map((r, i) => (
-            <div key={i} className="grid grid-cols-4 gap-2 border-b-4 border-[var(--rattan-deep)] px-1 pt-4">
-              {r.map((b) => (
-                <Slot key={b.idx} b={b} on={pick?.idx === b.idx} onTap={() => setPick(pick?.idx === b.idx ? null : b)} />
-              ))}
-            </div>
-          ))}
+          {groups.map(([title, rows]) =>
+            [
+              title && <p key={title} className="px-1 pt-2 text-cap font-bold text-sub">{title}</p>,
+              ...rows.map((r, i) => (
+                <div key={`${title}-${i}`} className="grid grid-cols-4 gap-2 border-b-4 border-[var(--rattan-deep)] px-1 pt-4">
+                  {r.map((b) => (
+                    <Slot key={b.idx} b={b} on={pick?.idx === b.idx} onTap={() => setPick(pick?.idx === b.idx ? null : b)} />
+                  ))}
+                </div>
+              )),
+            ],
+          )}
         </div>
       </div>
       {pick ? (

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { Look } from "@/lib/shelf/look.ts";
 import { Glasses, Hair, Hat, Hold, Neck, Outfit, line, open, PEN } from "./MascotParts";
-import { Cap, Drink, Uniform } from "./MascotStaff";
+import { Cap, Drink, Earrings, HeadBandana, TinyGlasses, Uniform } from "./MascotStaff";
 
 /**
  * 오리지널 마스코트 '콩콩': 동그란 원두 몸, 손으로 그린 듯 살짝 흔들리는 선, 작은 점 눈과 볼.
@@ -60,13 +60,13 @@ export default function Mascot({ look, className, label, back = false }: { look:
         <circle cx="119.6" cy="120" r="1.4" fill="var(--porcelain)" />
         <path d="M94 134 Q 100 140, 106 134" {...open} strokeWidth={2.8} stroke={dark ? "var(--porcelain)" : PEN} />
 
-        {look.glasses && <Glasses kind={look.glasses} />}
+        {look.glasses === "tiny" ? <TinyGlasses /> : look.glasses && <Glasses kind={look.glasses} />}
         {look.neck && <Neck kind={look.neck} clip={`url(#${id}b)`} />}
-        {look.hold === "glass" || look.hold === "demi" || look.hold === "togo" ? <Drink kind={look.hold} skin={body} /> : look.hold && <Hold kind={look.hold} skin={body} />}
+        {look.hold === "glass" || look.hold === "demi" || look.hold === "togo" || look.hold === "hoatte" ? <Drink kind={look.hold} skin={body} /> : look.hold && <Hold kind={look.hold} skin={body} />}
           </>
         )}
-        {look.hair && <Hair kind={look.hair} />}
-        {look.hat === "cap-ivory" ? <Cap /> : look.hat && <Hat kind={look.hat} />}
+        {look.hair === "earrings" ? <Earrings /> : look.hair && <Hair kind={look.hair} />}
+        {look.hat === "cap-ivory" ? <Cap /> : look.hat === "bandana-head" ? <HeadBandana /> : look.hat && <Hat kind={look.hat} />}
       </g>
     </svg>
   );

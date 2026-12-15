@@ -103,7 +103,8 @@ export function DoorTag({ label, dir, at = "above", onTap }: { label: string; di
  * NPC 머리 옆에 둥실 떠 있는 상태 표시(2D 온라인 게임들의 머리 위 표시 관례) + 발치 이름표.
  * state: talk = 말 걸 수 있음(누르면 대화창, 가까우면 둘레가 반짝) · wait = '…' 만드는 중 · ready = '!' 다 됐어요(가까이 오면 건네받음)
  */
-export function NpcMark({ x, y, tagY, name, icon, near, label, state = "talk", onTap }: { x: number; y: number; tagY: number; name: string; icon: ReactNode; near: boolean; label: string; state?: "talk" | "wait" | "ready"; onTap?: () => void }) {
+/** note = 만드는 중일 때 '…' 아래에 지금 과정(샷 추출 중 · 라떼아트 중 …) */
+export function NpcMark({ x, y, tagY, name, icon, near, label, note, state = "talk", onTap }: { x: number; y: number; tagY: number; name: string; icon: ReactNode; near: boolean; label: string; note?: string; state?: "talk" | "wait" | "ready"; onTap?: () => void }) {
   const badge = "relative flex size-9 items-center justify-center rounded-full border-2 border-text bg-[var(--butter)] text-text";
   return (
     <>
@@ -112,10 +113,11 @@ export function NpcMark({ x, y, tagY, name, icon, near, label, state = "talk", o
       </div>
       <div className="absolute size-0 transition-[left] duration-700 ease-in-out" style={fixed(x, y)}>
         {state === "wait" ? (
-          <span className="absolute -top-5 -left-7 flex h-9 w-14 items-center justify-center gap-1 rounded-full border-2 border-text bg-surface" role="img" aria-label={`${name}: 만드는 중`}>
+          <span className="absolute -top-5 -left-7 flex h-9 w-14 items-center justify-center gap-1 rounded-full border-2 border-text bg-surface" role="img" aria-label={`${name}: ${note ?? "만드는 중"}`}>
             {[0, 1, 2].map((i) => (
               <span key={i} className="npc-dot size-2 rounded-full bg-text" style={{ animationDelay: `${i * 0.15}s` }} />
             ))}
+            {note && <span key={note} className="fx-rise absolute top-10 rounded-mark bg-text px-2 text-cap font-bold whitespace-nowrap text-[var(--butter)]">{note}</span>}
           </span>
         ) : state === "ready" ? (
           <button type="button" className="prompt-bob pointer-events-auto absolute -top-6 -left-6 flex size-12 items-center justify-center" aria-label={`${name}: 다 됐어요. ${label}`} {...stop} onClick={(e) => (e.stopPropagation(), onTap?.())}>

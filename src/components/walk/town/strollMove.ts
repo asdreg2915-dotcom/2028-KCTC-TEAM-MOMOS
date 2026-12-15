@@ -68,6 +68,17 @@ export function pathDir(path: [number, number][], x: number, y: number): [number
 }
 
 /** 산책 코스가 없는 장소의 예전 카메라: 캐릭터를 가로 가운데 · 세로 58%에 바로 맞춤(지도 밖은 안 보이게) */
+/** 실내 카메라가 볼거리(at) 쪽으로 옮겨 가는 정도: 캐릭터와 볼거리의 가운데쯤, 캐릭터가 화면 밖으로 나가지 않게(화면 폭 vw 의 30% 안) 천천히 */
+export type Focus = { at: [number, number] | null; dx: number; dy: number };
+export function easeFocus(f: Focus, x: number, y: number, dt: number, vw: number): [number, number] {
+  const lim = vw * 0.3;
+  const [tx, ty] = f.at ? [Math.max(-lim, Math.min(lim, (f.at[0] - x) * 0.9)), Math.max(-lim, Math.min(lim, (f.at[1] - y) * 0.4))] : [0, 0];
+  const k = Math.min(1, dt * 2.5);
+  f.dx += (tx - f.dx) * k;
+  f.dy += (ty - f.dy) * k;
+  return [x + f.dx, y + f.dy];
+}
+
 export function fixedCam(x: number, y: number, zoom: number, view: [number, number], size: [number, number]) {
   const [vw, vh] = [view[0] / zoom, view[1] / zoom];
   const fit = (v: number, w: number, s: number) => (s <= w ? (s - w) / 2 : Math.min(Math.max(v, 0), s - w));

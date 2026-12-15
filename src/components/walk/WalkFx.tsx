@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CafeDrink } from "@/lib/walk/cafeMenu";
+import type { CafeDrink, DrinkCup } from "@/lib/walk/cafeMenu";
 
 /**
  * 장면 바뀜(2D 온라인 게임에서 문 · 포털을 지날 때의 관례): 캐릭터 둘레로 화면이 동그랗게 닫혔다가
@@ -40,21 +40,25 @@ export function ItemGet({ drink }: { drink: CafeDrink }) {
   );
 }
 
-/** 매장 잔을 탁자에 내려놓고 마시는 중: 잔(음료 색 = --drink) + 김이 모락모락(지도 좌표, 지도와 같이 커짐) */
-export function TableCup({ x, y, demi }: { x: number; y: number; demi: boolean }) {
+/**
+ * 매장 잔을 탁자에 내려놓고 마시는 중: 잔(음료 색 = --drink) + 김. left = 남은 양(1 = 가득) → 마실수록 음료 면이 내려감(사용자 요청), 다 마시면 김도 멈춤.
+ * cup = 유리잔 · 데미타세 · 호뜨 잔(흰 잔 + 거품 + 브리틀). 지도 좌표, 지도와 같이 커짐
+ */
+export function TableCup({ x, y, cup, left }: { x: number; y: number; cup: DrinkCup; left: number }) {
+  const lv = (top: number, bottom: number) => bottom - (bottom - top) * left;
   return (
-    <svg className="pointer-events-none absolute" style={{ left: x - 16, top: y - 40 }} width={32} height={44} viewBox="0 0 32 44" aria-hidden>
-      <path className="talk-cursor" d="M12 14c-3-4 3-6 0-10M20 14c-3-4 3-6 0-10" fill="none" stroke="var(--porcelain)" strokeWidth={2} strokeLinecap="round" />
-      {demi ? (
+    <svg className="pointer-events-none absolute" style={{ left: x - 16, top: y - 40 }} width={32} height={44} viewBox="0 0 32 44" aria-label={left > 0 ? `남은 양 ${Math.round(left * 100)}%` : "다 마셨어요"} role="img">
+      {left > 0.1 && <path className="talk-cursor" d="M12 14c-3-4 3-6 0-10M20 14c-3-4 3-6 0-10" fill="none" stroke="var(--porcelain)" strokeWidth={2} strokeLinecap="round" />}
+      {cup === "glass" ? (
         <g stroke="var(--text)" strokeWidth={1.6}>
-          <ellipse cx={16} cy={40} rx={14} ry={3.5} fill="var(--porcelain)" />
-          <path d="M7 24h18l-2 14c-4 2-10 2-14 0Z" fill="var(--porcelain)" />
-          <ellipse cx={16} cy={24} rx={9} ry={2.5} fill="var(--drink, var(--espresso))" />
+          <path d="M6 16h20l-3 26c-4 2-10 2-14 0Z" fill="var(--sky)" fillOpacity={0.5} />
+          {left > 0 && <path d={`M${6 + (lv(18, 40) - 16) * 0.115} ${lv(18, 40)}H${26 - (lv(18, 40) - 16) * 0.115}l${-(42 - lv(18, 40)) * 0.115} ${42 - lv(18, 40)}c-4 2-10 2-14 0Z`} fill="var(--drink, var(--espresso))" stroke="none" />}
         </g>
       ) : (
         <g stroke="var(--text)" strokeWidth={1.6}>
-          <path d="M6 16h20l-3 26c-4 2-10 2-14 0Z" fill="var(--sky)" fillOpacity={0.5} />
-          <path d="M7.2 26h17.6l-1.8 16c-4 2-10 2-14 0Z" fill="var(--drink, var(--espresso))" stroke="none" />
+          <ellipse cx={16} cy={40} rx={14} ry={3.5} fill="var(--porcelain)" />
+          <path d={cup === "hoatte" ? "M4 22h24c0 10-5 16-12 16S4 32 4 22Z" : "M7 24h18l-2 14c-4 2-10 2-14 0Z"} fill="var(--porcelain)" />
+          {left > 0 && <ellipse cx={16} cy={lv(cup === "hoatte" ? 22 : 24, 34)} rx={(cup === "hoatte" ? 11 : 8.5) - (1 - left) * 3} ry={2.4} fill={cup === "hoatte" ? "var(--foam)" : "var(--drink, var(--espresso))"} />}
         </g>
       )}
     </svg>

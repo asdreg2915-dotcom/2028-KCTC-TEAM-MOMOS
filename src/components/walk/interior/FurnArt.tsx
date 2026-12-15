@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from "react";
 import type { Furn } from "@/lib/walk/interior";
 import { pen } from "../town/frontParts";
-import { Barista, RoasterNpc } from "./Staff";
+import { Crew, CrewFx, RoasterNpc } from "./Staff";
 import { BEANS } from "@/lib/walk/beans";
 
 const thin = { stroke: "var(--pen)", strokeWidth: 1.6, strokeLinejoin: "round" as const };
@@ -96,22 +96,26 @@ export default memo(function FurnArt({ f }: { f: Furn }) {
       return (
         <g>
           <rect x={x} y={y} width={w} height={h} fill="var(--stone)" {...pen} />
-          <Barista x={x} base={base} />
-          <rect x={x} y={base - 70} width={w} height={70} fill="var(--wall-white)" {...pen} />
-          <path d={`M${x} ${base - 14}h${w}`} stroke="var(--ivory-deep)" strokeWidth={6} />
-          <rect x={x - 4} y={base - 78} width={w + 8} height={10} fill="var(--porcelain)" {...pen} />
-          {/* 왼쪽 끝 = 잔을 건네는 자리(입구 통로 쪽), 그라인더 둘 · 드리퍼 받침 · 에스프레소 머신(오른쪽, 낮게 → 뒤의 바리스타가 보이게) */}
+          <Crew x={x} base={base} />
+          <rect x={x} y={base - 48} width={w} height={48} fill="var(--wall-white)" {...pen} />
+          <path d={`M${x} ${base - 12}h${w}`} stroke="var(--ivory-deep)" strokeWidth={6} />
+          <rect x={x - 4} y={base - 56} width={w + 8} height={10} fill="var(--porcelain)" {...pen} />
+          {/* 카운터를 낮춤(사용자 요청: 두 사람이 더 보이게). 왼쪽 끝 = 주문 받는 자리(데스 · 주문 태블릿), 그라인더 둘 · 드리퍼 받침 · 에스프레소 머신(다리 + 드립 받침) */}
+          <rect x={x + 6} y={base - 72} width={22} height={16} rx={2} fill="var(--charcoal)" {...thin} />
           {[x + 120, x + 146].map((gx) => (
             <g key={gx}>
-              <rect x={gx} y={base - 118} width={24} height={40} rx={3} fill="var(--charcoal)" {...thin} />
-              <path d={`M${gx - 2} ${base - 118}l14 -22l14 22Z`} fill="var(--sky)" {...thin} />
+              <rect x={gx} y={base - 94} width={24} height={38} rx={3} fill="var(--charcoal)" {...thin} />
+              <path d={`M${gx - 2} ${base - 94}l14 -20l14 20Z`} fill="var(--sky)" {...thin} />
             </g>
           ))}
-          <path d={`M${x + 190} ${base - 78}v-12h26v12M${x + 186} ${base - 106}h34l-17 16Z`} fill="var(--porcelain)" {...thin} />
-          <rect x={x + 254} y={base - 114} width={110} height={36} rx={6} fill="var(--metal)" {...pen} />
-          <path d={`M${x + 280} ${base - 78}v-8M${x + 338} ${base - 78}v-8`} {...pen} strokeWidth={5} />
+          <path d={`M${x + 190} ${base - 56}v-12h26v12M${x + 186} ${base - 86}h34l-17 16Z`} fill="var(--porcelain)" {...thin} />
+          <path d={`M${x + 262} ${base - 82}v26M${x + 356} ${base - 82}v26`} {...pen} strokeWidth={5} />
+          <rect x={x + 262} y={base - 60} width={94} height={5} fill="var(--metal-hi)" {...thin} />
+          <rect x={x + 254} y={base - 114} width={110} height={34} rx={6} fill="var(--metal)" {...pen} />
+          <path d={`M${x + 280} ${base - 80}v4M${x + 338} ${base - 80}v4`} {...pen} strokeWidth={6} />
           <rect x={x + 266} y={base - 106} width={86} height={8} rx={3} fill="var(--alt)" {...thin} />
-          {f.label && <Tag x={cx} y={base - 200} text={f.label} />}
+          <CrewFx x={x} base={base} />
+          {f.label && <Tag x={cx} y={base - 180} text={f.label} />}
         </g>
       );
     case "pack":

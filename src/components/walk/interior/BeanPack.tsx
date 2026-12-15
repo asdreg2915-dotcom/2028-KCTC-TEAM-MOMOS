@@ -11,6 +11,7 @@ const wash = (y0: number, y1: number, k: number) =>
  */
 export default function BeanPack({ pack, label, className }: { pack: Pack; label?: string; className?: string }) {
   const [a, b, c] = pack.band;
+  if (pack.style === "sachet") return <Sachet tag={a} env={b} bag={c} className={className} />;
   const ink = pack.dark ? "var(--porcelain)" : "var(--pen)";
   const id = `pk-${a.replace(/\W/g, "")}-${pack.style}`;
   return (
@@ -62,6 +63,30 @@ export default function BeanPack({ pack, label, className }: { pack: Pack; label
       <path d="M14 20h72" stroke="var(--pen)" strokeWidth={1.2} opacity={0.25} strokeDasharray="2 2" />
       <rect x={9} y={7} width={82} height={118} rx={9} fill="none" stroke="var(--pen)" strokeWidth={2.6} />
       <path d="M20 12h22" stroke="var(--porcelain)" strokeWidth={2.4} strokeLinecap="round" opacity={0.8} />
+    </svg>
+  );
+}
+
+/** 사셰 파나마(숍 상품 사진을 귀여운 2D 로): 회색 봉투 + 끈 달린 긴 색 꼬리표(비스듬히) + 앞쪽 작은 흰 사셰('MOMOS COFFEE · 20g') */
+function Sachet({ tag, env, bag, className }: { tag: string; env: string; bag: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 100 130" className={className} aria-hidden>
+      <ellipse cx={50} cy={126} rx={42} ry={4} fill="var(--pen)" opacity={0.12} />
+      <rect x={8} y={30} width={62} height={92} rx={3} fill={env} stroke="var(--pen)" strokeWidth={2.6} />
+      <path d="M14 108h20M14 113h14" stroke="var(--pen)" strokeWidth={1.2} opacity={0.3} />
+      <g transform="rotate(14 40 30)">
+        <path d="M40 30c-6 -12 6 -22 12 -14" fill="none" stroke={tag} strokeWidth={2.6} strokeLinecap="round" />
+        <rect x={32} y={26} width={16} height={68} rx={1.5} fill={tag} stroke="var(--pen)" strokeWidth={2} />
+        <circle cx={40} cy={31} r={2} fill={env} stroke="var(--pen)" strokeWidth={1.2} />
+        <path d="M36 84h8M36 88h6" stroke="var(--porcelain)" strokeWidth={1.2} opacity={0.8} />
+      </g>
+      <rect x={50} y={68} width={44} height={54} rx={3} fill={bag} stroke="var(--pen)" strokeWidth={2.6} />
+      <path d="M52 74h40" stroke="var(--pen)" strokeWidth={1} opacity={0.25} strokeDasharray="2 2" />
+      <text x={72} y={84} textAnchor="middle" fontSize={4.2} letterSpacing={1.2} fill="var(--pen)">MOMOS</text>
+      <text x={72} y={89.5} textAnchor="middle" fontSize={4.2} letterSpacing={1.2} fill="var(--pen)">COFFEE</text>
+      <text x={72} y={100} textAnchor="middle" fontSize={4} fill="var(--pen)" opacity={0.7}>Sachet Panama</text>
+      <text x={72} y={108} textAnchor="middle" fontSize={4} fill="var(--pen)" opacity={0.7}>20g</text>
+      <path d="M58 115h28" stroke="var(--pen)" strokeWidth={1.2} opacity={0.3} />
     </svg>
   );
 }

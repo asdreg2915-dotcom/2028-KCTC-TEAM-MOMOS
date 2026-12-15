@@ -95,6 +95,18 @@
   --wall-white: #f4f3ef;
   --concrete: #ddd6cb;
   --cushion: #9ba7b8;
+  /* 호뜨(우유 거품 · 씨앗 브리틀) · 라이스 반다나 · 사셰 파나마(회색 봉투 + 색 꼬리표) */
+  --foam: #ece2d0;
+  --brittle: #4a3222;
+  --seed-green: #7f8f4a;
+  --seed-sun: #dccaa2;
+  --bandana: #2f5d8a;
+  --sachet-env: #cdc9c2;
+  --tag-terra: #b3725f;
+  --tag-dusty: #b88d81;
+  --tag-lime: #cdbd5a;
+  --tag-pink: #dca49e;
+  --tag-orange: #ee7a4d;
   --sky: #9fcdf2;
   --sky-deep: #6fa9d8;
   --cherry: #c62a3d;
