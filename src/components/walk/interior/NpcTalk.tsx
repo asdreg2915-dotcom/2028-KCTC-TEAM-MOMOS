@@ -43,7 +43,7 @@ export default function NpcTalk({ again, onPick, onClose }: { again: boolean; on
   const [step, setStep] = useState<Step>("hi");
   const [got, setGot] = useState<CafeDrink | null>(null);
   const line = {
-    hi: again ? "또 오셨네요! 반가워요." : "어서 오세요! 모모스 로스터리 커피바예요.",
+    hi: again ? "또 오셨네요! 반가워요." : "어서 오세요! 모모스커피 영도점이에요.",
     menu: again ? "한 잔 더 드릴까요? 골라 주세요." : "오늘은 뭘로 드릴까요?",
     filterHi: `오늘 필터커피는 싱글 오리진 ${FILTER_BEANS.length}가지 중에 고를 수 있어요.`,
     filter: "어떤 원두로 내려 드릴까요?",
