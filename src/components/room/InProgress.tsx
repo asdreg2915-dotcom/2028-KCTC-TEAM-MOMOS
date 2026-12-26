@@ -3,12 +3,17 @@
 import Link from "next/link";
 import Icon from "@/components/Icon";
 import { TYPE } from "@/components/ui";
+import { idle } from "@/lib/idle";
 import { members } from "@/lib/rooms";
 import type { Db, Session } from "@/lib/types";
 import Faces from "./Faces";
+import { useNow } from "./useNow";
 
-/** 홈 '진행 중': 아직 제출 안 한 내 답안지(방). 끝낸 세션만 '최근 기록'으로 간다 */
-export default function InProgress({ db, sessions }: { db: Db; sessions: Session[] }) {
+/** 홈 '진행 중': 아직 제출 안 한 내 답안지(방). 끝낸 세션만 '최근 기록'으로 간다.
+ *  열고 10분 안에 시작 안 하면 사라진다 (lib/idle) */
+export default function InProgress({ db, sessions: all }: { db: Db; sessions: Session[] }) {
+  const now = useNow(5_000);
+  const sessions = all.filter((s) => !idle(s, now));
   if (!sessions.length) return null;
   return (
     <section className="flex flex-col gap-2" aria-label="진행 중">

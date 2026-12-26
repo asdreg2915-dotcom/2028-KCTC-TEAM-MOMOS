@@ -45,7 +45,7 @@ export default function Lobby({ db, session }: { db: Db; session: Session }) {
   const people = members(db, room.id);
   const host = room.hostId === session.profileId;
   const myState = people.find((m) => m.session.id === session.id)?.state ?? "waiting";
-  const open = isOpen(room, now);
+  const open = isOpen(db, room, now);
   // 3칸씩 줄을 채우고, 입장 중이면 한 칸은 늘 비워 둔다
   const empty = open ? 3 - (people.length % 3) : (3 - (people.length % 3)) % 3;
   const name = (id: string) => db.profiles.find((p) => p.id === id)?.name ?? "알 수 없음";

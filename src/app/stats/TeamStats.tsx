@@ -1,6 +1,5 @@
 "use client";
 
-import { MeterList } from "@/components/Charts";
 import Crown from "@/components/Crown";
 import ProfileFace from "@/components/ProfileFace";
 import { card } from "@/components/ui";
@@ -9,8 +8,10 @@ import { clock } from "@/lib/rules";
 import { useShelfDb } from "@/lib/shelf/store";
 import { teamRanking, teamSessions, type TeamSession } from "@/lib/team";
 import type { Db, Profile, Session } from "@/lib/types";
+import RecordCheck from "./RecordCheck";
+import TeamRanking from "./TeamRanking";
 
-/** 통계 · 팀: 사람별 정답률 → 세션(같은 방, 예전 기록은 같은 날 · 같은 세트 수)마다 개인 정답률 · 시간과 복기 멘트 비교 */
+/** 통계 · 팀: 사람별 정답률 · 세션 수 → 기록 점검 → 세션(같은 방, 예전 기록은 같은 날 · 같은 세트 수)마다 개인 정답률 · 시간과 복기 멘트 비교 */
 export default function TeamStats({ db, me, sessions }: { db: Db; me: Profile; sessions: Session[] }) {
   useShelfDb(); // 캐릭터가 팀 저장에서 들어오면 다시 그린다
   const ranking = teamRanking(sessions, db.profiles);
@@ -18,27 +19,18 @@ export default function TeamStats({ db, me, sessions }: { db: Db; me: Profile; s
 
   if (!groups.length)
     return (
+      <>
       <p className={`${card} text-body text-sub`}>
         팀원들이 채점까지 끝낸 답안지가 쌓이면 세션마다 서로의 정답률과 복기를 비교할 수 있어요. 기록은 팀 저장으로 자동으로 모여요.
       </p>
+      <RecordCheck db={db} />
+      </>
     );
 
   return (
     <>
-      <section className={card} aria-label="사람별 정답률">
-        <div>
-          <h2 className="label">사람별 정답률</h2>
-          <p className="mt-1 text-cap text-sub">채점한 세트 기준 · 세션 {groups.length}개</p>
-        </div>
-        <MeterList
-          rows={ranking.map((r) => ({
-            key: r.profile.id,
-            label: r.profile.id === me.id ? `${r.profile.name} (나)` : r.profile.name,
-            value: r.rate,
-            detail: `${r.correct}/${r.graded}`,
-          }))}
-        />
-      </section>
+      <TeamRanking ranking={ranking} me={me} groups={groups.length} />
+      <RecordCheck db={db} />
 
       <h2 className="mt-4 text-lead font-bold">세션별 비교</h2>
       {groups.map((g) => (
@@ -58,7 +50,7 @@ function GroupCard({ db, group, me }: { db: Db; group: TeamSession; me: Profile 
             {koDate(group.date)} <span className="whitespace-nowrap">· {group.setCount}세트</span>
           </h3>
           <p className="text-cap">
-            {group.room ? "함께 푼 세션" : "같은 날 기록"} · {group.rows.length}명{group.beans.length ? ` · ${group.beans.join(", ")}` : ""}
+            {group.room ? "함께 푼 세션" : "같은 날 기록"} · {group.rows.length}명
           </p>
         </div>
         <span className="shrink-0 text-right">
@@ -66,6 +58,21 @@ function GroupCard({ db, group, me }: { db: Db; group: TeamSession; me: Profile 
           <span className="block text-cap">팀 정답률</span>
         </span>
       </header>
+      <div className="border-b border-line bg-raised px-4 py-3">
+        <h4 className="label">문제 원두{group.beans.length ? ` ${group.beans.length}종` : ""}</h4>
+        {group.beans.length ? (
+          <ul className="mt-2 flex flex-col gap-2">
+            {group.beans.map((b, i) => (
+              <li key={b} className="flex items-center gap-2">
+                <span className="num flex size-7 shrink-0 items-center justify-center rounded-cell bg-accent text-body text-on-accent">{String.fromCharCode(65 + (i % 26))}</span>
+                <span className="min-w-0 text-body font-bold">{b}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-body text-sub">적힌 원두가 없어요.</p>
+        )}
+      </div>
       <div className="p-4">
       <ol className="flex flex-col">
         {group.rows.map((r, i) => (

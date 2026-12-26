@@ -13,14 +13,14 @@ export type { ShelfDb as ShelfDbShape };
 /**
  * 내 선반 저장 (기기 localStorage, 기존 기록 저장과 따로). 프로필별로:
  *  - looks: 캐릭터 꾸미기 조합
- *  - scopes: 소장 컵 · 선반 6칸 · 마지막 등급. scope = 프로필 id, 데모는 'demo:<시나리오>'
+ *  - scopes: 소장 컵 · 선반 9칸 · 마지막 등급. scope = 프로필 id, 데모는 'demo:<시나리오>'
  * 등급과 새 컵은 서버 판정 결과(applyResult)로만 바뀐다. 컵은 한 번 들어오면 빠지지 않는다.
  */
 
 
 export interface ShelfState {
   owned: { id: CupId; at: number }[];
-  /** 2단 × 3칸 = 6칸, 위 단 왼쪽부터 */
+  /** 3단 × 3칸 = 9칸, 위 단 왼쪽부터 */
   slots: (CupId | null)[];
   grade: GradeState | null;
   /** 회수한 컵과 그 시각. 팀 저장 병합에서 다른 기기의 옛 '받음'이 되살리지 않게 */
@@ -35,7 +35,8 @@ export interface ShelfDb {
 }
 
 const KEY = "kctc-momos:shelf:v1";
-export const EMPTY_SHELF: ShelfState = { owned: [], slots: [null, null, null, null, null, null], grade: null };
+export const SHELF_SLOTS = 9;
+export const EMPTY_SHELF: ShelfState = { owned: [], slots: Array<null>(SHELF_SLOTS).fill(null), grade: null };
 const EMPTY: ShelfDb = { version: 1, looks: {}, scopes: {}, settings: DEFAULT_SETTINGS };
 
 let cache: ShelfDb | null = null;
@@ -102,7 +103,11 @@ export const loadLook = (profileId: string): Look => {
 };
 /** 저장된 원래 모습 (꾸미기 화면 · 착장 뺏어 입기) */
 export const loadOwnLook = (profileId: string): Look => toLook(load().looks[profileId]);
-export const scopeOf = (db: ShelfDb, scope: string): ShelfState => db.scopes[scope] ?? EMPTY_SHELF;
+/** 예전에 6칸으로 저장된 선반은 빈 칸을 이어 붙인다 (올려 둔 컵 자리는 그대로) */
+export const scopeOf = (db: ShelfDb, scope: string): ShelfState => {
+  const s = db.scopes[scope] ?? EMPTY_SHELF;
+  return s.slots.length >= SHELF_SLOTS ? s : { ...s, slots: Array.from({ length: SHELF_SLOTS }, (_, i) => s.slots[i] ?? null) };
+};
 
 export function saveLook(profileId: string, look: Look) {
   update((db) => ({ ...db, looks: { ...db.looks, [profileId]: look } }));

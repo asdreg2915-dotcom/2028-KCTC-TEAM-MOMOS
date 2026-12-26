@@ -4,13 +4,14 @@ import Link from "next/link";
 import { ColumnChart, MeterList } from "@/components/Charts";
 import Icon from "@/components/Icon";
 import { card, metrics } from "@/components/ui";
+import HardSessions from "./HardSessions";
 import { koDate } from "@/lib/calendar";
 import { clock } from "@/lib/rules";
 import { score } from "@/lib/score";
-import { accuracy, byBean, byRow, bySet, perfects, personalBests, recentGraded, shortDate } from "@/lib/stats";
+import { accuracy, byRow, bySet, perfects, personalBests, recentGraded, shortDate } from "@/lib/stats";
 import type { Session } from "@/lib/types";
 
-/** 통계 · 개인: 요약 → 최근 세션 → 세트 번호별 → 컵 위치별 → 원두 표 → 개인 최고 기록 */
+/** 통계 · 개인: 요약 → 최근 세션 → 세트 번호별 → 컵 위치별 → 오답률이 높았던 세션 → 개인 최고 기록 */
 export default function PersonalStats({ all, mine, filter }: { all: Session[]; mine: Session[]; filter: "all" | 8 | 6 }) {
   const acc = accuracy(mine);
   const recent = recentGraded(mine, 12);
@@ -96,7 +97,7 @@ export default function PersonalStats({ all, mine, filter }: { all: Session[]; m
             />
           </section>
 
-          <BeanTable sessions={mine} />
+          <HardSessions sessions={mine} />
         </>
       )}
 
@@ -155,36 +156,5 @@ function Tile({ label, value }: { label: string; value: number }) {
       <dt className="label">{label}</dt>
       <dd className="num text-stat">{value}</dd>
     </div>
-  );
-}
-
-/** 원두가 많으면 표가 맞다: 이름 · 나온 세션 · 그 세션들 정답률 */
-function BeanTable({ sessions }: { sessions: Parameters<typeof byBean>[0] }) {
-  const rows = byBean(sessions);
-  if (rows.length === 0) return null;
-  return (
-    <section className={card}>
-      <h2 className="label">문제 원두별</h2>
-      <table className="w-full text-body">
-        <thead>
-          <tr className="text-left text-cap text-sub">
-            <th className="label pb-2 font-semibold">원두</th>
-            <th className="label pb-2 text-right font-semibold">세션</th>
-            <th className="label pb-2 text-right font-semibold">정답률</th>
-          </tr>
-        </thead>
-        <tbody className="tabular-nums">
-          {rows.map((r) => (
-            <tr key={r.name} className="border-t border-line">
-              <td className="py-3">{r.name}</td>
-              <td className="num py-3 text-right text-lead">{r.count}</td>
-              <td className="num py-3 text-right text-lead">
-                {r.rate === null ? "—" : `${r.rate}%`}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
   );
 }

@@ -167,7 +167,7 @@ export const MORE_GOALS: MoreGoal[] = [
   g("fri13", "엉뚱", "13일의 금요일", "13일의 금요일에 세션 제출하기", "13 새긴 검은 컵", "깔때기 모양 · 네모 손잡이 · 숫자", A("cone", "square", "plain", "charcoal", "metal-hi", { mark: "13" }), (s) => [s.fri13, 1, ""]),
   g("full-dress", "엉뚱", "풀착장", "캐릭터 꾸미기 소품 6칸을 모두 채우기", "하트 리본 찻잔", "넓은 찻잔과 받침 · 하트", A("flare", "double", "hearts", "porcelain", "ribbon-coral", { saucer: true }), (s) => [s.filled, 6, "칸"]),
   g("dark-roast", "엉뚱", "다크 로스트", "캐릭터를 강배전 원두로 꾸미기", "강배전 거품 볼", "넓은 볼 · D 손잡이 · 거품 방울", A("bowl", "d", "bubbles", "roast-dark", "roast-light"), (s) => [s.dark, 1, ""]),
-  g("shelf-full", "엉뚱", "진열장 완성", "내 선반 6칸에 컵을 모두 올리기", "꽃 톨 컵", "길쭉한 원통 · 귀 손잡이 · 꽃", A("tall", "ear", "flowers", "lilac", "porcelain"), (s) => [s.placed, 6, "칸"]),
+  g("shelf-full", "엉뚱", "진열장 완성", "내 선반에 컵을 6개 올리기", "꽃 톨 컵", "길쭉한 원통 · 귀 손잡이 · 꽃", A("tall", "ear", "flowers", "lilac", "porcelain"), (s) => [s.placed, 6, "개"]),
   g("team-plan", "엉뚱", "총무", "캘린더에 팀 일정을 3번 만들기", "클로버 데미타스", "작고 둥근 잔 · 손잡이 두 개 · 클로버", A("demi", "double", "clover", "porcelain", "leaf"), (s) => [s.teamPlans, 3, "번"]),
   g("rsvp-10", "엉뚱", "출석 도장", "팀 일정에 '참석'으로 10번 답하기", "도장 하트 머그", "곧은 머그 · 네모 손잡이 · 하트", A("mug", "square", "hearts", "rose", "cherry"), (s) => [s.rsvpYes, 10, "번"]),
 ];

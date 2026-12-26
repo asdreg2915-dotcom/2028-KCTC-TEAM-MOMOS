@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import AnswerGrid from "@/components/AnswerGrid";
-import BeanSet from "@/components/BeanSet";
+import BeanSheetEditor from "@/components/BeanSheetEditor";
 import MoreMenu from "@/components/MoreMenu";
 import NoteField from "@/components/NoteField";
 import Placement from "@/components/Placement";
@@ -19,6 +19,7 @@ import ShareButtons from "@/components/ShareButtons";
 import { ReadyScreen, RunningClock } from "@/components/Timer";
 import TopBar from "@/components/TopBar";
 import { cardBase, chip, field, primaryBtn, shellPlain } from "@/components/ui";
+import { toSheet } from "@/lib/beanSheet";
 import { koDate } from "@/lib/calendar";
 import { limitMs } from "@/lib/rules";
 import { score, sessionSig } from "@/lib/score";
@@ -43,7 +44,10 @@ export default function SessionView() {
 
   const beanNames = useMemo(() => {
     const names = new Set<string>();
-    db?.sessions.forEach((s) => s.beans.forEach((b) => names.add(b)));
+    db?.sessions.forEach((s) => {
+      const sheet = toSheet(s.beans, s.beanSheet);
+      [sheet.kind === "blend" ? sheet.base : "", ...sheet.rows.flatMap((r) => [r.name, r.base ?? ""])].forEach((b) => b.trim() && names.add(b.trim()));
+    });
     return [...names].sort();
   }, [db]);
 
@@ -197,7 +201,7 @@ export default function SessionView() {
           {sc.done && <Placement session={session} correct={sc.correct} />}
           {session.roomId && <DuelBoard db={db} me={session.profileId} roomId={session.roomId} />}
           {session.roomId && <DuelPrompt db={db} me={session.profileId} roomId={session.roomId} />}
-          <BeanSet beans={session.beans} suggestions={beanNames} shared={!!session.roomId} onChange={(beans) => setRoomBeans(session.id, beans)} />
+          <BeanSheetEditor key={session.id} beans={session.beans} sheet={session.beanSheet} suggestions={beanNames} shared={!!session.roomId} onChange={(sheet) => setRoomBeans(session.id, sheet)} />
           <NoteField value={session.note} onEdit={() => setTyping(true)} onSave={(note) => patchSession(session.id, (s) => ({ ...s, note }))} />
           <InstaShare db={db} session={session} />
           <ShareButtons session={session} author={author} />

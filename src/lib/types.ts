@@ -15,6 +15,22 @@ export interface SetRecord {
   answer: CupIndex | null;
 }
 
+/** 문제 원두 한 줄. base · pct 가 없으면 맨 위 베이스를 따라간다 */
+export interface BeanRow {
+  name: string;
+  base?: string;
+  pct?: number | null;
+}
+
+/** 문제 원두 적는 칸 (lib/beanSheet) */
+export interface BeanSheet {
+  kind: "single" | "blend";
+  base: string;
+  /** 베이스 원두 비율 % */
+  pct: number | null;
+  rows: BeanRow[];
+}
+
 export type SessionStatus = "answering" | "submitted";
 
 export interface Session {
@@ -28,6 +44,8 @@ export interface Session {
   sets: SetRecord[];
   /** 이번 세션 전체에 쓰인 문제 원두 (예: 8세트 통틀어 4종) */
   beans: string[];
+  /** 원두 적는 칸 그대로 (싱글/블렌드 · 베이스 · 비율 · 빈 줄). beans 는 여기서 만든 글자 목록. 예전 기록은 없음 */
+  beanSheet?: BeanSheet;
   /** 복기 노트 */
   note: string;
   createdAt: number;
@@ -58,6 +76,7 @@ export interface Room {
   closedAt: number | null;
   /** 문제 원두: 방에서 누가 적든 들어온 모두의 답안지에 같이 들어간다 */
   beans?: string[];
+  beanSheet?: BeanSheet;
   /** 대기실 맵(방장이 고름): 모모스커피 네 지점 분위기 */
   map?: LobbyMapId;
 }

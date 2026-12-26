@@ -10,6 +10,8 @@ import TabBar from "@/components/TabBar";
 import TopBar from "@/components/TopBar";
 import { card, cardBase, KO_WEEK, metrics, secondaryBtn, shell, textBtn, TYPE } from "@/components/ui";
 import { koDate, monthWeeks } from "@/lib/calendar";
+import { idle } from "@/lib/idle";
+import { useNow } from "@/components/room/useNow";
 import { accuracy } from "@/lib/stats";
 import { activeProfile, createSession, parseYmd, today, useDb, ymd } from "@/lib/store";
 import type { SetCount } from "@/lib/types";
@@ -29,6 +31,7 @@ function CalendarBody() {
   const params = useSearchParams();
   const initial = /^\d{4}-\d{2}-\d{2}$/.test(params.get("d") ?? "") ? params.get("d")! : today();
 
+  const now = useNow();
   const [selected, setSelectedRaw] = useState(initial);
   const [adding, setAdding] = useState(false);
   const setSelected = (d: string) => {
@@ -58,7 +61,7 @@ function CalendarBody() {
     );
   }
 
-  const sessions = db.sessions.filter((s) => s.profileId === me.id);
+  const sessions = db.sessions.filter((s) => s.profileId === me.id && !idle(s, now));
   const plans = visiblePlans(db, me);
   const pending = unanswered(db, me, today());
   const t = today();

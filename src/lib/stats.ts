@@ -71,13 +71,17 @@ export function byRow(sessions: Session[]) {
   });
 }
 
-/** 문제 원두별: 나온 세션 수와 그 세션들의 정답률 */
-export function byBean(sessions: Session[]) {
-  const map = new Map<string, Session[]>();
-  for (const s of sessions) for (const b of s.beans) map.set(b, [...(map.get(b) ?? []), s]);
-  return [...map.entries()]
-    .map(([name, list]) => ({ name, count: list.length, ...accuracy(list) }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+/** 오답률이 높았던 세션 (채점 끝난 것, 하나라도 틀린 것만). 높은 순 · 같으면 최근 순 */
+export function hardest(sessions: Session[], n: number) {
+  return sessions
+    .filter((s) => score(s).done)
+    .map((s) => {
+      const wrong = s.sets.flatMap((x, i) => (x.pick === x.answer ? [] : [i + 1]));
+      return { session: s, wrong, rate: Math.round((wrong.length / s.sets.length) * 100) };
+    })
+    .filter((r) => r.wrong.length > 0)
+    .sort((a, b) => b.rate - a.rate || b.session.date.localeCompare(a.session.date) || b.session.createdAt - a.session.createdAt)
+    .slice(0, n);
 }
 
 export interface Best {

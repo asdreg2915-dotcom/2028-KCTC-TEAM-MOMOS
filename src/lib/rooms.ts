@@ -1,8 +1,10 @@
 "use client";
 
+import { sheetBeans } from "./beanSheet";
+import { idle, roomAlive } from "./idle";
 import { activeProfile, createSession, newId, today, update } from "./store";
 import { syncNow } from "./sync/client";
-import type { Db, LobbyMapId, Room, Session, SetCount } from "./types";
+import type { BeanSheet, Db, LobbyMapId, Room, Session, SetCount } from "./types";
 
 /**
  * 세션 방: 한 명이 '세션 만들기'를 누르면 방이 생기고, 다른 기기 홈 위에 '참여하기'가 뜬다.
@@ -11,7 +13,8 @@ import type { Db, LobbyMapId, Room, Session, SetCount } from "./types";
  */
 export const ROOM_OPEN_MS = 3 * 3_600_000;
 
-export const isOpen = (r: Room, now: number) => !r.closedAt && r.date === today() && now - r.createdAt < ROOM_OPEN_MS;
+/** 들어올 수 있는 방: 오늘 · 3시간 안 · 마감 전 · 10분 넘게 아무도 시작 안 한 방은 아님 (lib/idle) */
+export const isOpen = (db: Db, r: Room, now: number) => !r.closedAt && r.date === today() && now - r.createdAt < ROOM_OPEN_MS && roomAlive(db, r, now);
 
 export type MemberState = "waiting" | "solving" | "done";
 export interface Member {
@@ -29,16 +32,16 @@ export function members(db: Db, roomId: string): Member[] {
     }));
 }
 
-/** 내가 아직 안 들어간 열린 방 (최근 것부터) */
+/** 내가 아직 안 들어간 열린 방 (최근 것부터). 들어갔다가 10분 넘게 시작 안 한 방은 다시 참여할 수 있다 */
 export function joinable(db: Db, profileId: string, now: number): Room[] {
-  const mine = new Set(db.sessions.filter((s) => s.profileId === profileId && s.roomId).map((s) => s.roomId));
-  return db.rooms.filter((r) => isOpen(r, now) && !mine.has(r.id) && db.profiles.some((p) => p.id === r.hostId));
+  const mine = new Set(db.sessions.filter((s) => s.profileId === profileId && s.roomId && !idle(s, now)).map((s) => s.roomId));
+  return db.rooms.filter((r) => isOpen(db, r, now) && !mine.has(r.id) && db.profiles.some((p) => p.id === r.hostId));
 }
 
 /** 내가 열어 두고 아직 제출 안 한 방의 내 답안지 (한 사람이 한 번에 방 하나만) */
 export function myOpenRoom(db: Db, hostId: string, now: number): Session | null {
-  const rooms = new Set(db.rooms.filter((r) => r.hostId === hostId && isOpen(r, now)).map((r) => r.id));
-  return db.sessions.find((s) => s.profileId === hostId && s.roomId && rooms.has(s.roomId) && s.status === "answering") ?? null;
+  const rooms = new Set(db.rooms.filter((r) => r.hostId === hostId && isOpen(db, r, now)).map((r) => r.id));
+  return db.sessions.find((s) => s.profileId === hostId && s.roomId && rooms.has(s.roomId) && s.status === "answering" && !idle(s, now)) ?? null;
 }
 
 /** 세션 만들기: 방 + 만든 사람의 답안지 */
@@ -53,7 +56,15 @@ export function createRoom(hostId: string, setCount: SetCount): Session {
 /** 참여하기: 이미 들어가 있으면 그 답안지 */
 export function joinRoom(db: Db, room: Room, profileId: string): Session {
   const had = db.sessions.find((s) => s.roomId === room.id && s.profileId === profileId);
-  if (had) return had;
+  if (had) {
+    // 시작 안 하고 10분이 지나 사라졌던 답안지로 다시 들어오면 10분을 새로 센다
+    const now = Date.now();
+    if (idle(had, now)) {
+      update((d) => ({ ...d, sessions: d.sessions.map((s) => (s.id === had.id ? { ...s, createdAt: now } : s)) }));
+      void syncNow();
+    }
+    return had;
+  }
   const s = createSession({ profileId, title: "", date: room.date, setCount: room.setCount, roomId: room.id });
   void syncNow();
   return s;
@@ -64,18 +75,19 @@ export function closeRoom(id: string) {
 }
 
 /** 방 문제 원두 적기: 방 기록 + 내 답안지. 다른 사람 답안지는 각자 기기가 받아서 맞춘다 (adoptRoomBeans) */
-export function setRoomBeans(sessionId: string, beans: string[]) {
+export function setRoomBeans(sessionId: string, beanSheet: BeanSheet) {
+  const beans = sheetBeans(beanSheet);
   update((db) => {
     const roomId = db.sessions.find((s) => s.id === sessionId)?.roomId;
     return {
       ...db,
-      rooms: roomId ? db.rooms.map((r) => (r.id === roomId ? { ...r, beans } : r)) : db.rooms,
-      sessions: db.sessions.map((s) => (s.id === sessionId ? { ...s, beans } : s)),
+      rooms: roomId ? db.rooms.map((r) => (r.id === roomId ? { ...r, beans, beanSheet } : r)) : db.rooms,
+      sessions: db.sessions.map((s) => (s.id === sessionId ? { ...s, beans, beanSheet } : s)),
     };
   });
 }
 
-const same = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+const same = (r: Room, s: Session) => JSON.stringify([r.beans, r.beanSheet]) === JSON.stringify([s.beans, s.beanSheet]);
 
 /**
  * 방에서 누가 원두를 적으면 (팀 저장으로 방 기록이 들어오면) 이 기기 프로필들의 답안지에 그 원두를 넣는다.
@@ -85,14 +97,17 @@ export function adoptRoomBeans(db: Db) {
   const me = activeProfile(db)?.id;
   const stale = db.sessions.filter((s) => {
     if (!s.roomId || s.profileId !== me) return false;
-    const beans = db.rooms.find((r) => r.id === s.roomId)?.beans;
-    return !!beans && !same(beans, s.beans);
+    const room = db.rooms.find((r) => r.id === s.roomId);
+    return !!room?.beans && !same(room, s);
   });
   if (!stale.length) return;
   const ids = new Set(stale.map((s) => s.id));
   update((d) => ({
     ...d,
-    sessions: d.sessions.map((s) => (ids.has(s.id) ? { ...s, beans: d.rooms.find((r) => r.id === s.roomId)?.beans ?? s.beans } : s)),
+    sessions: d.sessions.map((s) => {
+      const room = ids.has(s.id) ? d.rooms.find((r) => r.id === s.roomId) : undefined;
+      return room?.beans ? { ...s, beans: room.beans, beanSheet: room.beanSheet } : s;
+    }),
   }));
 }
 

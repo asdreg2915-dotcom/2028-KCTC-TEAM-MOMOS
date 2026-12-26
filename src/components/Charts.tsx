@@ -61,8 +61,8 @@ export function ColumnChart({ bars, caption, emphasizeLast = false }: { bars: Ba
   );
 }
 
-/** 미터 목록: 이름 · 막대 · 숫자, 막대끼리 정렬. 바탕 칸은 같은 색의 옅은 단계 */
-export function MeterList({ rows }: { rows: { key: string; label: string; value: number | null; detail: string }[] }) {
+/** 미터 목록: 이름 · 막대 · 숫자, 막대끼리 정렬. 바탕 칸은 같은 색의 옅은 단계. value 는 막대 길이(0–100), 숫자를 % 말고 다른 글자로 쓰려면 text */
+export function MeterList({ rows }: { rows: { key: string; label: string; value: number | null; detail: string; text?: string }[] }) {
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((r) => (
@@ -72,7 +72,7 @@ export function MeterList({ rows }: { rows: { key: string; label: string; value:
             <span className="block h-full rounded-full bg-accent" style={{ width: `${r.value ?? 0}%` }} />
           </span>
           <span className="text-right">
-            <span className="num text-lead">{r.value === null ? "—" : `${r.value}%`}</span>
+            <span className="num text-lead">{r.text ?? (r.value === null ? "—" : `${r.value}%`)}</span>
             <span className="block text-cap text-sub">{r.detail}</span>
           </span>
         </li>

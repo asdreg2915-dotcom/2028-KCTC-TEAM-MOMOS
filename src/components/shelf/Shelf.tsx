@@ -10,12 +10,12 @@ import Cup from "./Cup";
 import Sheet from "./Sheet";
 
 /**
- * 선반: 얇은 금속 프레임 + 밝은 판 2단 × 3칸, 아이보리 벽, 부드러운 그림자. 정면에서 본 모습.
+ * 선반: 얇은 금속 프레임 + 밝은 판 3단 × 3칸, 아이보리 벽, 부드러운 그림자. 정면에서 본 모습.
  * 탭만으로 다 된다: 빈 칸 → 소장 컵 고르기 / 진열된 컵 → 옮기기 · 바꾸기 · 내리기.
  * 옮기기는 컵을 고른 뒤 다른 칸을 누른다 (찬 칸이면 서로 바꾼다). 내린 컵은 컬렉션에 남는다.
  */
 const NAME = Object.fromEntries(GOALS.map((g) => [g.id, g.cup])) as Record<CupId, string>;
-const where = (i: number) => `${i < 3 ? "위" : "아래"} 단 ${(i % 3) + 1}번 칸`;
+const where = (i: number) => `${["위", "가운데", "아래"][Math.floor(i / 3)]} 단 ${(i % 3) + 1}번 칸`;
 
 type Open = { kind: "pick"; slot: number } | { kind: "cup"; slot: number } | null;
 
@@ -42,7 +42,7 @@ export default function Shelf({ scope, state, fresh = [] }: { scope: string; sta
         <i className="absolute bottom-3 left-2 top-3 w-0.5 rounded-full bg-metal" aria-hidden />
         <i className="absolute bottom-3 right-2 top-3 w-0.5 rounded-full bg-metal" aria-hidden />
         <i className="absolute left-2 right-2 top-3 h-0.5 rounded-full bg-metal-hi" aria-hidden />
-        {[0, 1].map((tier) => (
+        {[0, 1, 2].map((tier) => (
           <div key={tier} className="relative pt-3">
             <ul className="grid grid-cols-3 gap-2 px-1">
               {[0, 1, 2].map((col) => {
