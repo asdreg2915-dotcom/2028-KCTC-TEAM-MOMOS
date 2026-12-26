@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DUO, duoLine, nextDuo, nextSolo, SOLO } from "../src/lib/walk/babble.ts";
-import { Crowded, GONE_MS, validWalker } from "../src/lib/walk/live.ts";
+import { Crowded, GONE_MS, KEEP_MS, mergeHeard, validWalker } from "../src/lib/walk/live.ts";
 
 const who = (id: string, x = 10) => validWalker({ id, name: id, level: 3, look: { body: "dark" }, x, y: 20, back: false, ride: "walk", sit: false, say: null, talk: null })!;
 
@@ -46,4 +46,15 @@ test("헛소리: 바로 앞 말을 되풀이하지 않고, 커피 이야기는 �
     assert.equal(duoLine(k, d.length, "가람", "나래"), null);
   });
   assert.ok([...SOLO.map((s) => s.t), ...DUO.flat()].every((t) => t.length <= 34));
+});
+
+test("깜빡임 막기: 한두 번 빠져도 남아 있고, 더 옛 자리는 무시하고, 오래 끊기면 사라짐", () => {
+  const seen = new Map();
+  const at = (x: number, age: number) => ({ ...who("a", x), age });
+  assert.equal(mergeHeard(seen, [at(100, 0)], 1000)[0].x, 100);
+  assert.equal(mergeHeard(seen, [], 1350).length, 1);
+  assert.equal(mergeHeard(seen, [at(40, 3000)], 1700)[0].x, 100);
+  assert.equal(mergeHeard(seen, [at(130, 20)], 2050)[0].x, 130);
+  assert.ok(!("age" in mergeHeard(seen, [], 2100)[0]));
+  assert.equal(mergeHeard(seen, [], 2031 + KEEP_MS).length, 0);
 });

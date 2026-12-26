@@ -2,9 +2,9 @@
 
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { headers, syncIdentity } from "@/lib/sync/client";
-import type { Walker } from "@/lib/walk/live";
+import { type Heard, mergeHeard, type Walker } from "@/lib/walk/live";
 
-/** 소식 주고받는 간격: 누가 있으면 자주, 혼자면 드물게, 서버가 안 되면 쉬었다가 */
+/** 소식 주고받는 간격: 누가 있으면 자주, 혼자면 드물게, 서버가 거푸 안 되면 쉬었다가 */
 const [BUSY_MS, ALONE_MS, DOWN_MS] = [350, 1500, 6000];
 /** 지금 그리는 자리(목표 = 마지막으로 받은 자리로 부드럽게 다가감) */
 export type Spot = { x: number; y: number; moving: boolean };
@@ -21,6 +21,15 @@ export function useWalkers(place: string, pub: RefObject<Walker | null>) {
     let timer: ReturnType<typeof setTimeout>;
     let live = true;
     let sig = "[]";
+    let fails = 0;
+    const seen = new Map<string, { w: Walker; at: number }>();
+    /** 합쳐서 바뀌었을 때만 다시 그림. 보이는 사람 수를 돌려줌 */
+    const show = (list: Heard[]) => {
+      const now = mergeHeard(seen, list, performance.now());
+      const s = JSON.stringify(now);
+      if (s !== sig) setOthers(((sig = s), now));
+      return now.length;
+    };
     const send = (body: object) => fetch("/api/walk/live", { method: "POST", headers: headers(), body: JSON.stringify(body), keepalive: true });
     const loop = async () => {
       let wait = ALONE_MS;
@@ -28,14 +37,14 @@ export function useWalkers(place: string, pub: RefObject<Walker | null>) {
         try {
           const r = await send({ place, me: { ...pub.current, x: Math.round(pub.current.x), y: Math.round(pub.current.y) } });
           if (!r.ok) throw new Error(String(r.status));
-          const list = ((await r.json()) as { others: Walker[] }).others;
+          const list = ((await r.json()) as { others: Heard[] }).others;
           if (!live) return;
-          const now = JSON.stringify(list);
-          if (now !== sig) setOthers(((sig = now), list));
-          if (list.length) wait = BUSY_MS;
+          fails = 0;
+          if (show(list)) wait = BUSY_MS;
         } catch {
-          wait = DOWN_MS;
-          if (live && sig !== "[]") setOthers(((sig = "[]"), []));
+          // 한 번 실패로 팀원을 지우지 않음
+          wait = ++fails > 2 ? DOWN_MS : ALONE_MS;
+          if (live) show([]);
         }
       }
       if (live) timer = setTimeout(loop, wait);
