@@ -83,6 +83,38 @@ async function refresh(list: Backend[]) {
   });
 }
 
+let writeFailed = false;
+let writing: Promise<boolean> | null = null;
+/**
+ * 저장소에 아직 없는 것을 쓴다. 한 번에 하나씩, 쓰는 동안 더 바뀌면 그것까지 모아 한 번 더 쓴다 (늦게 끝난 옛 쓰기가 새것을 덮지 않게).
+ * 늘 합친 기록 전체를 쓰므로 어느 기기 문서에 써도 된다.
+ */
+async function flush(device: string): Promise<boolean> {
+  while (known() && !isEmpty(unsaved(known()!))) {
+    writing ??= writeOnce(device).finally(() => (writing = null));
+    if (!(await writing)) return false;
+  }
+  return true;
+}
+
+async function writeOnce(device: string) {
+  const snap = known()!;
+  for (const b of backends()) {
+    if ((downUntil.get(b.name) ?? 0) > Date.now() && backends().length > 1) continue;
+    try {
+      await within(b.write(device, snap, table(snap)));
+      markSaved(snap);
+      writeFailed = false;
+      return true;
+    } catch (e) {
+      console.error(`sync write failed on ${b.name}`, e);
+      downUntil.set(b.name, Date.now() + 60_000);
+    }
+  }
+  writeFailed = true;
+  return false;
+}
+
 /** 시간마다 한 번 전체 백업 (응답을 보낸 뒤에, 실패해도 저장은 계속) */
 async function backup(list: Backend[]) {
   const hour = hourKey(Date.now());
@@ -139,17 +171,12 @@ export async function POST(request: Request) {
   const merged = put(mine);
   const reply = () => Response.json({ snapshot: diff(partial && rev ? revOf(rev) : null, merged), rev: changed(merged), backend: list[0].name }, { headers: NO_STORE });
   after(() => backup(list));
-  // 저장소에 없는 것이 있을 때만 쓴다
   if (isEmpty(unsaved(merged))) return reply();
-  for (const b of list) {
-    try {
-      await within(b.write(device, merged, table(merged)));
-      markSaved(merged);
-      return reply();
-    } catch (e) {
-      console.error(`sync write failed on ${b.name}`, e);
-      downUntil.set(b.name, Date.now() + 60_000);
-    }
+  // 저장소 쓰기(2~3초)는 응답 뒤에: 연달아 누른 다음 동작이 밀리지 않게. 직전 쓰기가 실패했으면 결과를 보고 답한다
+  if (!writeFailed) {
+    after(() => flush(device));
+    return reply();
   }
+  if (await flush(device)) return reply();
   return Response.json({ error: "저장소에 쓰지 못했어요. 기기에는 저장돼 있어요" }, { status: 502, headers: NO_STORE });
 }
