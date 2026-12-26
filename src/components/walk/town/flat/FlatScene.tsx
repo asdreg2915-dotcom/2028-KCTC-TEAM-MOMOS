@@ -62,7 +62,7 @@ export default function FlatScene({ cam, hero, ghost, tag, splitRef, town, boxes
   const motion = moving && !sit ? (ride === "run" ? "walk-run" : "walk-step") : talk && talk.n % 2 === 0 ? "idle-hop" : "idle-wait";
   return (
     <div ref={cam} className="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" style={{ width: town.w * sc, height: town.h * sc }}>
-      <svg {...layer} className="absolute inset-0" aria-hidden>
+      <svg {...layer} className="soft-map absolute inset-0" aria-hidden>
         <RpgGround town={town} far={far} />
         {dest && <DestRing key={dest.join()} x={dest[0]} y={dest[1]} />}
         <Flora {...flora} side="behind" extra={things.filter((t) => t.y <= heroY)} />
@@ -71,7 +71,7 @@ export default function FlatScene({ cam, hero, ghost, tag, splitRef, town, boxes
         <Hero at={hero} look={me.look} back={back} lean={lean} motion={motion} vehicle={vehicle} raise={sit ? SEAT_LIFT : 0} />
         <Crowd {...crowd} others={chat.others} me={mine} picked={chat.picked} />
       </div>
-      <svg {...layer} className="absolute inset-0" aria-hidden>
+      <svg {...layer} className="soft-map absolute inset-0" aria-hidden>
         <Flora {...flora} side="ahead" extra={things.filter((t) => t.y > heroY)} />
       </svg>
       <div className="absolute top-0 left-0 origin-top-left" style={over}>

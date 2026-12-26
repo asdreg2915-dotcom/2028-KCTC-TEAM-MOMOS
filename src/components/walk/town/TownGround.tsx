@@ -206,7 +206,7 @@ export const TownMiniMap = memo(function TownMiniMap({ town, dot }: { town: Town
     <div className="pointer-events-none absolute inset-0 z-10 flex items-end justify-end p-3" onPointerDown={(e) => e.stopPropagation()}>
       {open && (
         <button type="button" className="pointer-events-auto absolute inset-3 flex items-center justify-center rounded-card bg-surface/90" aria-label="전체 지도 닫기" onClick={() => setOpen(false)}>
-          <svg viewBox={`0 0 ${town.w} ${town.h}`} className="block max-h-full max-w-full rounded-mark" aria-hidden>
+          <svg viewBox={`0 0 ${town.w} ${town.h}`} className={`${town.style ? "soft-map " : ""}block max-h-full max-w-full rounded-mark`} aria-hidden>
             <rect width={town.w} height={town.h} fill={town.style ? "var(--lawn)" : "var(--ivory)"} />
             {town.areas.map((a, i) => (
               <path key={i} d={`${poly(a.p)}Z`} fill={AREA_FILL[a.k]} />
