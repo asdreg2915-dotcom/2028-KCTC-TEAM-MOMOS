@@ -3,15 +3,15 @@
  * 데이터 = public/walk/<장소>.json (scripts/osm-build.mjs 가 만듦, © OpenStreetMap contributors).
  * 좌표 = 위가 북쪽, 1m = upm 단위. 도형은 [x0, y0, x1, y1, …] 납작한 배열.
  */
-export type TownArea = { k: "lawn" | "forest" | "sand" | "water" | "pave" | "land"; p: number[]; sea?: 1; pier?: 1 };
-/** a = 바둑판에 맞춰 만들어 넣은 뒷골목(실물 길 없음) — 옅게만 그림 */
-export type TownRoad = { k: "major" | "road" | "foot" | "rail" | "river"; w: number; p: number[]; b?: 1; l?: number; a?: 1 };
+export type TownArea = { k: "lawn" | "forest" | "sand" | "water" | "pave" | "land" | "deck"; p: number[]; sea?: 1; pier?: 1 };
+/** s = 돌바닥 골목(없으면 흙길) · a = 바둑판에 맞춰 만들어 넣은 뒷골목(실물 길 없음) — 옅게만 그림 */
+export type TownRoad = { k: "major" | "road" | "foot" | "rail" | "river"; w: number; p: number[]; b?: 1; l?: number; a?: 1; s?: 1 };
 /** n = 건물 이름(브이월드), s = 간판(실제 가게 이름, Overture places) */
-/** v = 모양 번호 0~3(지도 만들 때 정함: 높이 · 지붕 · 가게 앞모양이 달라 같은 건물이 반복돼 보이지 않게) */
-export type TownBldg = { p: number[]; lv: number; k: BldgKind; n?: string; s?: string; v?: number; lm?: number; id?: string };
+/** u = 그림 키 배율(없으면 1) · v = 모양 번호 0~3(지도 만들 때 정함: 높이 · 지붕 · 가게 앞모양이 달라 같은 건물이 반복돼 보이지 않게) */
+export type TownBldg = { p: number[]; lv: number; k: BldgKind; n?: string; s?: string; v?: number; lm?: number; id?: string; u?: number };
 /** 건물 종류: 단독주택 · 빌라(다세대) · 아파트 · 고층(업무 · 숙박) · 상가(근린생활) · 공장 · 창고 · 교회 · 절 · 학교 등 공공 · 지붕만 · 기타 · 모모스 */
 export type BldgKind = "momos" | "house" | "villa" | "apt" | "tower" | "shop" | "factory" | "shed" | "church" | "temple" | "civic" | "roof" | "box";
-export type TownProp = { k: "bench" | "vending" | "trash" | "busstop" | "lamp" | "boat" | "ship"; x: number; y: number };
+export type TownProp = { k: "bench" | "vending" | "trash" | "busstop" | "lamp" | "boat" | "ship" | "bollard" | "table" | "crate" | "pot"; x: number; y: number };
 export type Town = {
   id: string;
   w: number;
@@ -37,6 +37,8 @@ export type Town = {
   deco?: number[];
   /** 산책 코스(걷는 길 · 물가 벤치 · 시작 시선) — lib/walk/stroll.ts */
   stroll?: { route: [number, number][]; bench: { x: number; y: number; look: [number, number] }; names: { t: string; x: number; y: number }[]; peek0?: [number, number] };
+  /** 횡단보도 자리(큰길 위 [x, y]) */
+  zebra?: [number, number][];
   src: string;
 };
 

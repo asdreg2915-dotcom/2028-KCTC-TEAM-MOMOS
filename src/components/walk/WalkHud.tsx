@@ -66,9 +66,9 @@ export function RideRing({ x, y, look, value, allowed, onPick }: { x: number; y:
 
 /**
  * 문 = 바닥에 빛나는 문턱(게임의 포털처럼, 지도와 같이 커지고 작아짐) + 화살표가 들어가는 쪽으로 솟음.
- * 가까이 오면 문턱 옆(실내) · 아래(가게 앞 길)에 작은 이름표(누르면 들어가기 · 나가기). dir = 화살표 방향(위 = 안으로, 아래 = 밖으로)
+ * 가까이 오면 문턱 옆(실내) · 아래(가게 앞 길)에 작은 이름표(누르면 들어가기 · 나가기), tagX · tagY = 이름표만 다른 자리에(산책 2D 는 지붕 위 — 문 앞에 선 사람을 가리지 않게). dir = 화살표 방향(위 = 안으로, 아래 = 밖으로)
  */
-export function Portal({ x, y, near, label, dir, tag = "side", onTap }: { x: number; y: number; near: boolean; label: string; dir: "up" | "down"; tag?: "side" | "below"; onTap: () => void }) {
+export function Portal({ x, y, near, label, dir, tag = "side", tagX = x, tagY = y, onTap }: { x: number; y: number; near: boolean; label: string; dir: "up" | "down"; tag?: "side" | "below" | "above"; tagX?: number; tagY?: number; onTap: () => void }) {
   return (
     <>
       <svg className="pointer-events-none absolute overflow-visible" style={{ left: x - 70, top: y - 60 }} width={140} height={84} viewBox="-70 -60 140 84" aria-hidden>
@@ -79,7 +79,7 @@ export function Portal({ x, y, near, label, dir, tag = "side", onTap }: { x: num
         ))}
       </svg>
       {near && (
-        <div className="absolute size-0" style={fixed(x, y)}>
+        <div className="absolute size-0" style={fixed(tagX, tagY)}>
           <DoorTag at={tag} label={label} dir={dir} onTap={onTap} />
         </div>
       )}

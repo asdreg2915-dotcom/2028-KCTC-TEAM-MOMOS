@@ -71,7 +71,8 @@ export default function WalkView() {
   const [[pick, setPick], [viewOpen, setViewOpen]] = [useState(false), useState(false)];
   const [seat, setSeat] = useState<number | null>(null); // 앉은 탁자(매장 잔은 탁자에 놓고 마심)
   const [ring, setRing] = useState<[number, number] | null>(null);
-  const barista = useCafe(seat != null);
+  const [bench, setBench] = useState(false); // 밖 벤치에 앉음(포장 커피를 마심)
+  const barista = useCafe(seat != null, bench);
   const { held, drop } = barista;
   /** 대결에서 빼앗긴 소품: 영도 로스터리 안에 숨어 있음 (lib/lost) */
   const lost = db && me ? placeItems(db.duels, me.id) : [];
@@ -167,7 +168,9 @@ export default function WalkView() {
     const b = ENTER[place.id] ? t?.bldgs.find((x) => x.k === "momos") : undefined;
     if (!b) return null;
     const [x0, , x1, base] = bbox(b.p);
-    return <Portal x={x0 + (x1 - x0) * 0.57} y={base + 16} near={near && !pick && !viewOpen} label={ENTER[place.id]} dir="up" tag="below" onTap={() => warpTo(() => go(true))} />;
+    const w = x1 - x0;
+    const at = t === flat ? { x: x0 + w * 0.14, tag: "above" as const, tagX: x0 + w * 0.34, tagY: base - w * 0.4 } : { x: x0 + w * 0.57, tag: "below" as const };
+    return <Portal {...at} y={base + 16} near={near && !pick && !viewOpen} label={ENTER[place.id]} dir="up" onTap={() => warpTo(() => go(true))} />;
   };
   const allowed = inside || mode === "3d" ? RIDES.slice(0, 2).map((r) => r.key) : RIDES.map((r) => r.key);
   const ride = allowed.includes(speed) ? speed : speed === "walk" ? "walk" : "run";
@@ -199,7 +202,7 @@ export default function WalkView() {
           {title}
         </Inside>
       ) : mode !== "3d" && flat ? (
-        <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={ride} door={flatDoor} onNear={setNear} onMeters={moved} onHero={onHero} pins={<>{portalOf(flat)}{rideRing}</>}>
+        <FlatStage2D key={`flat-${place.id}`} town={flat} meId={me?.id ?? "guest"} cup={held?.togo ? (held.left > 0 ? "cup" : "empty") : "none"} onSit={setBench} look={look} name={me?.name ?? "나"} level={level} ride={ride} door={flatDoor} onNear={setNear} onMeters={moved} onHero={onHero} pins={<>{portalOf(flat)}{rideRing}</>}>
           {top(meters)}
           {title}
           {ENTER[place.id] && !pick && !viewOpen && <LostHint left={lost} inside={false} />}

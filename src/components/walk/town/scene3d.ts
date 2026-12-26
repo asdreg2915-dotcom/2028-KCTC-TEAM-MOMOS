@@ -12,7 +12,7 @@ import { buildSigns } from "./signs3d";
  */
 const css = (name: string) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim() || "gray");
 
-const AREA: Record<TownArea["k"], string> = { lawn: "lawn", forest: "lawn-deep", sand: "sand", water: "sea", pave: "pave", land: "ground" };
+const AREA: Record<TownArea["k"], string> = { lawn: "lawn", forest: "lawn-deep", sand: "sand", water: "sea", pave: "pave", land: "ground", deck: "rattan" };
 const ROAD: Record<TownRoad["k"], string> = { major: "asphalt", road: "asphalt", foot: "pave", rail: "metal", river: "sea" };
 const LIFT: Record<string, number> = { lawn: 0.02, forest: 0.03, sand: 0.04, water: 0.05, pave: 0.06, land: 0.07, river: 0.08, rail: 0.09, foot: 0.1, road: 0.11, major: 0.12 };
 

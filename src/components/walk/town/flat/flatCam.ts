@@ -7,6 +7,13 @@ export const [ZMIN, ZMAX] = [0.045, 1.3];
 export const FAR = 0.28;
 /** 캐릭터 화면 키(CSS px): 처음 48, 지도를 축소해도 40 아래로는 안 줄어 얼굴이 보이게, 확대해도 60까지만 */
 export const charPx = (z: number) => Math.min(60, Math.max(40, 48 * (z / Z0) ** 0.3));
+/** 수다 장면(줌인)에서 캐릭터 화면 키 · 지도 배율 */
+export const [TALK_PX, TALK_Z] = [128, 1.1];
+/** 벤치에 앉을 때 몸을 드는 만큼(캐릭터 그림 80 기준) */
+export const SEAT_LIFT = -14;
+/** 캐릭터 그림의 자리(발끝 = 지도 위치) · 이름표의 자리(머리 위, 화면에서 같은 크기) */
+export const heroAt = (x: number, y: number, hs: number) => `translate3d(${x - 40}px, ${y - 76}px, 0) scale(${hs})`;
+export const tagAt = (x: number, y: number, hs: number, z: number) => `translate3d(${x}px, ${y - 74 * hs}px, 0) scale(${1 / z})`;
 /** 지도 층을 실제로 그리는 배율(2의 거듭제곱, 1/16 ~ 1): 층 크기 = 지도 × 이것 */
 export const bucketOf = (z: number) => 2 ** Math.min(0, Math.max(-4, Math.round(Math.log2(z))));
 export const clampZ = (z: number) => Math.min(ZMAX, Math.max(ZMIN, z));
@@ -28,8 +35,10 @@ export function followCam(c: Cam, s: Step) {
   const peek = town.stroll && !s.sitLook ? nextRoutePoint(town.stroll, x, y) : null;
   let [tx, ty] = [0, 0];
   if (s.sitLook) {
+    // 멀리 볼 땐 화면 120px, 수다 상대처럼 가까우면 둘의 가운데까지만
     const d = Math.hypot(s.sitLook[0] - x, s.sitLook[1] - y) || 1;
-    [tx, ty] = [((s.sitLook[0] - x) / d) * 120, ((s.sitLook[1] - y) / d) * 120];
+    const far = Math.min(120, (d * z) / 2);
+    [tx, ty] = [((s.sitLook[0] - x) / d) * far, ((s.sitLook[1] - y) / d) * far];
   }
   else if (sp > 0.01) [tx, ty] = [(vx / sp) * 70, (vy / sp) * 70];
   else if (peek) {

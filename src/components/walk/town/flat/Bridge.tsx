@@ -35,7 +35,7 @@ export function spansOf(t: Town, r: TownRoad): number[][] {
 }
 
 /**
- * 물 위 다리 한 칸(귀여운 MMORPG 풍): 물에 비친 그림자 → 널빤지 바닥(다리 방향에 직각으로 판자 줄) → 양쪽 나무 난간 + 기둥.
+ * 물 위 다리 한 칸(직선 규칙): 물에 비친 그림자 → 널빤지 바닥(다리 방향에 직각으로 판자 줄) → 양쪽 나무 난간 + 기둥.
  * 띠(stroke) 대신 사각형 면으로 그려 iOS 에서도 무늬가 비지 않음
  */
 export default memo(function Bridge({ r, town, far }: { r: TownRoad; town: Town; far: boolean }) {
@@ -61,8 +61,8 @@ export default memo(function Bridge({ r, town, far }: { r: TownRoad; town: Town;
             <path d={deck} fill="var(--pen)" opacity={0.12} transform="translate(6 10)" />
             <path d={deck} fill="var(--rattan)" />
             {!far && <path d={planks} stroke="var(--rattan-deep)" strokeWidth={1.6} opacity={0.45} />}
-            <path d={rail(0.92) + rail(-0.92)} stroke="var(--roast-medium)" strokeWidth={5} strokeLinecap="round" />
-            {!far && <path d={posts} stroke="var(--roast-medium)" strokeWidth={10} strokeLinecap="round" />}
+            <path d={rail(0.92) + rail(-0.92)} stroke="var(--roast-medium)" strokeWidth={6} />
+            {!far && <path d={posts} stroke="var(--roast-medium)" strokeWidth={10} strokeLinecap="square" />}
           </g>
         );
       })}

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { benchesOf, seatOf } from "../src/components/walk/town/flat/benches.ts";
 import { findPath, shoreSegs, strollOf } from "../src/lib/walk/stroll.ts";
-import { bbox, blockedAt, segDist, startOf, type Town, wet } from "../src/lib/walk/town.ts";
+import { bbox, blockedAt, inPoly, segDist, startOf, type Town, wet } from "../src/lib/walk/town.ts";
 
 const load = (n: string) => JSON.parse(readFileSync(new URL(`../public/walk/${n}.json`, import.meta.url), "utf8")) as Town;
 const t = load("yeongdo-2d");
@@ -15,66 +16,55 @@ const walkable = (path: [number, number][], from: [number, number]) => {
   }
 };
 
-test("영도 2D: 납작한 랜드마크 지도 · 모모스 · 실명 랜드마크 넷 · 겹치지 않음", () => {
+const artTop = (b: Town["bldgs"][number]) => {
+  const [x0, y0, x1, y1] = bbox(b.p);
+  if (b.id === "momos") return y1 - ((x1 - x0) * 174) / 309;
+  const u = b.u ?? 1;
+  const wall = b.k === "house" ? 50 + (b.lv - 1) * 22 : b.k === "shop" ? 52 + (b.lv - 1) * 26 : b.k === "villa" ? 34 + b.lv * 26 : 64;
+  return y1 - wall * u - (y1 - y0) * (b.k === "house" || b.k === "civic" ? 0.7 : 0.5);
+};
+
+test("영도 2D: 로스터리 둘레 몇 골목 · 건물 그림(지붕까지)이 서로 · 큰길 · 바다와 겹치지 않음", () => {
   assert.equal(t.style, "flat");
-  const ids = t.bldgs.map((b) => b.id);
-  for (const id of ["momos", "lotte", "police", "homeplus"]) assert.ok(ids.includes(id), id);
-  const box = Object.fromEntries(t.bldgs.map((b) => [b.id, bbox(b.p)]));
-  // 홈플러스는 모모스 동쪽, 롯데백화점 광복점 · 영도경찰서는 모모스 서쪽
-  assert.ok(box.homeplus[0] > box.momos[2]);
-  assert.ok(box.lotte[2] < box.momos[0] && box.police[2] < box.momos[0]);
-  for (const a of t.bldgs)
-    for (const b of t.bldgs) {
-      if (a === b) continue;
-      const [p, q] = [bbox(a.p), bbox(b.p)];
-      assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], `${a.id}·${b.id}`);
-    }
+  assert.ok(t.w <= 3200 && t.h <= 3800);
+  assert.ok(t.bldgs.some((b) => b.id === "momos"));
+  const box = t.bldgs.map((b) => [bbox(b.p)[0], artTop(b), bbox(b.p)[2], bbox(b.p)[3]]);
+  const major = t.roads.find((r) => r.k === "major")!;
+  box.forEach((p, i) => {
+    for (const q of box.slice(i + 1)) assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], `${p} · ${q}`);
+    for (let x = p[0]; x <= p[2]; x += 20)
+      for (const y of [p[1], p[3]]) {
+        assert.equal(wet(t, x, y), false);
+        for (let k = 0; k + 3 < major.p.length; k += 2) assert.ok(segDist(x, y, major.p[k], major.p[k + 1], major.p[k + 2], major.p[k + 3]) > major.w / 2, `큰길 위 ${x},${y}`);
+      }
+  });
 });
 
-test("영도 2D: 시작 = 로스터리 앞 보도(막히지 않음), 코스 점 · 벤치는 걸을 수 있는 땅, 벤치는 물가", () => {
+test("영도 2D: 큰길 · 골목은 지도 밖까지 이어지거나 다른 길 · 데크 · 마당에 닿아 끊긴 끝이 없음", () => {
+  const areas = t.areas.filter((a) => a.k === "deck" || a.k === "pave");
+  t.roads.forEach((r, i) => {
+    for (const [x, y] of [[r.p[0], r.p[1]], [r.p.at(-2)!, r.p.at(-1)!]]) {
+      const out = x < 0 || y < 0 || x > t.w || y > t.h;
+      const meets = t.roads.some((q, j) => j !== i && q.p.some((_, k) => k % 2 === 0 && k + 3 < q.p.length && segDist(x, y, q.p[k], q.p[k + 1], q.p[k + 2], q.p[k + 3]) < q.w / 2));
+      assert.ok(out || meets || areas.some((a) => inPoly(a.p, x, y)), `${i}번 길 끝 ${x},${y}`);
+    }
+  });
+});
+
+test("영도 2D: 시작 → 벤치까지 걸어갈 길이 있고, 벤치는 모두 물가 데크 위 · 앉는 자리는 디딜 수 있음", () => {
   const st = startOf(t);
   assert.equal(blockedAt(t, st.x, st.y), false);
-  const m = bbox(t.bldgs.find((b) => b.id === "momos")!.p);
-  assert.ok(Math.hypot(st.x - m[0], st.y - m[3]) < 80 * t.upm);
-  for (const [x, y] of s.route) assert.equal(blockedAt(t, x, y), false, `${x},${y}`);
-  assert.equal(blockedAt(t, s.bench.x, s.bench.y), false);
-  assert.ok(shoreSegs(t).some((q) => segDist(s.bench.x, s.bench.y, ...q) < 15 * t.upm));
-});
-
-test("영도 2D: 시작 → 물가 벤치 → 부산대교 착지까지 걸어갈 길이 있고 물을 지나지 않음", () => {
-  const st = startOf(t);
-  const toBench = findPath(t, st, s.bench);
-  assert.ok(toBench.length > 0);
-  walkable(toBench, [st.x, st.y]);
-  const land = s.route[s.route.length - 1];
-  const toLand = findPath(t, s.bench, { x: land[0], y: land[1] });
-  assert.ok(toLand.length > 0);
-  walkable(toLand, [s.bench.x, s.bench.y]);
-});
-
-test("영도 2D: 부산대교는 물 위를 건너고 다리 위는 걸을 수 있음(물에 빠지지 않음)", () => {
-  const land = s.route[s.route.length - 1];
-  const bridges = t.roads.filter((r) => r.b);
-  assert.ok(bridges.length >= 2);
-  const near = (r: (typeof bridges)[number]) => Math.min(...r.p.filter((_, i) => !(i % 2)).map((x, i) => Math.hypot(x - land[0], r.p[i * 2 + 1] - land[1])));
-  const busan = bridges.sort((a, b) => near(a) - near(b))[0];
-  let overWater = 0;
-  for (let i = 2; i < busan.p.length; i += 2)
-    for (let k = 0; k < 10; k++) {
-      const [x, y] = [busan.p[i - 2] + ((busan.p[i] - busan.p[i - 2]) * k) / 10, busan.p[i - 1] + ((busan.p[i + 1] - busan.p[i - 1]) * k) / 10];
-      if (wet(t, x, y)) overWater++;
-      assert.equal(blockedAt(t, x, y), false, `${x},${y}`);
-    }
-  assert.ok(overWater > 5);
-});
-
-test("영도 2D: 지하철 1호선 남포 · 중앙역은 육지(바다 위 아님), 영도로 넘어가지 않음", () => {
-  const mt = t.metro!;
-  assert.equal(mt.length, 4);
-  const m = bbox(t.bldgs.find((b) => b.id === "momos")!.p);
-  for (let i = 0; i < 4; i += 2) {
-    assert.equal(wet(t, mt[i], mt[i + 1]), false);
-    assert.ok(mt[i] < m[0] - 300 * t.upm);
+  for (const p of s.route) assert.equal(blockedAt(t, p[0], p[1]), false, `${p}`);
+  const deck = t.areas.find((a) => a.k === "deck")!;
+  for (const b of benchesOf(t)) {
+    assert.ok(inPoly(deck.p, b.x, b.y));
+    assert.ok(shoreSegs(t).some((q) => segDist(b.x, b.y, ...q) < 30 * t.upm));
+    const a = seatOf(b, []);
+    assert.equal(blockedAt(t, a.x, a.y), false);
+    assert.notEqual(seatOf(b, [a]).x, a.x);
+    const way = findPath(t, st, { x: b.x, y: b.y + 14 });
+    assert.ok(way.length > 0);
+    walkable(way, [st.x, st.y]);
   }
 });
 

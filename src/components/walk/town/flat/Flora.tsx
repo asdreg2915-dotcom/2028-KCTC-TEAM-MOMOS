@@ -1,82 +1,49 @@
 import { memo } from "react";
 import type { Town } from "@/lib/walk/town";
-import { BackBench } from "../StrollGround";
-import { pen } from "./RpgGround";
+import { Prop } from "./Props";
+import { bold, hash, off, thin } from "./wonk";
 
 export type Win = { x0: number; y0: number; x1: number; y1: number };
 
-const o = pen(1.4);
-const hash = (x: number, y: number) => {
-  const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return v - Math.floor(v);
-};
+const LEAF = ["var(--leaf)", "var(--leaf)", "var(--lawn-deep)", "var(--sage)", "var(--rose)"];
 
-/**
- * 나무 한 그루(발 = 둥치 밑): 뭉게뭉게 활엽수(잎 덩어리 셋 + 아래 그늘 + 위 빛) · 층층 침엽수 · 분홍 꽃나무.
- * 크기 · 기울기를 자리마다 조금씩 달리하고, 발밑에 옅은 둥근 그림자
- */
+/** 나무(발 = 둥치 밑): 삐뚤한 네모 잎 또는 세모 잎, 매트한 한 색. 크기만 자리마다 조금씩 다름 */
 function Tree({ x, y }: { x: number; y: number }) {
   const r = hash(x, y);
-  const s = 0.78 + hash(y, x) * 0.3;
-  const flip = hash(x + 3, y) < 0.5 ? -1 : 1;
-  const leaf = r < 0.38 ? "var(--rose)" : r < 0.7 ? "var(--leaf)" : "var(--lawn-deep)";
+  const s = 0.95 + hash(y, x) * 0.35;
+  const o = (i: number) => off(x + i, y, 5);
   return (
-    <g transform={`translate(${x} ${y}) scale(${s * flip} ${s})`}>
-      <ellipse cx={6} cy={0} rx={34} ry={10} fill="var(--pen)" opacity={0.14} />
-      <path d="M-6 0q2-20 0-38h12q-2 18 0 38Z" fill="var(--roast-medium)" {...o} />
-      {r < 0.28 ? (
-        <g>
-          <path d="M0 -130L28 -86H14L40 -46H22L48 -14H-48L-22 -46H-40L-14 -86H-28Z" fill="var(--forest)" {...o} />
-          <path d="M-4 -118L-18 -92M-6 -78L-26 -52M-8 -40L-34 -20" stroke="var(--lawn)" strokeWidth={3} strokeLinecap="round" opacity={0.5} />
-        </g>
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M-26 0H32L24 9H-20Z" fill="var(--pen)" opacity={0.13} />
+      <path d={`M-6 0L-5 -34H6L7 0Z`} fill="var(--roast-medium)" {...thin} />
+      {r < 0.26 ? (
+        <path d={`M${o(1)} -124L${38 + o(2)} -28L${-38 + o(3)} ${-26 + o(4) * 0.4}Z`} fill="var(--forest)" {...bold} />
       ) : (
-        <g>
-          <path d="M-46 -54a24 24 0 0 1 10-40a30 30 0 0 1 52-6a24 24 0 0 1 30 32a22 22 0 0 1-16 34a26 26 0 0 1-40 4a24 24 0 0 1-36-24Z" fill={leaf} {...o} />
-          <path d="M-36 -46a22 22 0 0 0 30 18a26 26 0 0 0 40-4" fill="none" stroke="var(--pen)" strokeWidth={10} strokeLinecap="round" opacity={0.08} />
-          <path d="M-24 -92a20 20 0 0 1 26-10" fill="none" stroke="var(--porcelain)" strokeWidth={6} strokeLinecap="round" opacity={0.45} />
-          {r < 0.38 && <path d="M18 -70h.1M-20 -58h.1M6 -100h.1M28 -90h.1M-30 -80h.1" stroke="var(--porcelain)" strokeWidth={7} strokeLinecap="round" />}
-          {r >= 0.38 && r < 0.5 && <path d="M14 -64h.1M-18 -76h.1M24 -86h.1" stroke="var(--cherry)" strokeWidth={7} strokeLinecap="round" />}
-        </g>
+        <path d={`M${-34 + o(1)} ${-30 + o(5) * 0.5}L${-29 + o(2)} ${-98 + o(3)}L${28 + o(4)} ${-104 + o(5)}L${35 + o(6)} ${-32 + o(7) * 0.5}Z`} fill={LEAF[Math.floor(((r - 0.26) / 0.74) * LEAF.length)]} {...bold} />
       )}
     </g>
   );
 }
 
-/** 작은 장식: 0 꽃 · 1 덤불 · 2 바위 · 3 풀숲 · 4 버섯 */
+/** 작은 장식: 0 꽃 · 1 덤불 · 2 바위 · 3 풀숲 · 4 버섯(모두 직선) */
 function Deco({ x, y, k }: { x: number; y: number; k: number }) {
+  const at = `translate(${x} ${y})`;
   if (k === 0) {
     const c = ["var(--butter)", "var(--rose)", "var(--porcelain)", "var(--lilac)"][Math.floor(hash(x, y) * 4)];
     return (
-      <g transform={`translate(${x} ${y})`}>
-        {[-10, 0, 10].map((dx, i) => (
-          <g key={i}>
-            <path d={`M${dx} 0v-${10 + i * 3}`} stroke="var(--leaf)" strokeWidth={3} />
-            <circle cx={dx} cy={-12 - i * 3} r={6} fill={c} {...o} />
-          </g>
-        ))}
+      <g transform={at}>
+        <path d="M-9 0L-11 -12M2 0V-18M12 0L14 -11" stroke="var(--leaf)" strokeWidth={3} />
+        <path d="M-17 -20l11 -1v10l-11 1ZM-4 -28l11 1v10l-11 -1ZM9 -20l11 -1v10l-11 1Z" fill={c} {...thin} />
       </g>
     );
   }
-  if (k === 1) return <path d={`M${x - 26} ${y}a14 14 0 0 1 8-22a16 16 0 0 1 30-4a13 13 0 0 1 14 26Z`} fill="var(--lawn-deep)" {...o} />;
-  if (k === 2) return <path d={`M${x - 18} ${y}l4-16l12-6l14 6l6 16Z`} fill="var(--metal-hi)" {...o} />;
-  if (k === 3) return <path d={`M${x - 12} ${y}l-4-14M${x} ${y}v-18M${x + 12} ${y}l4-14`} stroke="var(--forest)" strokeWidth={4} strokeLinecap="round" />;
+  if (k === 1) return <path transform={at} d="M-24 0L-19 -22L4 -28L22 -17L25 0Z" fill="var(--lawn-deep)" {...thin} />;
+  if (k === 2) return <path transform={at} d="M-18 0L-14 -15L4 -21L17 -12L20 0Z" fill="var(--matte)" {...thin} />;
+  if (k === 3) return <path transform={at} d="M-10 0L-14 -13M0 0V-18M10 0L14 -13" stroke="var(--leaf)" strokeWidth={4} />;
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect x={-4} y={-12} width={8} height={12} rx={3} fill="var(--porcelain)" {...o} />
-      <path d="M-14 -10a14 12 0 0 1 28 0Z" fill="var(--cherry)" {...o} />
-      <circle cx={-4} cy={-15} r={2.5} fill="var(--porcelain)" />
-    </g>
-  );
-}
-
-/** 산책 코스 가로등(위에 따뜻한 등) */
-function Lamp({ x, y }: { x: number; y: number }) {
-  return (
-    <g>
-      <ellipse cx={x} cy={y} rx={12} ry={4} fill="var(--pen)" opacity={0.14} />
-      <rect x={x - 3} y={y - 92} width={6} height={92} fill="var(--charcoal)" {...o} />
-      <rect x={x - 11} y={y - 112} width={22} height={22} rx={6} fill="var(--butter)" {...o} />
-      <path d={`M${x - 14} ${y - 112}h28l-6-8h-16Z`} fill="var(--charcoal)" {...o} />
+    <g transform={at}>
+      <path d="M-4 0V-12H4V0Z" fill="var(--porcelain)" {...thin} />
+      <path d="M-14 -10L-8 -22H8L14 -10Z" fill="var(--cherry)" {...thin} />
     </g>
   );
 }
@@ -107,7 +74,7 @@ export const Flora = memo(function Flora({ town, win, far, side, heroY, extra }:
     if (side === "behind") for (let i = 0; i < t.length; i += 2) d += `M${t[i]} ${t[i + 1] - 60}h.1`;
     return (
       <g>
-        {d && <path d={d} stroke="var(--leaf)" strokeWidth={90} strokeLinecap="round" />}
+        {d && <path d={d} stroke="var(--leaf)" strokeWidth={80} strokeLinecap="square" />}
         {extra.map((it) => it.el)}
       </g>
     );
@@ -118,8 +85,7 @@ export const Flora = memo(function Flora({ town, win, far, side, heroY, extra }:
   for (let i = 0; i < d.length; i += 3) if (inWin(d[i], d[i + 1]) && pick(d[i + 1])) items.push({ y: d[i + 1], el: <Deco key={`d${i}`} x={d[i]} y={d[i + 1]} k={d[i + 2]} /> });
   town.props.forEach((p, i) => {
     if (!inWin(p.x, p.y) || !pick(p.y)) return;
-    if (p.k === "lamp") items.push({ y: p.y, el: <Lamp key={`l${i}`} x={p.x} y={p.y} /> });
-    else if (p.k === "bench") items.push({ y: p.y, el: <BackBench key={`b${i}`} x={p.x} y={p.y} /> });
+    items.push({ y: p.y, el: <Prop key={`p${i}`} k={p.k} x={p.x} y={p.y} /> });
   });
   items.sort((a, b) => a.y - b.y);
   return <g>{items.map((it) => it.el)}</g>;

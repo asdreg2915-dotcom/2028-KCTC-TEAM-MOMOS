@@ -43,7 +43,7 @@ export function nearRipples(t: Town) {
       for (const d of [60, 130]) {
         const [x, y] = [px + nx * k * (d + (n % 3) * 14), py + ny * k * (d + (n % 3) * 14)];
         if (!wet(x, y) || !wet(x + 48, y)) continue;
-        const w = `M${x} ${y}q12 -9 24 0t24 0`;
+        const w = `M${x} ${y}l12 -8l12 8l12 -8l12 8`;
         if (n++ % 2) a += w;
         else b += w;
       }

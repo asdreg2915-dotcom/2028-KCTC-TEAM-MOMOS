@@ -150,6 +150,16 @@
   --road: #e6e1d7;
   --walk: #efdcb9;
   --lane: #e9e1cf;
+  /* 산책 2D 그림(매트한 단색): 모모스 회색 벽 · 처마 그늘 · 파란 지붕 · 골목 돌바닥 · 테두리 · 데크 */
+  --matte: #c6c9cb;
+  --matte-deep: #a9acae;
+  --slate-blue: #6aa6dc;
+  --slate-deep: #2f5386;
+  --cobble: #d9cbb0;
+  --cobble-deep: #bfae8c;
+  --curb: #cfc4ae;
+  --quay: #aeb3b9;
+  --window: #fff0c4;
   --ground: #ebe3d1;
 }
 
@@ -858,6 +868,30 @@ html.rot-270 body {
   }
 }
 /* 산책: NPC 대화창 — 아래에서 올라옴, 대사가 끝나면 ▼ 깜빡, 고르는 줄 앞 ▶ 는 손가락이 닿은 줄에만 */
+/* 산책 말풍선 · 떠다니는 배 · 멈춘 팀원(걷기 동작을 숨쉬기로) */
+.bubble-in {
+  animation: bubble-in 0.18s ease-out both;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+.boat-bob {
+  animation: boat-bob 5s ease-in-out infinite alternate;
+}
+@keyframes boat-bob {
+  from {
+    transform: translate(-14px, 0) rotate(-1.5deg);
+  }
+  to {
+    transform: translate(14px, 3px) rotate(1.5deg);
+  }
+}
+.walker > :not([data-moving="1"]) :is(.walk-step, .walk-run) {
+  animation: idle-wait 3.2s ease-in-out infinite;
+}
 .talk-in {
   animation: fx-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -960,6 +994,8 @@ html.rot-270 body {
   .warp {
     display: none;
   }
+  .bubble-in,
+  .boat-bob,
   .talk-in,
   .talk-next,
   .npc-dot,

@@ -10,6 +10,7 @@ export const AREA_FILL: Record<TownArea["k"], string> = {
   water: "var(--sea)",
   pave: "var(--walk)",
   land: "var(--ivory)",
+  deck: "var(--rattan)",
 };
 /**
  * 길은 테두리 없이 면 색으로만(사용자 요청: 격자보다 산책길이 먼저 보이게): 찻길 = 땅에 가까운 옅은 회색,
@@ -206,7 +207,7 @@ export const TownMiniMap = memo(function TownMiniMap({ town, dot }: { town: Town
       {open && (
         <button type="button" className="pointer-events-auto absolute inset-3 flex items-center justify-center rounded-card bg-surface/90" aria-label="전체 지도 닫기" onClick={() => setOpen(false)}>
           <svg viewBox={`0 0 ${town.w} ${town.h}`} className="block max-h-full max-w-full rounded-mark" aria-hidden>
-            <rect width={town.w} height={town.h} fill="var(--ivory)" />
+            <rect width={town.w} height={town.h} fill={town.style ? "var(--lawn)" : "var(--ivory)"} />
             {town.areas.map((a, i) => (
               <path key={i} d={`${poly(a.p)}Z`} fill={AREA_FILL[a.k]} />
             ))}

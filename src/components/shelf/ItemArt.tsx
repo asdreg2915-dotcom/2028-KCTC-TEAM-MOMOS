@@ -1,4 +1,6 @@
-import { useId } from "react";
+"use client";
+
+import { useId, useLayoutEffect, useRef } from "react";
 import { parseItem } from "@/lib/lost";
 import type { Look } from "@/lib/shelf/look.ts";
 import { Glasses, Hair, Hat, Hold, line, Neck, Outfit } from "./MascotParts";
@@ -11,6 +13,13 @@ type K<T extends keyof Look> = NonNullable<Look[T]>;
 /** 꾸미기 소품 하나의 그림 (캐릭터 없이). 목록에 없는 것은 꾸미기 상자 */
 export default function ItemArt({ item, className }: { item: string; className?: string }) {
   const id = useId().replace(/:/g, "");
+  const svg = useRef<SVGSVGElement>(null);
+  // 소품마다 크기 · 자리가 달라 그려진 그림에 딱 맞춰 자름(CROP 은 재기 전 첫 그림)
+  useLayoutEffect(() => {
+    const g = svg.current?.querySelector("g");
+    const b = g?.getBBox();
+    if (b?.width) svg.current?.setAttribute("viewBox", `${b.x - 5} ${b.y - 5} ${b.width + 10} ${b.height + 10}`);
+  }, [item]);
   const p = parseItem(item);
   if (!p)
     return (
@@ -21,16 +30,18 @@ export default function ItemArt({ item, className }: { item: string; className?:
       </svg>
     );
   return (
-    <svg viewBox={CROP[p.slot]} className={className} aria-hidden>
+    <svg ref={svg} viewBox={CROP[p.slot]} className={className} aria-hidden>
       <clipPath id={`${id}c`}>
         <rect x={34} y={120} width={132} height={78} rx={24} />
       </clipPath>
+      <g>
       {p.slot === "hat" && <Hat kind={p.kind as K<"hat">} />}
       {p.slot === "hair" && <Hair kind={p.kind as K<"hair">} />}
       {p.slot === "glasses" && <Glasses kind={p.kind as K<"glasses">} />}
       {p.slot === "neck" && <Neck kind={p.kind as K<"neck">} clip={`url(#${id}c)`} />}
       {p.slot === "outfit" && <Outfit kind={p.kind as K<"outfit">} clip={`url(#${id}c)`} />}
       {p.slot === "hold" && <Hold kind={p.kind as K<"hold">} skin="var(--roast-medium)" />}
+      </g>
     </svg>
   );
 }

@@ -17,9 +17,9 @@ export type HeldDrink = CafeDrink & { left: number };
  * 내가 커피 바 앞에서 '음료 받기'를 눌러야 건네받음(take → served, 진동) → idle.
  * 사용자 요청: 받기 전까지 자동으로 주지 않음.
  * served = 건네받은 횟수(받으면 캐릭터가 앞을 봄), held = 지금 손에 든 음료(포장이면 밖에서도 들고 다님, 매장 잔은 나갈 때 두고 감 drop).
- * sipping = 탁자에 앉아 매장 잔을 마시는 중 → 남은 양이 조금씩 줄어듦(사용자 요청)
+ * sipping = 탁자에 앉아 매장 잔을 마시는 중 → 남은 양이 조금씩 줄어듦(사용자 요청), bench = 밖 벤치에 앉아 포장 커피를 마시는 중
  */
-export function useCafe(sipping: boolean) {
+export function useCafe(sipping: boolean, bench = false) {
   const [cafe, setCafe] = useState<CafeState>({ phase: "idle" });
   const [held, setHeld] = useState<HeldDrink | null>(null);
   const [served, setServed] = useState(0);
@@ -31,7 +31,7 @@ export function useCafe(sipping: boolean) {
     const id = setTimeout(() => setCafe(next()), phase === "brewing" ? drink.steps[step][1] : THANKS_MS);
     return () => clearTimeout(id);
   }, [cafe]);
-  const drinking = sipping && !!held && !held.togo && held.left > 0;
+  const drinking = !!held && held.left > 0 && (held.togo ? bench : sipping);
   useEffect(() => {
     if (!drinking) return;
     const id = setInterval(() => setHeld((h) => h && { ...h, left: Math.max(0, h.left - SIP) }), 1000);

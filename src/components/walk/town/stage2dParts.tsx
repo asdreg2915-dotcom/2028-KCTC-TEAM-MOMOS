@@ -5,10 +5,12 @@ import RideArt from "./Ride";
 import type { Look } from "@/lib/shelf/look.ts";
 import type { Stroll } from "@/lib/walk/stroll";
 import { bbox, type Town } from "@/lib/walk/town";
-import type { Obj, Tree } from "@/lib/walk/world";
+import type { Obj, PropKind, Tree } from "@/lib/walk/world";
 
 export type bbox4 = [number, number, number, number];
 export type Item = { base: bbox4; i: number; b?: Town["bldgs"][number]; bi?: number; o?: Obj; bench?: true };
+/** 2D 새 그림에만 있는 소품 */
+const FLAT_ONLY = ["bollard", "table", "crate", "pot"];
 const TREE_KINDS: Tree["kind"][] = ["round", "round", "cherry", "pine"];
 
 /** 건물 · 나무 · 소품(+ 산책 코스 벤치)을 바닥선(남쪽 끝) 순서로 */
@@ -23,7 +25,7 @@ export function items(t: Town, stroll?: Stroll): (Item & { y: number })[] {
     const y = t.trees[k + 1];
     out.push({ base: [x - 34, y - 110, x + 34, y], y, o: { t: "tree", x, y, kind: TREE_KINDS[(x * 3 + y) % 4] }, i: out.length });
   }
-  for (const p of t.props) out.push({ base: [p.x - 100, p.y - 140, p.x + 100, p.y + 20], y: p.y, o: { t: "prop", x: p.x, y: p.y, kind: p.k }, i: out.length });
+  for (const p of t.props) if (!FLAT_ONLY.includes(p.k)) out.push({ base: [p.x - 100, p.y - 140, p.x + 100, p.y + 20], y: p.y, o: { t: "prop", x: p.x, y: p.y, kind: p.k as PropKind }, i: out.length });
   if (stroll) {
     const { x, y } = stroll.bench;
     out.push({ base: [x - 50, y - 50, x + 50, y + 4], y, bench: true, i: out.length });
@@ -33,9 +35,10 @@ export function items(t: Town, stroll?: Stroll): (Item & { y: number })[] {
 
 /** 캐릭터(발 = 위치 기준점) — 진하게 한 번, 건물 뒤로 가도 보이게 흐린 그림자로 맨 위에 한 번 더(ghost) */
 type Vehicle = { kind: "bike" | "board"; face: number; spin: boolean } | null;
-export function Hero({ at, look, back, lean, motion, ghost, vehicle }: { at: RefObject<HTMLDivElement | null>; look: Look; back: boolean; lean: number; motion: string; ghost?: boolean; vehicle?: Vehicle }) {
+/** raise = 벤치에 앉으면 몸을 이만큼 들어 앉는 판 위에(그림 단위, 음수 = 위) */
+export function Hero({ at, look, back, lean, motion, ghost, vehicle, raise = 0 }: { at: RefObject<HTMLDivElement | null>; look: Look; back: boolean; lean: number; motion: string; ghost?: boolean; vehicle?: Vehicle; raise?: number }) {
   // 탈것 위에선 몸을 조금 들어 올림(안장 · 발판 위), 기울기 없이 살짝 흔들림만
-  const lift = vehicle ? (vehicle.kind === "bike" ? -12 : -6) : 0;
+  const lift = vehicle ? (vehicle.kind === "bike" ? -12 : -6) : raise;
   const mo = vehicle ? (vehicle.spin ? "ride-roll" : "idle-wait") : motion;
   if (ghost)
     return (
