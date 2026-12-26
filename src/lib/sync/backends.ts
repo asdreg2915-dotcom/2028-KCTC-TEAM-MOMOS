@@ -23,6 +23,16 @@ export type TableRow = (string | number)[];
 const PREFIX = "momos-sync/devices/";
 const BACKUP = "momos-sync/backups/";
 
+/** 이미 읽은 기기 문서 (경로 → 버전 · 내용). 안 바뀐 문서는 다시 내려받지 않는다: 첫 읽기 2~3초, 그 뒤는 목록 한 번 + 바뀐 것만 */
+const seen = new Map<string, { tag: string; doc: Snapshot }>();
+async function cached(path: string, tag: string, read: () => Promise<Snapshot | null>) {
+  const had = seen.get(path);
+  if (had?.tag === tag) return had.doc;
+  const doc = await read();
+  if (doc) seen.set(path, { tag, doc });
+  return doc;
+}
+
 const blob: Backend = {
   name: "server",
   async readAll() {
@@ -32,12 +42,14 @@ const blob: Backend = {
       const page = await list({ prefix: PREFIX, cursor, limit: 1000 });
       // CDN 캐시를 거치면 덮어쓴 기기 문서가 1분 가까이 옛날 것으로 보인다 → 늘 원본에서, 한꺼번에 읽는다
       const read = await Promise.all(
-        page.blobs.map(async (b) => {
-          const file = await get(b.pathname, { access: "private", useCache: false });
-          return file?.stream ? JSON.parse(await new Response(file.stream).text()) : null;
-        }),
+        page.blobs.map((b) =>
+          cached(b.pathname, `${b.etag}|${new Date(b.uploadedAt).getTime()}|${b.size}`, async () => {
+            const file = await get(b.pathname, { access: "private", useCache: false });
+            return file?.stream ? JSON.parse(await new Response(file.stream).text()) : null;
+          }),
+        ),
       );
-      docs.push(...read.filter(Boolean));
+      docs.push(...read.filter((d) => d !== null));
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
     return docs;

@@ -83,7 +83,7 @@ export default function Shelf({ scope, state, fresh = [] }: { scope: string; sta
           {state.owned.length === 0 ? (
             <div className="flex flex-col gap-3">
               <p className="text-body text-sub">아직 받은 컵이 없어요. 목표를 달성하면 컵이 컬렉션에 들어와요.</p>
-              <Link href={`/shelf/goals${scope.startsWith("demo:") ? `?demo=${scope.slice(5)}` : ""}`} className={secondaryBtn}>
+              <Link href="/shelf/goals" className={secondaryBtn}>
                 목표 보기
               </Link>
             </div>

@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { cardBase, chip, choice, textBtn } from "@/components/ui";
 import { closeRoom, isOpen, members, type MemberState, setRoomMap, TOSS_KEEP_MS, tossBean } from "@/lib/rooms";
 import { loadLook, useShelfDb } from "@/lib/shelf/store";
-import { useFastSync } from "@/lib/sync/client";
+import { useLive } from "@/lib/sync/client";
 import type { Db, Session } from "@/lib/types";
 import BeanToss from "./BeanToss";
 import { LOBBY_MAPS, MapBackdrop, mapName } from "./LobbyMap";
@@ -29,8 +29,8 @@ const STATE: Record<MemberState, { label: string; tone: string }> = {
 /** 시작 전 대기실: 같은 방에 들어온 사람들. 다 모이면 각자 시작을 누른다 */
 export default function Lobby({ db, session }: { db: Db; session: Session }) {
   useShelfDb();
-  // 누가 들어오는지 바로 보이게 3초마다 맞춘다
-  useFastSync(1_500);
+  // 누가 들어오는지 바로 보이게
+  useLive();
   const now = useNow(10_000);
   const grid = useRef<HTMLUListElement>(null);
   const [hits, setHits] = useState<Record<string, number>>({});

@@ -66,6 +66,39 @@ export function merge(snaps: Snapshot[]): Snapshot {
   return out;
 }
 
+const sameEntry = (a?: Entry, b?: Entry) => (a?.u ?? 0) === (b?.u ?? 0) && !a?.d === !b?.d;
+
+/**
+ * from 을 가진 쪽에 보내야 할 것만 (바뀐 기록 + 삭제 표시). from 이 없으면 전부.
+ * 선반은 시각이 같아도 받은 컵이 합쳐져 달라질 수 있어 내용까지 본다.
+ */
+export function diff(from: Snapshot | null, to: Snapshot): Snapshot {
+  if (!from) return to;
+  const out: Snapshot = { records: {}, meta: {} };
+  for (const k of new Set([...Object.keys(to.records), ...Object.keys(to.meta)])) {
+    const a = from.records[k];
+    const b = to.records[k];
+    if ((a === undefined) === (b === undefined) && sameEntry(from.meta[k], to.meta[k]) && (a === b || !k.startsWith("c:") || JSON.stringify(a) === JSON.stringify(b))) continue;
+    if (b !== undefined) out.records[k] = b;
+    if (to.meta[k]) out.meta[k] = to.meta[k];
+  }
+  return out;
+}
+
+export const isEmpty = (s: Snapshot) => !Object.keys(s.records).length && !Object.keys(s.meta).length;
+
+/** 이 기기에서 서버가 아직 확인 안 해 준 것만 (acked = 서버가 가진 것으로 확인된 시각표, null 이면 전부) */
+export function unsent(mine: Snapshot, acked: Record<string, Entry> | null): Snapshot {
+  if (!acked) return mine;
+  const out: Snapshot = { records: {}, meta: {} };
+  for (const k of new Set([...Object.keys(mine.records), ...Object.keys(mine.meta)])) {
+    if (k in acked && sameEntry(acked[k], mine.meta[k])) continue;
+    if (k in mine.records) out.records[k] = mine.records[k];
+    if (mine.meta[k]) out.meta[k] = mine.meta[k];
+  }
+  return out;
+}
+
 /** 바뀐 키에 시각을 찍는다: 새로 생기거나 내용이 달라지면 u = now, 없어지면 삭제 표시 */
 export function stamp(meta: Record<string, Entry>, prev: Record<string, unknown>, next: Record<string, unknown>, now: number) {
   const out = { ...meta };

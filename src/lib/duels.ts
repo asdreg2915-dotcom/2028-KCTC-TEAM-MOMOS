@@ -52,7 +52,11 @@ export function duelResult(db: Db, d: Duel): DuelResult {
  */
 export const gone = (db: Db, d: Duel) =>
   !d.claim && !d.wish && !d.usedAt && (!db.rooms.some((r) => r.id === d.roomId) || !sessionOf(db, d, d.fromId) || !sessionOf(db, d, d.toId));
-export const liveDuels = (db: Db) => db.duels.filter((d) => !gone(db, d));
+/** 답(수락 · 거절)이 5분 없으면 신청은 사라진다 */
+export const REPLY_MS = 5 * 60_000;
+export const unanswered = (d: Duel, now: number) => d.status === "pending" && now - d.createdAt >= REPLY_MS;
+
+export const liveDuels = (db: Db, now = Date.now()) => db.duels.filter((d) => !gone(db, d) && !unanswered(d, now));
 
 /** 같은 방 두 사람 사이에 살아 있는 대결 (신청 중 · 진행 중) */
 export const between = (db: Db, roomId: string, x: string, y: string) =>

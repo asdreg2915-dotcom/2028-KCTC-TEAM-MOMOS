@@ -3,13 +3,15 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { loadShelf, replaceShelf, restoreShelf } from "../shelf/store";
 import { loadDb, replaceDb, restoreDb } from "../store";
-import { merge, stamp, type Entry, type Snapshot } from "./merge.ts";
+import { isEmpty, merge, stamp, unsent, type Entry, type Snapshot } from "./merge.ts";
 import { dbRecords, shelfRecords, toDb, toShelf } from "./records.ts";
 
 /**
  * 팀 저장: 이 기기의 기록을 서버(없으면 구글 시트)와 주고받는다. 기기에는 늘 먼저 저장하고, 앱을 연 기기는 모두 자동으로 보낸다
  * (끄기를 누른 기기만 빼고). 서버가 잠겨 있으면(SYNC_LOCK) 팀 코드를 넣은 기기만.
- * 바뀐 기록에 시각을 찍어 두고(track), 0.25초 모아서 · 화면으로 돌아올 때 · 1분마다 맞춘다.
+ * 바뀐 기록에 시각을 찍어 두고(track), 0.1초 모아서 · 화면으로 돌아올 때 · 1분마다 맞춘다.
+ * 처음 한 번만 전부 주고받고, 그 뒤로는 바뀐 기록만 오간다(rev · acked). 홈 · 대기실에서는 서버에 물어보고 기다리는 요청을
+ * 하나 걸어 두어(useLive), 다른 기기가 바꾸는 즉시 받는다.
  */
 const KEY = "kctc-momos:sync:v1";
 
@@ -65,7 +67,7 @@ export function useSyncState(): SyncState | null {
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
-const schedule = (ms = 250) => {
+const schedule = (ms = 100) => {
   if (load().off) return;
   clearTimeout(timer);
   timer = setTimeout(() => void syncNow(), ms);
@@ -80,11 +82,49 @@ export function track(prev: Record<string, unknown>, next: Record<string, unknow
 
 const local = (): Snapshot => ({ records: { ...dbRecords(loadDb()), ...shelfRecords(loadShelf()) }, meta: load().meta });
 
+/** 서버가 준 판 번호: 이 판까지는 이 기기가 다 받았다. 새로고침하면 전부 다시 맞춘다 */
+let rev: string | null = null;
+/** 서버가 가진 것으로 확인된 기록 시각표 */
+let acked: Record<string, Entry> | null = null;
+
+interface Reply {
+  snapshot?: Snapshot;
+  rev?: string;
+  backend?: string;
+  error?: string;
+  needCode?: boolean;
+  needFull?: boolean;
+}
+
+const post = (body: object, signal?: AbortSignal) => fetch("/api/sync", { method: "POST", headers: headers(), body: JSON.stringify({ device: load().device, ...body }), signal });
+
+/** 받은 것을 이 기기 기록에 합친다 (보내는 동안 바뀐 것도 지킴). 새로 온 게 없으면 화면을 건드리지 않는다 */
+function take(body: Reply, sent: Snapshot | null) {
+  const got = body.snapshot as Snapshot;
+  // 판 번호 앞자리 = 서버 인스턴스. 다른 서버가 답했으면 그 서버가 가진 것만 다시 센다 (앞 서버에만 보낸 기록을 빠뜨리지 않게)
+  const server = (r?: string | null) => r?.split("-")[0];
+  const known = server(rev) === server(body.rev) ? { ...acked } : {};
+  for (const part of sent ? [sent, got] : [got]) for (const k of [...Object.keys(part.records), ...Object.keys(part.meta)]) known[k] = part.meta[k] ?? { u: 0 };
+  acked = known;
+  rev = body.rev ?? null;
+  const patch: Partial<SyncState> = { last: Date.now(), backend: body.backend ?? load().backend, error: null, needCode: false };
+  if (!isEmpty(got)) {
+    const merged = merge([local(), got]);
+    replaceDb(toDb(merged.records, loadDb()));
+    replaceShelf(toShelf(merged.records, loadShelf()));
+    patch.meta = merged.meta;
+  }
+  set(patch);
+  if (!sent && !isEmpty(unsent(local(), acked))) schedule(0);
+}
+
+/** 이번에 앱을 연 뒤 서버 기록을 받았나 (저장을 끈 기기는 늘 참) */
+export const syncReceived = () => load().off || rev !== null;
+
 let running = false;
 let again = false;
 export async function syncNow(): Promise<boolean> {
-  const s = load();
-  if (s.off) return false;
+  if (load().off) return false;
   // 보내는 중에 또 바뀌면, 끝난 뒤 한 번 더 보낸다
   if (running) {
     again = true;
@@ -93,21 +133,20 @@ export async function syncNow(): Promise<boolean> {
   running = true;
   set({ busy: true });
   try {
-    const res = await fetch("/api/sync", {
-      method: "POST",
-      headers: headers(),
-      body: JSON.stringify({ device: s.device, snapshot: local() }),
-    });
-    const body = await res.json().catch(() => ({}));
+    const mine = unsent(local(), rev ? acked : null);
+    const res = await post({ snapshot: mine, ...(rev ? { rev, partial: true } : {}) });
+    const body: Reply = await res.json().catch(() => ({}));
+    if (body.needFull) {
+      // 서버가 새로 떠서 앞의 것을 모른다 → 전부 다시
+      rev = acked = null;
+      again = true;
+      return false;
+    }
     if (!res.ok) {
       set({ error: body.error ?? `저장 실패 (${res.status})`, needCode: !!body.needCode });
       return false;
     }
-    // 보내는 동안 바뀐 것까지 합쳐서 적는다
-    const merged = merge([local(), body.snapshot as Snapshot]);
-    replaceDb(toDb(merged.records, loadDb()));
-    replaceShelf(toShelf(merged.records, loadShelf()));
-    set({ meta: merged.meta, last: Date.now(), backend: body.backend ?? null, error: null, needCode: false });
+    take(body, mine);
     return true;
   } catch {
     set({ error: "연결이 안 돼요. 기기에는 저장돼 있고, 연결되면 다시 보내요" });
@@ -174,11 +213,52 @@ export function startSync() {
   };
 }
 
-/** 방을 기다리는 화면(홈 · 대기실)에서만 더 자주 맞춘다. 화면이 보일 때만 */
-export function useFastSync(ms: number | null) {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** 바로 받아야 하는 화면 수. 0 이 되면 기다리던 요청을 끊는다 */
+let watchers = 0;
+let looping = false;
+let waiting: AbortController | null = null;
+
+async function listen() {
+  if (looping) return;
+  looping = true;
+  let fails = 0;
+  while (watchers > 0) {
+    const s = load();
+    if (document.visibilityState !== "visible" || s.off || s.needCode) {
+      await sleep(500);
+      continue;
+    }
+    if (!rev) {
+      if (!running) await syncNow();
+      if (!rev) await sleep(running ? 100 : Math.min(8000, 1000 * 2 ** fails++));
+      continue;
+    }
+    try {
+      waiting = new AbortController();
+      const res = await post({ wait: true, rev }, waiting.signal);
+      if (!res.ok) throw new Error(String(res.status));
+      take(await res.json(), null);
+      fails = 0;
+    } catch {
+      if (watchers > 0 && document.visibilityState === "visible") await sleep(Math.min(8000, 500 * 2 ** fails++));
+    }
+  }
+  looping = false;
+}
+
+/** 방을 기다리는 화면(홈 · 대기실 · 대결 결과)에서 다른 기기가 바꾼 것을 바로 받는다. 화면이 보일 때만 */
+export function useLive(on = true) {
   useEffect(() => {
-    if (!ms) return;
-    const every = setInterval(() => document.visibilityState === "visible" && schedule(0), ms);
-    return () => clearInterval(every);
-  }, [ms]);
+    if (!on) return;
+    watchers++;
+    void listen();
+    const hide = () => document.visibilityState !== "visible" && waiting?.abort();
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      // 바로 다음 화면이 이어받으면 끊지 않는다
+      setTimeout(() => --watchers === 0 && waiting?.abort(), 300);
+    };
+  }, [on]);
 }

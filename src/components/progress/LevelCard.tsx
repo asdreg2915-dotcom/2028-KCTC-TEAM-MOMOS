@@ -33,7 +33,6 @@ export default function LevelCard({ count, name }: { count: number; name?: strin
           <div className="h-full rounded-full bg-accent" style={{ width: `${lv.progress * 100}%` }} />
         </div>
       )}
-      <p className="text-cap text-sub">세션을 끝까지 제출하면 한 판. 갈수록 한 레벨에 드는 판이 늘어요 (100레벨 = 400판).</p>
     </section>
   );
 }

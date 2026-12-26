@@ -55,8 +55,8 @@ export default function SessionView() {
   if (!session) {
     return (
       <main className={shellPlain}>
-        <TopBar back="/" title="기록 없음" />
-        <p className="text-body text-sub">기록을 찾을 수 없습니다.</p>
+        <TopBar back="/" title="세션 없음" />
+        <p className="text-body text-sub">삭제된 세션이에요. 5분 안에 시작하지 않은 세션은 자동으로 삭제돼요.</p>
         <Link href="/" className="flex min-h-11 items-center text-body font-semibold text-accent">
           홈으로
         </Link>

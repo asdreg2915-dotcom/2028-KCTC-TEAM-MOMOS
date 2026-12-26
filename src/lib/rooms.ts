@@ -1,7 +1,7 @@
 "use client";
 
 import { sheetBeans } from "./beanSheet";
-import { idle, roomAlive } from "./idle";
+import { expired, idle, roomAlive } from "./idle";
 import { activeProfile, createSession, newId, today, update } from "./store";
 import { syncNow } from "./sync/client";
 import type { BeanSheet, Db, LobbyMapId, Room, Session, SetCount } from "./types";
@@ -13,7 +13,7 @@ import type { BeanSheet, Db, LobbyMapId, Room, Session, SetCount } from "./types
  */
 export const ROOM_OPEN_MS = 3 * 3_600_000;
 
-/** 들어올 수 있는 방: 오늘 · 3시간 안 · 마감 전 · 10분 넘게 아무도 시작 안 한 방은 아님 (lib/idle) */
+/** 들어올 수 있는 방: 오늘 · 3시간 안 · 마감 전 · 5분 넘게 아무도 시작 안 한 방은 아님 (lib/idle) */
 export const isOpen = (db: Db, r: Room, now: number) => !r.closedAt && r.date === today() && now - r.createdAt < ROOM_OPEN_MS && roomAlive(db, r, now);
 
 export type MemberState = "waiting" | "solving" | "done";
@@ -32,7 +32,7 @@ export function members(db: Db, roomId: string): Member[] {
     }));
 }
 
-/** 내가 아직 안 들어간 열린 방 (최근 것부터). 들어갔다가 10분 넘게 시작 안 한 방은 다시 참여할 수 있다 */
+/** 내가 아직 안 들어간 열린 방 (최근 것부터). 들어갔다가 5분 넘게 시작 안 한 방은 다시 참여할 수 있다 */
 export function joinable(db: Db, profileId: string, now: number): Room[] {
   const mine = new Set(db.sessions.filter((s) => s.profileId === profileId && s.roomId && !idle(s, now)).map((s) => s.roomId));
   return db.rooms.filter((r) => isOpen(db, r, now) && !mine.has(r.id) && db.profiles.some((p) => p.id === r.hostId));
@@ -57,7 +57,7 @@ export function createRoom(hostId: string, setCount: SetCount): Session {
 export function joinRoom(db: Db, room: Room, profileId: string): Session {
   const had = db.sessions.find((s) => s.roomId === room.id && s.profileId === profileId);
   if (had) {
-    // 시작 안 하고 10분이 지나 사라졌던 답안지로 다시 들어오면 10분을 새로 센다
+    // 시작 안 하고 5분이 지난 답안지로 다시 들어오면 5분을 새로 센다
     const now = Date.now();
     if (idle(had, now)) {
       update((d) => ({ ...d, sessions: d.sessions.map((s) => (s.id === had.id ? { ...s, createdAt: now } : s)) }));
@@ -68,6 +68,18 @@ export function joinRoom(db: Db, room: Room, profileId: string): Session {
   const s = createSession({ profileId, title: "", date: room.date, setCount: room.setCount, roomId: room.id });
   void syncNow();
   return s;
+}
+
+/** 5분 안에 시작 안 한 세션 · 답 없는 대결 신청을 지운다 (SyncAgent 가 몇 초마다, 팀 기록을 한 번 받은 뒤에만) */
+export function sweep(db: Db, now: number) {
+  const out = expired(db, activeProfile(db)?.id ?? null, now);
+  if (!out) return;
+  update((d) => ({
+    ...d,
+    sessions: d.sessions.filter((s) => !out.sessions.has(s.id)),
+    rooms: d.rooms.filter((r) => !out.rooms.has(r.id)),
+    duels: d.duels.filter((x) => !out.duels.has(x.id)),
+  }));
 }
 
 export function closeRoom(id: string) {

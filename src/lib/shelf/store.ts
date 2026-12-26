@@ -13,7 +13,7 @@ export type { ShelfDb as ShelfDbShape };
 /**
  * 내 선반 저장 (기기 localStorage, 기존 기록 저장과 따로). 프로필별로:
  *  - looks: 캐릭터 꾸미기 조합
- *  - scopes: 소장 컵 · 선반 9칸 · 마지막 등급. scope = 프로필 id, 데모는 'demo:<시나리오>'
+ *  - scopes: 소장 컵 · 선반 9칸 · 마지막 등급. scope = 프로필 id
  * 등급과 새 컵은 서버 판정 결과(applyResult)로만 바뀐다. 컵은 한 번 들어오면 빠지지 않는다.
  */
 
@@ -113,25 +113,8 @@ export function saveLook(profileId: string, look: Look) {
   update((db) => ({ ...db, looks: { ...db.looks, [profileId]: look } }));
 }
 
-export function saveSettings(settings: Settings) {
-  update((db) => ({ ...db, settings }));
-}
-
 function patchScope(scope: string, fn: (s: ShelfState) => ShelfState) {
   update((db) => ({ ...db, scopes: { ...db.scopes, [scope]: fn(scopeOf(db, scope)) } }));
-}
-
-/** 데모 시나리오 처음 열 때 시작 상태 (지난 등급 · 이미 받은 컵) */
-export function seedScope(scope: string, seed: Partial<ShelfState>) {
-  update((db) => (db.scopes[scope] ? db : { ...db, scopes: { ...db.scopes, [scope]: { ...EMPTY_SHELF, ...seed } } }));
-}
-
-export function resetScope(scope: string) {
-  update((db) => {
-    const scopes = { ...db.scopes };
-    delete scopes[scope];
-    return { ...db, scopes };
-  });
 }
 
 /** 서버 판정 결과 반영. 같은 컵은 두 번 들어오지 않는다 (요청이 겹쳐도) */

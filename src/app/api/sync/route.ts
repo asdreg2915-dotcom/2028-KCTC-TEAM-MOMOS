@@ -1,16 +1,23 @@
+import { after } from "next/server";
 import { denied, syncLocked } from "@/lib/sync/team";
-import { backends, type TableRow } from "@/lib/sync/backends";
-import { merge, validSnapshot, type Snapshot } from "@/lib/sync/merge.ts";
+import { backends, type Backend, type TableRow } from "@/lib/sync/backends";
+import { changed, fresh, hold, known, loaded, put, revOf, unsaved, markSaved, waitChange } from "@/lib/sync/hub";
+import { diff, isEmpty, validSnapshot, type Snapshot } from "@/lib/sync/merge.ts";
 import type { Profile, Session } from "@/lib/types";
 
 /**
  * 팀 저장 API.
  *  GET  → 저장소가 연결돼 있는지만 (기록은 주지 않는다). ?backups=1 → 되살릴 수 있는 백업 시각 목록
- *  POST → 저장된 기기 문서를 모두 읽어 이 기기 것과 합침 → 합친 결과를 이 기기 문서로 쓰고 돌려준다. {restore: 시각} → 그 백업
+ *  POST → 이 기기 것을 합친 기록에 더해 저장하고, 이 기기에 없는 것을 돌려준다. {restore: 시각} → 그 백업
+ *    rev 를 보내면(그 판까지 받은 기기) 바뀐 것만 오간다. {wait: true, rev} → 다른 기기가 바꿀 때까지 기다렸다 바로 돌려준다
+ *    합친 기록은 서버 메모리(lib/sync/hub)에 있고, 저장소는 뒤에서 다시 읽는다
  * 앱을 연 기기는 모두 자동으로 저장한다(같은 주소에서 온 요청만). SYNC_LOCK=1 이면 팀 코드가 있어야 한다 (lib/sync/team).
  * 시간마다 한 번 합친 기록 전체를 백업으로 남긴다 (momos-sync/backups/<시각>.json, 덮어쓰지 않음).
  */
 const NO_STORE = { "Cache-Control": "no-store" };
+/** 기다리는 요청은 20초까지 (그 뒤 기기가 다시 건다) */
+export const maxDuration = 60;
+const WAIT_MS = 20_000;
 /** 저장소 하나가 오래 걸리면 다음 저장소로 (서버가 재시도에 묶여 있어도 시트로 넘어간다) */
 const LIMIT_MS = 6000;
 /** 방금 실패한 저장소는 1분 동안 건너뛴다 (같은 서버 인스턴스 안에서) */
@@ -61,12 +68,30 @@ function table(snap: Snapshot): TableRow[] {
     });
 }
 
-/** 이 서버 인스턴스가 들고 있는 합친 기록과 저장소에서 읽은 시각 (인스턴스끼리는 WARM_MS 안에 따라잡는다) */
-let warm: { snap: Snapshot; at: number } | null = null;
-const WARM_MS = 4000;
+/** 저장소를 모두 읽어 메모리에 합친다. 하나라도 읽었으면 true */
+async function refresh(list: Backend[]) {
+  return hold(async () => {
+    const read = await Promise.allSettled(list.map((b) => within(b.readAll())));
+    read.forEach((r, i) => {
+      if (r.status === "fulfilled") return;
+      console.error(`sync read failed on ${list[i].name}`, r.reason);
+      downUntil.set(list[i].name, Date.now() + 60_000);
+    });
+    if (!read.some((r) => r.status === "fulfilled")) return null;
+    const docs = read.flatMap((r) => (r.status === "fulfilled" ? r.value : [])).map((d) => validSnapshot(d)).filter((d): d is Snapshot => !!d);
+    return { docs, all: list.length === backends().length && read.every((r) => r.status === "fulfilled") };
+  });
+}
 
-/** 이 서버 인스턴스가 기기마다 마지막으로 쓴 문서 */
-const written = new Map<string, string>();
+/** 시간마다 한 번 전체 백업 (응답을 보낸 뒤에, 실패해도 저장은 계속) */
+async function backup(list: Backend[]) {
+  const hour = hourKey(Date.now());
+  const keeper = list.find((x) => x.backup);
+  const snap = known();
+  if (!keeper || !snap || !loaded() || backedUp === hour || !Object.keys(snap.records).length) return;
+  backedUp = hour;
+  await within(keeper.backup!(hour, snap)).catch(() => {});
+}
 
 export async function POST(request: Request) {
   const stop = denied(request);
@@ -76,7 +101,7 @@ export async function POST(request: Request) {
   const list = up.length ? up : all;
   if (!list.length) return Response.json({ error: "연결된 저장소가 없어요" }, { status: 503, headers: NO_STORE });
 
-  let body: { device?: unknown; snapshot?: unknown; restore?: unknown };
+  let body: { device?: unknown; snapshot?: unknown; restore?: unknown; rev?: unknown; partial?: unknown; wait?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -90,45 +115,37 @@ export async function POST(request: Request) {
     return Response.json({ snapshot: snap }, { headers: NO_STORE });
   }
   const device = typeof body.device === "string" && /^[a-z0-9]{8,40}$/.test(body.device) ? body.device : null;
+  const rev = typeof body.rev === "string" ? body.rev : null;
+
+  if (body.wait === true && device && rev) {
+    const has = revOf(rev);
+    if (known() && has) await waitChange(has, WAIT_MS, request.signal, () => refresh(list));
+    else if (!fresh(60_000)) await refresh(list);
+    if (!known()) return Response.json({ error: "저장소를 읽지 못했어요" }, { status: 502, headers: NO_STORE });
+    return Response.json({ snapshot: diff(has, known()!), rev: changed(), backend: list[0].name }, { headers: NO_STORE });
+  }
+
   const mine = validSnapshot(body.snapshot);
   if (!device || !mine) return Response.json({ error: "기록 형식이 올바르지 않아요" }, { status: 400, headers: NO_STORE });
 
-  // 되는 저장소는 모두 읽어 합친다 (서버가 잠깐 안 됐을 때 시트에만 쓴 것도 살린다).
-  // 방금(WARM_MS 안에) 읽었으면 저장소를 다시 읽지 않고 이 인스턴스가 들고 있는 합친 기록에 더한다:
-  // 같은 인스턴스로 오는 기기끼리는 바로 주고받고(지연 ↓), 저장소 읽기 횟수도 줄어든다
-  const fresh = warm && Date.now() - warm.at < WARM_MS;
-  const read: PromiseSettledResult<Snapshot[]>[] = fresh
-    ? list.map(() => ({ status: "fulfilled", value: [] }))
-    : await Promise.allSettled(list.map((b) => within(b.readAll())));
-  read.forEach((r, i) => {
-    if (r.status === "fulfilled") return;
-    console.error(`sync read failed on ${list[i].name}`, r.reason);
-    downUntil.set(list[i].name, Date.now() + 60_000);
-  });
-  const docs = fresh ? [warm!.snap] : read.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
-  const merged = merge([...docs.map((d) => validSnapshot(d)).filter((d): d is Snapshot => !!d), mine]);
-  if (fresh) warm!.snap = merged;
-  else if (read.some((r) => r.status === "fulfilled")) warm = { snap: merged, at: Date.now() };
+  // 메모리에 있으면 기다리지 않고 쓴다. 오래됐으면 응답 뒤에 다시 읽고, 처음이거나 1분 넘었으면 먼저 읽는다
+  if (!fresh(60_000)) await refresh(list);
+  else if (!fresh(2_500)) after(() => refresh(list));
+  const partial = body.partial === true;
+  // 이 서버가 준 판이 아니면(다른 인스턴스 · 새로 뜬 서버) 앞서 보낸 것을 모를 수 있으니 전부 다시 받는다
+  if (partial && (!loaded() || !rev || !revOf(rev))) return Response.json({ needFull: true }, { status: 409, headers: NO_STORE });
 
-  // 시간마다 한 번 전체 백업 (실패해도 저장은 계속)
-  const hour = hourKey(Date.now());
-  const keeper = list.find((x, i) => x.backup && read[i].status === "fulfilled");
-  if (keeper && backedUp !== hour && Object.keys(merged.records).length) {
-    await within(keeper.backup!(hour, merged)).catch(() => {});
-    backedUp = hour;
-  }
-
-  // 읽기가 된 저장소부터 쓴다 (안 되는 서버에 쓰려고 또 기다리지 않게)
-  const order = [...list.filter((_, i) => read[i].status === "fulfilled"), ...list.filter((_, i) => read[i].status !== "fulfilled")];
-  // 자주 맞추는 화면(방 대기실)에서 바뀐 게 없으면 다시 쓰지 않는다
-  const text = JSON.stringify(merged);
-  if (written.get(device) === text && order[0] && read[list.indexOf(order[0])].status === "fulfilled")
-    return Response.json({ snapshot: merged, backend: order[0].name }, { headers: NO_STORE });
-  for (const b of order) {
+  // 합치는 순간 기다리던 다른 기기들에 바로 간다 (저장소에 쓰는 것을 기다리지 않음)
+  const merged = put(mine);
+  const reply = () => Response.json({ snapshot: diff(partial && rev ? revOf(rev) : null, merged), rev: changed(merged), backend: list[0].name }, { headers: NO_STORE });
+  after(() => backup(list));
+  // 저장소에 없는 것이 있을 때만 쓴다
+  if (isEmpty(unsaved(merged))) return reply();
+  for (const b of list) {
     try {
       await within(b.write(device, merged, table(merged)));
-      written.set(device, text);
-      return Response.json({ snapshot: merged, backend: b.name }, { headers: NO_STORE });
+      markSaved(merged);
+      return reply();
     } catch (e) {
       console.error(`sync write failed on ${b.name}`, e);
       downUntil.set(b.name, Date.now() + 60_000);

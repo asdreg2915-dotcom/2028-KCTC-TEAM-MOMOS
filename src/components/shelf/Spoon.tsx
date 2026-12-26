@@ -48,12 +48,12 @@ export function SpoonArt({ grade, className, muted }: { grade: Grade; className?
 }
 
 /** 캐릭터 옆 배지: 스푼 그림 + 이름. 집계 중 · 연결 전이면 흐리게 */
-export function SpoonBadge({ state, demo }: { state: GradeState | null; demo?: boolean }) {
+export function SpoonBadge({ state }: { state: GradeState | null }) {
   const ranked = state?.status === "ranked";
   const grade = state?.grade ?? 0;
   const label = !state ? "판정 전" : state.status === "unlinked" ? "등급 계산 전" : ranked ? GRADE_NAMES[grade] : "집계 중";
   return (
-    <div className="flex flex-col items-center gap-1" role="img" aria-label={`스푼 등급 ${label}${demo ? " (데모)" : ""}`}>
+    <div className="flex flex-col items-center gap-1" role="img" aria-label={`스푼 등급 ${label}`}>
       <SpoonArt grade={grade} className="h-24 w-8" muted={!ranked} />
       <span className="text-cap font-bold">{label}</span>
       {state?.status === "collecting" && state.grade > 0 && <span className="text-cap text-sub">{GRADE_NAMES[grade]} 유지</span>}

@@ -5,9 +5,7 @@ import Cup from "@/components/shelf/Cup";
 import Mascot from "@/components/shelf/Mascot";
 import LevelCard from "@/components/progress/LevelCard";
 import SpoonCard from "@/components/progress/SpoonCard";
-import { DemoBar, GradeCard } from "@/components/shelf/Panels";
 import Shelf from "@/components/shelf/Shelf";
-import { SpoonBadge } from "@/components/shelf/Spoon";
 import TopBar from "@/components/TopBar";
 import { cardBase, secondaryBtn, shellPlain, textBtn } from "@/components/ui";
 import { GOALS } from "@/lib/shelf/goals.ts";
@@ -35,7 +33,7 @@ export default function ShelfView() {
       </main>
     );
   }
-  const { me, state, scenario, scope, query } = v;
+  const { me, state, scope } = v;
   const fresh = v.awarded;
   const count = finishedCount(db.sessions, me.id);
   const spoon = spoonOf(db.sessions, me.id);
@@ -44,19 +42,14 @@ export default function ShelfView() {
   return (
     <main className={shellPlain}>
       <TopBar back="/" title="내 선반" right={switcher} />
-      <DemoBar path="/shelf" scenario={scenario} />
 
       <section className={`${cardBase} flex-row items-center gap-4`} aria-label="내 캐릭터">
         <Mascot look={loadLook(me.id)} className="size-36 shrink-0" label={`${me.name}의 캐릭터`} />
         <div className="flex flex-1 flex-col items-center gap-3">
-          {scenario ? (
-            <SpoonBadge state={state.grade} demo />
-          ) : (
-            <div className="flex flex-col items-center gap-1">
-              <span className="num-x text-stat">LV {levelOf(count).level}</span>
-              <span className="text-cap font-bold">{last ? GRADE_NAMES[last.grade] : "스푼 배치 전"}</span>
-            </div>
-          )}
+          <div className="flex flex-col items-center gap-1">
+            <span className="num-x text-stat">LV {levelOf(count).level}</span>
+            <span className="text-cap font-bold">{last ? GRADE_NAMES[last.grade] : "스푼 배치 전"}</span>
+          </div>
           <div className="grid w-full grid-cols-2 gap-2">
             <Link href="/shelf/dress" className={secondaryBtn}>
               꾸미기
@@ -68,14 +61,8 @@ export default function ShelfView() {
         </div>
       </section>
 
-      {scenario ? (
-        <GradeCard g={state.grade} settings={v.settings} />
-      ) : (
-        <>
-          <LevelCard count={count} />
-          <SpoonCard s={spoon} />
-        </>
-      )}
+      <LevelCard count={count} />
+      <SpoonCard s={spoon} />
       {v.error && <p className="text-cap text-bad">✕ 판정 서버에 닿지 못했어요. 지난 결과를 보여 줘요.</p>}
 
       {fresh.length > 0 && (
@@ -103,7 +90,7 @@ export default function ShelfView() {
         <Shelf scope={scope} state={state} fresh={fresh} />
       </section>
 
-      <Link href={`/shelf/goals${query}`} className={secondaryBtn}>
+      <Link href="/shelf/goals" className={secondaryBtn}>
         목표와 컵
       </Link>
     </main>

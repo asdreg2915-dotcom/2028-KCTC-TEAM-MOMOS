@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
+    "src/app/api/sync/route.ts": { "regions": ["icn1"] },
+    "src/app/api/shelf/evaluate/route.ts": { "regions": ["icn1"] },
     "src/app/api/walk/vworld/route.ts": { "regions": ["icn1"] }
   }
 }

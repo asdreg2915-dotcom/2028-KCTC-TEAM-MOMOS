@@ -15,14 +15,14 @@ import { card, KO_WEEK, metrics, shell, TYPE } from "@/components/ui";
 import { accuracy, perfects, streak, thisWeek } from "@/lib/stats";
 import { createRoom, myOpenRoom } from "@/lib/rooms";
 import { activeProfile, today, useDb } from "@/lib/store";
-import { useFastSync } from "@/lib/sync/client";
+import { useLive } from "@/lib/sync/client";
 import type { SetCount } from "@/lib/types";
 
 export default function Home() {
   const db = useDb();
   const router = useRouter();
   // 다른 사람이 연 세션 방이 빨리 보이게 홈에서는 10초마다 맞춘다
-  useFastSync(4_000);
+  useLive();
   if (!db)
     return (
       <main className={shell} aria-busy>
