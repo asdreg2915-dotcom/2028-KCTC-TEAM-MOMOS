@@ -868,51 +868,50 @@ html.rot-270 body {
   }
 }
 /* 산책: NPC 대화창 — 아래에서 올라옴, 대사가 끝나면 ▼ 깜빡, 고르는 줄 앞 ▶ 는 손가락이 닿은 줄에만 */
-/* 산책 2D 바탕 그림만 살짝 연하게(사용자 요청): 위 그림 색에 흰색을 22%(펜 선은 16%) 섞은 값. 캐릭터 · 이름표 · 버튼은 원래 색 */
+/* 산책 2D 바탕 그림의 쨍함만 살짝 덜기(사용자 요청): 밝기는 그대로, 채도만 8~28% 낮춘 값(쨍한 색일수록 더). 선 · 캐릭터 · 이름표 · 버튼은 원래 색 */
 .soft-map {
-  --alt: #bf715b;
-  --asphalt: #b0b3b8;
-  --butter: #f7e193;
-  --butter-deep: #e6c870;
-  --charcoal: #727174;
-  --cherry: #d35866;
-  --clay: #d59272;
-  --cobble: #e1d6c0;
-  --cobble-deep: #cdbfa4;
-  --curb: #dad1be;
-  --forest: #698b74;
-  --ivory-deep: #f0eada;
-  --lane: #eee7d8;
-  --lawn: #bcdfa2;
-  --lawn-deep: #a1cb8b;
-  --leaf: #82ab81;
-  --lilac: #c8b9e5;
-  --matte: #d3d4d5;
-  --matte-deep: #bcbebe;
-  --metal: #b0b2b6;
-  --navy: #5d6986;
-  --pen: #5a504b;
-  --plum: #8d6684;
-  --quay: #c0c3c7;
-  --rattan: #dab480;
-  --rattan-deep: #b28c5e;
-  --road: #ece7de;
-  --roast-dark: #8b6a57;
-  --roast-light: #e1bf99;
-  --roast-medium: #bc8e6c;
-  --rose: #f5c7d1;
-  --sage: #a4b89e;
-  --sand: #ecd9b6;
-  --sea: #99d0ec;
-  --sky: #b4d8f3;
-  --sky-deep: #8fbbdf;
-  --slate-blue: #8bb9e2;
-  --slate-deep: #5d789f;
-  --stone: #f0eadc;
-  --straw: #efdcaa;
-  --tangerine: #f3ac70;
-  --teal: #69a7a6;
-  --walk: #f3e3c7;
+  --alt: #a04f39;
+  --asphalt: #9a9ea5;
+  --butter: #efd888;
+  --butter-deep: #d7b960;
+  --charcoal: #4a4a4f;
+  --cherry: #b03443;
+  --clay: #be7857;
+  --cobble: #d8cbb3;
+  --cobble-deep: #bdae90;
+  --curb: #cec4b0;
+  --forest: #426950;
+  --ivory-deep: #ebe4d4;
+  --lane: #e8e1d1;
+  --lawn: #acd392;
+  --lawn-deep: #8ab974;
+  --leaf: #639164;
+  --lilac: #b8a8da;
+  --matte: #c6c9cb;
+  --matte-deep: #a9acae;
+  --metal: #9a9da2;
+  --navy: #313f61;
+  --plum: #693d61;
+  --quay: #aeb3b8;
+  --rattan: #c8a06a;
+  --rattan-deep: #956d3d;
+  --road: #e6e1d8;
+  --roast-dark: #66412d;
+  --roast-light: #d4af86;
+  --roast-medium: #a2714e;
+  --rose: #edbac7;
+  --sage: #8ca487;
+  --sand: #e3cfa9;
+  --sea: #85c0df;
+  --sky: #a4cceb;
+  --sky-deep: #76a7ce;
+  --slate-blue: #72a4d1;
+  --slate-deep: #34527e;
+  --stone: #ebe4d6;
+  --straw: #e7d39d;
+  --tangerine: #e1995e;
+  --teal: #478c8c;
+  --walk: #eddcbd;
 }
 /* 산책 말풍선 · 떠다니는 배 · 멈춘 팀원(걷기 동작을 숨쉬기로) */
 .bubble-in {
