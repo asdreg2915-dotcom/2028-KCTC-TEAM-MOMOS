@@ -42,3 +42,6 @@ yarn-error.log*
 next-env.d.ts
 .cache/
 __pycache__/
+
+# 확인용 캡처
+/.preview/
