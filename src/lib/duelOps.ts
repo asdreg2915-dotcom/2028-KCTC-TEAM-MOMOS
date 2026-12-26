@@ -1,6 +1,7 @@
 "use client";
 
 import { between } from "./duels";
+import { itemsOf, openQuest } from "./lost";
 import { loadOwnLook, saveLook, transferCup } from "./shelf/store";
 import { newId, update } from "./store";
 import { syncNow } from "./sync/client";
@@ -35,11 +36,20 @@ export function claimCup(d: Duel, winner: string, loser: string, cup: string | n
   patch(d.id, (x) => ({ ...x, claim: cup ? { at: Date.now(), cup } : { at: Date.now(), none: true } }));
 }
 
-/** 착장 뺏기: 진 사람은 다음 2판 순정. wear 면 그 착장(소품)을 내 캐릭터에 입는다 (원두 색은 내 것) */
+/** 착장 뺏기: 진 사람은 빼앗긴 소품을 산책 영도점에서 다 찾을 때까지 순정. wear 면 그 착장(소품)을 내 캐릭터에 입는다 (원두 색은 내 것) */
 export function claimLook(d: Duel, winner: string, loser: string, wear: boolean) {
+  const theirs = loadOwnLook(loser);
   if (wear) {
-    const theirs = loadOwnLook(loser);
     saveLook(winner, { ...theirs, body: loadOwnLook(winner).body });
   }
-  patch(d.id, (x) => ({ ...x, claim: { at: Date.now(), look: true } }));
+  patch(d.id, (x) => ({ ...x, claim: { at: Date.now(), look: true, from: loser, items: itemsOf(theirs) } }));
+}
+
+/** 산책 영도점에서 빼앗긴 소품 하나를 찾음 (여러 번 빼앗겼으면 같은 소품은 한 번에) */
+export function findItem(profileId: string, item: string) {
+  update((db) => ({
+    ...db,
+    duels: db.duels.map((d) => (openQuest(d) && d.claim?.from === profileId && d.claim.items?.includes(item) && !d.found?.includes(item) ? { ...d, found: [...(d.found ?? []), item] } : d)),
+  }));
+  void syncNow();
 }

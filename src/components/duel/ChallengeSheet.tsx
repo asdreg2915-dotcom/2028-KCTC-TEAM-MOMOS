@@ -12,7 +12,7 @@ const KINDS: { kind: Duel["kind"]; name: string; about: string }[] = [
   { kind: "wish", name: "소원 내기", about: "이긴 사람이 진 사람에게 소원 하나를 말해요." },
 ];
 const STAKES: { stake: NonNullable<Duel["stake"]>; name: string; about: string }[] = [
-  { stake: "look", name: "캐릭터 착장", about: "진 사람은 다음 2판 동안 꾸미기를 못 하고 순정 상태로 있어요. 이긴 사람은 그 착장을 입어 볼 수 있어요." },
+  { stake: "look", name: "캐릭터 착장", about: "진 사람은 산책 영도점에서 빼앗긴 소품을 다 찾을 때까지 꾸미기를 못 하고 순정 상태로 있어요. 이긴 사람은 그 착장을 입어 볼 수 있어요." },
   { stake: "cup", name: "컵", about: "이긴 사람이 진 사람의 컵 중 원하는 것 하나를 가져가요." },
 ];
 

@@ -8,6 +8,7 @@ import { clock } from "@/lib/rules";
 import { useShelfDb } from "@/lib/shelf/store";
 import { teamRanking, teamSessions, type TeamSession } from "@/lib/team";
 import type { Db, Profile, Session } from "@/lib/types";
+import BeanList from "@/components/BeanList";
 import RecordCheck from "./RecordCheck";
 import TeamRanking from "./TeamRanking";
 
@@ -59,19 +60,7 @@ function GroupCard({ db, group, me }: { db: Db; group: TeamSession; me: Profile 
         </span>
       </header>
       <div className="border-b border-line bg-raised px-4 py-3">
-        <h4 className="label">문제 원두{group.beans.length ? ` ${group.beans.length}종` : ""}</h4>
-        {group.beans.length ? (
-          <ul className="mt-2 flex flex-col gap-2">
-            {group.beans.map((b, i) => (
-              <li key={b} className="flex items-center gap-2">
-                <span className="num flex size-7 shrink-0 items-center justify-center rounded-cell bg-accent text-body text-on-accent">{String.fromCharCode(65 + (i % 26))}</span>
-                <span className="min-w-0 text-body font-bold">{b}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-1 text-body text-sub">적힌 원두가 없어요.</p>
-        )}
+        <BeanList beans={group.beans} />
       </div>
       <div className="p-4">
       <ol className="flex flex-col">

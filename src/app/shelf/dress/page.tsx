@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import LostList from "@/components/shelf/LostList";
 import Mascot from "@/components/shelf/Mascot";
 import { SpoonBadge } from "@/components/shelf/Spoon";
 import TopBar from "@/components/TopBar";
 import { cardBase, choice, primaryBtn, shellPlain } from "@/components/ui";
 import { LOOK_OPTIONS } from "@/lib/shelf/look.ts";
-import { bareLeft, loadOwnLook, saveLook, scopeOf, useShelfDb, type Look } from "@/lib/shelf/store";
+import { bareOf, loadOwnLook, saveLook, scopeOf, useShelfDb, type Look } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 
 /** 캐릭터 꾸미기: 고르는 즉시 미리보기, 저장하면 이 프로필에 남는다 */
@@ -29,8 +30,8 @@ function Dresser({ id, grade }: { id: string; grade: ReturnType<typeof scopeOf>[
   const router = useRouter();
   const [look, setLook] = useState<Look>(() => loadOwnLook(id));
   const saved = JSON.stringify(look) === JSON.stringify(loadOwnLook(id));
-  // 대결에서 착장을 빼앗기면 정해진 판 수 동안 순정 · 꾸미기 잠금
-  const bare = bareLeft(id);
+  // 대결에서 착장을 빼앗기면 산책 영도점에서 소품을 다 찾을 때까지 순정 · 꾸미기 잠금
+  const bare = bareOf(id);
   if (bare)
     return (
       <main className={shellPlain}>
@@ -38,7 +39,7 @@ function Dresser({ id, grade }: { id: string; grade: ReturnType<typeof scopeOf>[
         <section className={`${cardBase} items-center gap-3 bg-ivory text-center`}>
           <Mascot look={{ ...look, hat: null, hair: null, glasses: null, neck: null, outfit: null, hold: null }} className="idle idle-wait size-44" label="순정 상태 캐릭터" />
           <p className="text-lead font-bold">⚔ 대결에서 착장을 빼앗겼어요</p>
-          <p className="text-body text-sub">앞으로 {bare}판을 더 끝내면 다시 꾸밀 수 있어요. 그동안은 순정 상태예요.</p>
+          {bare.items ? <LostList id={id} /> : <p className="text-body text-sub">앞으로 {bare.plays}판을 더 끝내면 다시 꾸밀 수 있어요. 그동안은 순정 상태예요.</p>}
         </section>
       </main>
     );

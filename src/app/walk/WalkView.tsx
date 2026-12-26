@@ -16,25 +16,20 @@ import { finishedCount, levelOf } from "@/lib/progress";
 import { loadLook } from "@/lib/shelf/store";
 import { activeProfile, useDb } from "@/lib/store";
 import { type Pace, WALK_PLACES } from "@/lib/walk/places";
-import { BAR, BAR_ZONE, DOOR, ROASTERY, ROASTERY_TOWN, ROOM_H, SHELF, SHELF_ZONE, TABLES } from "@/lib/walk/interior";
+import { placeItems } from "@/lib/lost";
 import { cupOf } from "@/lib/walk/cafeMenu";
-import BeanShelf from "@/components/walk/interior/BeanShelf";
-import BeanPack from "@/components/walk/interior/BeanPack";
-import { BEANS } from "@/lib/walk/beans";
-import { CafeCtx } from "@/components/walk/interior/cafe";
-import { crewMark } from "@/components/walk/interior/Staff";
-import NpcTalk from "@/components/walk/interior/NpcTalk";
-import { ItemGet, TableCup, Warp, WARP_SWAP_MS } from "@/components/walk/WalkFx";
+import Inside from "@/components/walk/interior/Inside";
+import { LostHint } from "@/components/walk/interior/Lost";
+import { Warp, WARP_SWAP_MS } from "@/components/walk/WalkFx";
 import { useCafe } from "@/components/walk/interior/useCafe";
 import { bbox, loadTown, type Town } from "@/lib/walk/town";
 import { type Ride, RIDES } from "@/lib/walk/ride";
-import { DoorTag, NpcMark, PlaceTitle, Portal, RideRing } from "@/components/walk/WalkHud";
+import { DoorTag, PlaceTitle, Portal, RideRing } from "@/components/walk/WalkHud";
 
 /** 안으로 들어갈 수 있는 가게(지금은 영도 로스터리) */
 const ENTER: Record<string, string> = { yeongdo: "로스터리 들어가기" };
 /** 2D 전용 지도(귀여운 MMORPG 풍, 자연 랜드마크만 실제 · 동네는 만들어 넣음), 3D 는 예전 지도 그대로 */
 const MAP_2D: Record<string, string> = Object.fromEntries(WALK_PLACES.map((p) => [p.id, `${p.id}-2d`]));
-const EXIT_DOOR = { box: [DOOR[0], ROOM_H - 170, DOOR[1], ROOM_H] as [number, number, number, number], near: 40 };
 
 const NOTE: Record<Exclude<WalkStatus, "ready">, string> = {
   loading: "로드뷰를 불러오는 중…",
@@ -74,12 +69,12 @@ export default function WalkView() {
   const [inside, setInside] = useState(false);
   const [near, setNear] = useState(false);
   const [[pick, setPick], [viewOpen, setViewOpen]] = [useState(false), useState(false)];
-  const [[atBar, setAtBar], [atShelf, setAtShelf]] = [useState(false), useState(false)];
-  const [[atTable, setAtTable], [seat, setSeat]] = [useState(-1), useState<number | null>(null)]; // 가까운 탁자(-1 = 없음) · 앉은 탁자(매장 잔은 탁자에 놓고 마심)
-  const [shelf, setShelf] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [seat, setSeat] = useState<number | null>(null); // 앉은 탁자(매장 잔은 탁자에 놓고 마심)
   const [ring, setRing] = useState<[number, number] | null>(null);
-  const { cafe, held, served, order, take, drop } = useCafe(seat != null);
+  const barista = useCafe(seat != null);
+  const { held, drop } = barista;
+  /** 대결에서 빼앗긴 소품: 영도 로스터리 안에 숨어 있음 (lib/lost) */
+  const lost = db && me ? placeItems(db.duels, me.id) : [];
   const place = WALK_PLACES.find((p) => p.id === placeId) ?? WALK_PLACES[0];
   const view = useRef<HTMLDivElement>(null);
   const { status, steps, hops, detail, turn } = useStreetWalk(view, place, mode === "photo" ? pace : "stop", mode === "photo");
@@ -104,9 +99,6 @@ export default function WalkView() {
     if (!into) drop(); // 매장 잔은 두고 나감
     setSeat(null);
     setNear(false);
-    setAtBar(false);
-    setMenu(false);
-    setShelf(false);
   };
   /** 문 · 장소를 지날 때 화면이 동그랗게 닫혔다 열림(닫힌 순간에 바꿈) */
   const [warp, setWarp] = useState(0);
@@ -202,33 +194,15 @@ export default function WalkView() {
       ) : town?.id !== place.id ? (
         <section className="relative min-h-96 flex-1 overflow-hidden rounded-card bg-raised">{top(0)}</section>
       ) : inside ? (
-        <CafeCtx.Provider value={cafe}>
-          <TownStage2D key="inside" town={ROASTERY_TOWN} look={look} run={ride === "run"} interior={ROASTERY} zoom={0.85} door={[EXIT_DOOR, BAR_ZONE, SHELF_ZONE, ...TABLES.map((t) => t.zone)]} face={served} onHero={onHero} onNear={(n, i) => { setNear(n && i === 0); setAtBar(n && i === 1); setAtShelf(n && i === 2); setAtTable(n && i >= 3 ? i - 3 : -1); }} onMeters={moved} seat={seat != null ? TABLES[seat].seat : null} onStand={() => setSeat(null)} focus={atBar && (cafe.phase === "brewing" || cafe.phase === "ready") ? [BAR.x + crewMark(cafe).at, BAR.y + BAR.h - 60] : null}
-            pins={
-              <>
-                <Portal x={(DOOR[0] + DOOR[1]) / 2} y={ROOM_H - 70} near={near && !pick && !viewOpen} label="밖으로 나가기" dir="down" onTap={() => warpTo(() => go(false))} />
-                <NpcMark x={BAR.x + crewMark(cafe).at + 42} y={BAR.y + BAR.h - 104} tagY={BAR.y + BAR.h - 50} name={crewMark(cafe).name} note={crewMark(cafe).note} icon={<Icon name="cup" className="size-5" />} near={atBar} label={cafe.phase === "ready" ? "음료 받기" : held ? "한 잔 더 주문하기" : "주문하기"} state={cafe.phase === "brewing" ? "wait" : cafe.phase === "ready" ? "ready" : "talk"} onTap={cafe.phase === "ready" ? () => atBar && take() : menu ? undefined : () => setMenu(true)} />
-                {seat != null && held && !held.togo && <TableCup x={TABLES[seat].cup[0] + 46} y={TABLES[seat].cup[1]} cup={held.cup} left={held.left} />}
-                <NpcMark x={SHELF.x - 36} y={SHELF.y + SHELF.h - 66} tagY={SHELF.y + SHELF.h + 14} name="보나스" icon={<BeanPack pack={BEANS[0].pack} className="w-5" />} near={atShelf} label="원두 둘러보기" onTap={shelf ? undefined : () => setShelf(true)} />
-                {rideRing}
-              </>
-            }>
-            {top(meters)}
-            {title}
-            {served > 0 && held && <ItemGet key={served} drink={held} />}
-            {menu && <NpcTalk again={!!held} onPick={order} onClose={() => setMenu(false)} />}
-            {shelf && <BeanShelf onClose={() => setShelf(false)} />}
-            {(atTable >= 0 || seat != null) && !menu && !shelf && (
-              <button type="button" className="absolute bottom-3 left-1/2 min-h-11 -translate-x-1/2 rounded-full bg-surface/90 px-5 text-body font-bold whitespace-nowrap" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), setSeat(seat != null ? null : atTable))}>
-                {seat != null ? "일어나기" : held && !held.togo && held.left > 0 ? "자리에 앉아 마시기" : "자리에 앉기"}
-              </button>
-            )}
-          </TownStage2D>
-        </CafeCtx.Provider>
+        <Inside cafe={barista} look={look} run={ride === "run"} seat={seat} setSeat={setSeat} busy={pick || viewOpen} onHero={onHero} onMeters={moved} onExit={() => warpTo(() => go(false))} ring={rideRing} lost={lost} meId={me?.id ?? null}>
+          {top(meters)}
+          {title}
+        </Inside>
       ) : mode !== "3d" && flat ? (
         <FlatStage2D key={`flat-${place.id}`} town={flat} look={look} name={me?.name ?? "나"} level={level} ride={ride} door={flatDoor} onNear={setNear} onMeters={moved} onHero={onHero} pins={<>{portalOf(flat)}{rideRing}</>}>
           {top(meters)}
           {title}
+          {ENTER[place.id] && !pick && !viewOpen && <LostHint left={lost} inside={false} />}
         </FlatStage2D>
       ) : mode !== "3d" ? (
         <TownStage2D key={place.id} town={town} look={look} run={ride !== "walk"} door={door} onNear={setNear} onMeters={moved} onHero={onHero} pins={<>{portalOf(town)}{rideRing}</>}>

@@ -25,11 +25,11 @@ test("둘 다 채점을 끝내야 결과, 수락 전이면 대기", () => {
   assert.equal(duelResult(db([sheet("1", "a", 6, 400), sheet("2", "b", 7, 500)], []), duel({ status: "pending" })).state, "waiting");
 });
 
-test("착장을 빼앗긴 사람은 그 뒤 2판을 제출할 때까지 순정", () => {
+test("예전 기록(소품 목록 없음)은 그 뒤 2판을 제출할 때까지 순정", () => {
   const d = duel({ claim: { at: 100, look: true } });
   const base = [sheet("1", "a", 6, 400), sheet("2", "b", 7, 500)];
-  assert.equal(bareProfiles(db(base, [d])).get("a"), 2);
-  assert.equal(bareProfiles(db([...base, { ...sheet("3", "a", 5, 1, 200), roomId: "x" }], [d])).get("a"), 1);
+  assert.equal(bareProfiles(db(base, [d])).get("a")?.plays, 2);
+  assert.equal(bareProfiles(db([...base, { ...sheet("3", "a", 5, 1, 200), roomId: "x" }], [d])).get("a")?.plays, 1);
   assert.equal(bareProfiles(db([...base, { ...sheet("3", "a", 5, 1, 200), roomId: "x" }, { ...sheet("4", "a", 5, 1, 300), roomId: "y" }], [d])).has("a"), false);
 });
 

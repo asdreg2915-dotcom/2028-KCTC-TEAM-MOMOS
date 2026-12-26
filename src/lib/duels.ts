@@ -2,15 +2,23 @@
  * 대결: 대기실에서 같은 방 한 사람에게 신청 → 수락하면 그 세션 결과로 승부.
  * 이긴 사람 = 맞힌 세트가 많은 쪽, 같으면 시간이 짧은 쪽, 시간도 같으면 무승부.
  * 두 사람 답안지가 모두 채점을 끝내야 결과가 난다 (어느 기기에서 계산해도 같은 결과).
- *  - 아이템 뺏기 · 착장: 진 사람은 다음 2판 동안 순정(소품 없음)이고 꾸미기를 못 한다
+ *  - 아이템 뺏기 · 착장: 진 사람은 산책 영도점에서 빼앗긴 소품을 다 찾을 때까지 순정(소품 없음)이고 꾸미기를 못 한다 (lib/lost)
  *  - 아이템 뺏기 · 컵: 이긴 사람이 진 사람의 컵 하나를 골라 가져온다
  *  - 소원 내기: 이긴 사람이 소원을 적는다 (바로 또는 나중에). 들어주면 '소진 완료'
  * 이 파일은 순수 함수만 둔다 (테스트 tests/duels.test.ts). 저장은 lib/duelOps.
  */
+import { lostItems, openQuest } from "./lost.ts";
 import { score } from "./score.ts";
 import type { Db, Duel, Session } from "./types.ts";
 
-export const BARE_SESSIONS = 2;
+/** 예전 규칙(소품 목록이 없는 옛 기록): 끝낸 세션 2판 동안 순정 */
+const BARE_SESSIONS = 2;
+
+/** 순정인 사람: items = 아직 못 찾은 소품 수, plays = 예전 규칙으로 남은 판 수 */
+export interface Bare {
+  items: number;
+  plays: number;
+}
 
 export type DuelResult =
   | { state: "waiting" }
@@ -62,17 +70,18 @@ export const liveDuels = (db: Db, now = Date.now()) => db.duels.filter((d) => !g
 export const between = (db: Db, roomId: string, x: string, y: string) =>
   liveDuels(db).find((d) => d.roomId === roomId && (d.status === "pending" || d.status === "accepted") && ((d.fromId === x && d.toId === y) || (d.fromId === y && d.toId === x)));
 
-/** 착장을 빼앗겨 순정인 사람 → 남은 판 수. 빼앗긴 뒤 제출한 답안지가 2판이 되면 풀린다 */
-export function bareProfiles(db: Db): Map<string, number> {
-  const out = new Map<string, number>();
+/** 착장을 빼앗겨 순정인 사람 → 풀리려면 남은 것 */
+export function bareProfiles(db: Db): Map<string, Bare> {
+  const out = new Map<string, Bare>();
+  for (const d of db.duels) if (openQuest(d)) out.set(d.claim!.from!, { items: lostItems(db.duels, d.claim!.from!).length, plays: 0 });
   for (const d of db.duels) {
-    if (d.kind !== "steal" || d.stake !== "look" || !d.claim?.look) continue;
+    if (d.kind !== "steal" || d.stake !== "look" || !d.claim?.look || d.claim.items) continue;
     const r = duelResult(db, d);
     if (r.state !== "decided") continue;
     const loser = r.loser.id;
     const after = db.sessions.filter((s) => s.profileId === loser && s.status === "submitted" && (s.submittedAt ?? 0) > d.claim!.at).length;
     const left = BARE_SESSIONS - after;
-    if (left > 0) out.set(loser, Math.max(out.get(loser) ?? 0, left));
+    if (left > 0 && !out.get(loser)?.items) out.set(loser, { items: 0, plays: Math.max(out.get(loser)?.plays ?? 0, left) });
   }
   return out;
 }
@@ -103,6 +112,7 @@ export function finished(d: Duel, r: DuelResult, now: number) {
   if (d.status === "declined" || d.status === "cancelled") return now - (d.respondedAt ?? d.createdAt) > 86_400_000;
   if (d.closedAt) return true;
   if (d.kind === "wish" && d.usedAt) return now - d.usedAt > 86_400_000;
+  if (openQuest(d)) return false;
   if (d.kind === "steal" && d.claim) return now - d.claim.at > 86_400_000;
   return false;
 }

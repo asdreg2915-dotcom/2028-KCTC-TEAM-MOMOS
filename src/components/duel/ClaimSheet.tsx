@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Cup from "@/components/shelf/Cup";
 import Mascot from "@/components/shelf/Mascot";
 import { choice, field, primaryBtn, secondaryBtn } from "@/components/ui";
-import { BARE_SESSIONS, type DuelResult, duelName } from "@/lib/duels";
+import { type DuelResult, duelName } from "@/lib/duels";
 import { claimCup, claimLook, closeDuel, deferDuel, writeWish } from "@/lib/duelOps";
 import { clock } from "@/lib/rules";
 import { GOALS } from "@/lib/shelf/goals";
@@ -79,7 +79,7 @@ export default function ClaimSheet({ db, duel, result, onClose }: { db: Db; duel
             <div className="flex flex-col items-center gap-2 rounded-card bg-surface p-4">
               <Mascot look={loadOwnLook(loser)} className="size-32" />
               <p className="text-center text-body">
-                {nameOf(db, loser)}님의 착장을 빼앗아요. {nameOf(db, loser)}님은 다음 {BARE_SESSIONS}판 동안 순정 상태로 꾸미기를 못 해요.
+                {nameOf(db, loser)}님의 착장을 빼앗아요. {nameOf(db, loser)}님은 산책 영도점에서 소품을 다 찾을 때까지 꾸미기를 못 해요.
               </p>
             </div>
             <button type="button" aria-pressed={wear} onClick={() => setWear(!wear)} className={choice(wear)}>

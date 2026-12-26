@@ -1,5 +1,6 @@
 "use client";
 
+import type { Bare } from "../duels.ts";
 import { useSyncExternalStore } from "react";
 import { DEFAULT_SETTINGS } from "./grade.ts";
 import { track } from "../sync/client";
@@ -80,10 +81,10 @@ export function useShelfDb(): ShelfDb | null {
 
 /**
  * 대결 결과가 선반에 주는 영향 (SyncAgent 가 훈련 기록에서 계산해 넣어 준다, lib/duels)
- *  - bare: 착장을 빼앗겨 순정인 사람 → 남은 판 수. 이 동안 캐릭터는 소품 없이 그린다
+ *  - bare: 착장을 빼앗겨 순정인 사람 → 풀리려면 남은 것. 이 동안 캐릭터는 소품 없이 그린다
  *  - lost / won: 대결로 빼앗긴 · 가져온 컵. 판정이 빼앗긴 컵을 다시 주거나 가져온 컵을 회수하지 않게
  */
-type DuelFx = { bare: Map<string, number>; lost: Map<string, Set<string>>; won: Map<string, Set<string>> };
+type DuelFx = { bare: Map<string, Bare>; lost: Map<string, Set<string>>; won: Map<string, Set<string>> };
 let duelFx: DuelFx = { bare: new Map(), lost: new Map(), won: new Map() };
 let duelKey = "";
 export function setDuelEffects(fx: DuelFx) {
@@ -94,7 +95,7 @@ export function setDuelEffects(fx: DuelFx) {
   cache = { ...load() }; // 캐릭터를 다시 그리게
   listeners.forEach((l) => l());
 }
-export const bareLeft = (profileId: string) => duelFx.bare.get(profileId) ?? 0;
+export const bareOf = (profileId: string) => duelFx.bare.get(profileId) ?? null;
 
 /** 화면에 그릴 모습: 착장을 빼앗긴 동안은 원두 색만 남긴 순정 */
 export const loadLook = (profileId: string): Look => {

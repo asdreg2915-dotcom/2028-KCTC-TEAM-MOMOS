@@ -135,7 +135,17 @@ export interface Duel {
   createdAt: number;
   respondedAt?: number;
   /** 이긴 사람이 가져간 것 (컵이면 id, 착장이면 look: true). none = 가져올 게 없었음 */
-  claim?: { at: number; cup?: string; look?: boolean; none?: boolean };
+  claim?: {
+    at: number;
+    cup?: string;
+    look?: boolean;
+    none?: boolean;
+    /** 착장: 빼앗긴 사람과 소품("hat:beanie"). 산책 영도점에서 다 찾을 때까지 순정 (lib/lost). 없으면 예전 규칙(2판) */
+    from?: string;
+    items?: string[];
+  };
+  /** 빼앗긴 사람이 되찾은 소품 */
+  found?: string[];
   /** 소원: 이긴 사람이 적은 내용 */
   wish?: { text: string; at: number };
   /** 이긴 사람이 '나중에 하기' 누른 때 */

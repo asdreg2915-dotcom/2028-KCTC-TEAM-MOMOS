@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { cardBase } from "@/components/ui";
 import { bareProfiles, duelName, duelResult, finished, liveDuels, needsClaim } from "@/lib/duels";
 import { cancelDuel, closeDuel, respond, spendWish } from "@/lib/duelOps";
+import { openQuest } from "@/lib/lost";
 import { GOALS } from "@/lib/shelf/goals";
 import type { Db, Duel } from "@/lib/types";
 import { useNow } from "../room/useNow";
@@ -81,9 +83,16 @@ function Row({ db, d, me, onOpen }: { db: Db; d: Duel; me: string; onOpen: () =>
     );
   } else if (d.kind === "steal") {
     const what = d.claim?.look ? "착장" : d.claim?.cup ? cupName(d.claim.cup) : null;
-    const left = lost ? (bareProfiles(db).get(me) ?? 0) : 0;
+    const bare = lost && d.claim?.look ? bareProfiles(db).get(me) : undefined;
+    const left = !bare ? "" : openQuest(d) ? ` · 영도점에서 ${bare.items}개 더 찾기` : bare.plays ? ` · ${bare.plays}판 더 순정` : "";
+    if (lost && openQuest(d))
+      action = (
+        <Link href="/walk" className={`${small} flex items-center bg-accent text-on-accent`}>
+          찾으러 가기
+        </Link>
+      );
     if (won) line = what ? `이겼어요 — ${what}을(를) 가져왔어요` : "이겼어요 — 가져올 게 없었어요";
-    else if (lost) line = what ? `졌어요 — ${what}을(를) 빼앗겼어요${d.claim?.look && left ? ` · ${left}판 더 순정` : ""}` : d.claim ? "졌어요 — 빼앗긴 건 없어요" : "졌어요 — 상대가 고르는 중";
+    else if (lost) line = what ? `졌어요 — ${what}을(를) 빼앗겼어요${left}` : d.claim ? "졌어요 — 빼앗긴 건 없어요" : "졌어요 — 상대가 고르는 중";
   } else {
     if (!d.wish) line = lost ? "졌어요 — 상대가 소원을 고르는 중" : "";
     else {
