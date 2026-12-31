@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { findPath } from "../src/lib/walk/stroll.ts";
-import { bbox, blockedAt, startOf, type Town, wet } from "../src/lib/walk/town.ts";
+import { benchesOf, seatOf } from "../src/components/walk/town/flat/benches.ts";
+import { findPath, shoreSegs } from "../src/lib/walk/stroll.ts";
+import { bbox, blockedAt, segDist, startOf, type Town, wet } from "../src/lib/walk/town.ts";
 
 // 2D 산책 지도(귀여운 MMORPG 풍): 모든 장소가 만들어 넣은 동네 + 실제 자연 랜드마크(바다 · 천 · 다리 · 부두)
 const IDS = ["yeongdo", "oncheonjang", "marine", "domoheon", "bukhang", "oncheoncheon"];
@@ -42,3 +43,33 @@ for (const id of IDS) {
         }
   });
 }
+
+for (const id of ["bukhang", "oncheoncheon"])
+  test(`${id} 2D: 산책 코스는 물가를 따라 이어지고 끝 벤치까지 걸어가 앉을 수 있음`, () => {
+    const t = load(id);
+    const s = t.stroll!;
+    const st = startOf(t);
+    const last = s.route.at(-1)!;
+    s.route.slice(1).forEach((q, i) => {
+      const p = s.route[i];
+      for (let k = 0; k <= 20; k++) assert.equal(blockedAt(t, p[0] + ((q[0] - p[0]) * k) / 20, p[1] + ((q[1] - p[1]) * k) / 20), false, `${p} → ${q}`);
+    });
+    assert.ok(shoreSegs(t).some((q) => segDist(...last, ...q) < 20 * t.upm));
+    const b = benchesOf(t)[0];
+    const seat = seatOf(b, []);
+    assert.equal(blockedAt(t, seat.x, seat.y), false);
+    assert.ok(findPath(t, st, { x: b.x, y: b.y + 14 }).length > 0);
+  });
+
+for (const id of IDS.filter((q) => q !== "yeongdo"))
+  test(`${id} 2D: 마당(텃밭 · 울타리 · 우물)은 건물 · 물과 겹치지 않고, 울타리 · 우물은 지나갈 수 없음`, () => {
+    const t = load(id);
+    const yard = t.props.filter((q) => q.k === "garden" || q.k === "fence" || q.k === "well");
+    assert.ok(yard.some((q) => q.k === "garden") && yard.some((q) => q.k === "well"));
+    for (const q of yard) {
+      const [w, y0, y1] = q.k === "garden" ? [56, q.y, q.y + 66] : [q.k === "fence" ? 62 : 32, q.y - 20, q.y];
+      for (const b of t.bldgs.map((o) => bbox(o.p))) assert.ok(q.x + w <= b[0] || q.x - w >= b[2] || y1 <= b[1] || y0 >= b[3], `${q.k} ${q.x},${q.y}`);
+      assert.equal(wet(t, q.x, q.y), false);
+      if (q.k !== "garden") assert.equal(blockedAt(t, q.x, q.y - 4), true);
+    }
+  });

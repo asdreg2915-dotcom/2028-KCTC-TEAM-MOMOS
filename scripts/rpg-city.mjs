@@ -13,7 +13,7 @@ const ST = 60;
 const LANE = 40;
 const rect = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1].map(Math.round);
 /** 화면 CityBldg 의 벽 높이 + 지붕 깊이와 같은 셈(그림이 차지하는 위쪽 높이) */
-const artH = (b) => {
+export const artH = (b) => {
   const lv = Math.max(1, b.lv);
   const wall = b.k === "house" ? 50 + (lv - 1) * 22 : b.k === "shop" ? 52 + (lv - 1) * 26 : b.k === "villa" ? 34 + lv * 26 : b.k === "apt" ? 30 + lv * 24 : b.k === "tower" ? 30 + lv * 22 : 64;
   return wall + (b.p[5] - b.p[1]) * (b.k === "house" ? 0.7 : 0.5);
@@ -150,12 +150,12 @@ export function buildCity({ W, H, water, keep, cores, avoid = [], anchor, upm = 
           bldgs.push({ p: rect(a, base - (k === "villa" ? 115 : 100), b, base), lv: k === "villa" ? 3 + Math.floor(kr * 3) : 1 + Math.floor(kr * 2), k, v: v(q) });
         }
       } else {
-        // 바깥 마을: 마당 넓은 집 한두 채(자리 · 크기 들쭉날쭉), 가끔 빈 들
+        // 바깥 마을: 마당 넓은 집 한두 채(크기 들쭉날쭉), 가끔 빈 들. 혼자 있는 집은 한쪽으로 붙여 옆에 텃밭 자리를 남김(rpg-extras yards)
         if (r < 0.22) continue;
         const two = r > 0.7 && bw > 330;
-        const hwid = two ? bw * 0.36 : 150 + hash(i, j, 9) * 50;
+        const hwid = two ? bw * 0.36 : 140 + hash(i, j, 9) * 30;
         const yb = base - 10 - hash(j, i, 9) * 50;
-        const xa = two ? x0 + 14 : x0 + 20 + hash(i, j, 10) * (bw - hwid - 40);
+        const xa = two ? x0 + 14 : hash(i, j, 10) < 0.5 ? x0 + 14 : x1 - 14 - hwid;
         bldgs.push({ p: rect(xa, yb - 100, xa + hwid, yb), lv: 1 + Math.floor(hash(i, j, 11) * 2), k: "house", v: v(0) });
         if (two) bldgs.push({ p: rect(x1 - 14 - hwid, yb - 96, x1 - 14, yb), lv: 1, k: "house", v: v(1) });
       }

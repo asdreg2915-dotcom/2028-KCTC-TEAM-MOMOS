@@ -11,7 +11,7 @@ export type TownRoad = { k: "major" | "road" | "foot" | "rail" | "river"; w: num
 export type TownBldg = { p: number[]; lv: number; k: BldgKind; n?: string; s?: string; v?: number; lm?: number; id?: string; u?: number };
 /** 건물 종류: 단독주택 · 빌라(다세대) · 아파트 · 고층(업무 · 숙박) · 상가(근린생활) · 공장 · 창고 · 교회 · 절 · 학교 등 공공 · 지붕만 · 기타 · 모모스 */
 export type BldgKind = "momos" | "house" | "villa" | "apt" | "tower" | "shop" | "factory" | "shed" | "church" | "temple" | "civic" | "roof" | "box";
-export type TownProp = { k: "bench" | "vending" | "trash" | "busstop" | "lamp" | "boat" | "ship" | "bollard" | "table" | "crate" | "pot"; x: number; y: number };
+export type TownProp = { k: "bench" | "vending" | "trash" | "busstop" | "lamp" | "boat" | "ship" | "bollard" | "table" | "crate" | "pot" | "garden" | "fence" | "well"; x: number; y: number };
 export type Town = {
   id: string;
   w: number;
@@ -44,6 +44,8 @@ export type Town = {
 
 /** 발 반 폭(단위) */
 const FOOT = 10;
+/** 지나갈 수 없는 소품의 반 폭 · 깊이(발 줄에서 위로) */
+const SOLID: Partial<Record<TownProp["k"], [number, number]>> = { fence: [62, 10], well: [30, 22] };
 /** 격자 한 칸(단위): 부딪힘 검사를 근처 것만 */
 const CELL = 160;
 
@@ -80,7 +82,7 @@ export function bbox(p: number[]): [number, number, number, number] {
   return [x0, y0, x1, y1];
 }
 
-type Grid = { cols: number; bldg: number[][]; water: number[][]; land: number[][]; road: number[][]; tree: number[][] };
+type Grid = { cols: number; bldg: number[][]; water: number[][]; land: number[][]; road: number[][]; tree: number[][]; prop: number[][] };
 const grids = new WeakMap<Town, Grid>();
 
 /** 근처 것만 보도록 칸마다 건물 · 물 · 길 번호를 모아 둠(처음 한 번) */
@@ -89,8 +91,8 @@ function grid(t: Town): Grid {
   if (hit) return hit;
   const cols = Math.ceil(t.w / CELL);
   const n = cols * Math.ceil(t.h / CELL);
-  const g: Grid = { cols, bldg: [], water: [], land: [], road: [], tree: [] };
-  for (const k of ["bldg", "water", "land", "road", "tree"] as const) g[k] = Array.from({ length: n }, () => []);
+  const g: Grid = { cols, bldg: [], water: [], land: [], road: [], tree: [], prop: [] };
+  for (const k of ["bldg", "water", "land", "road", "tree", "prop"] as const) g[k] = Array.from({ length: n }, () => []);
   const put = (list: number[][], i: number, [x0, y0, x1, y1]: number[]) => {
     for (let cy = Math.max(0, Math.floor(y0 / CELL)); cy <= Math.min(Math.ceil(t.h / CELL) - 1, Math.floor(y1 / CELL)); cy++)
       for (let cx = Math.max(0, Math.floor(x0 / CELL)); cx <= Math.min(cols - 1, Math.floor(x1 / CELL)); cx++) list[cy * cols + cx].push(i);
@@ -102,6 +104,10 @@ function grid(t: Town): Grid {
     put(g.road, i, padded(bbox(r.p), r.w / 2));
   });
   for (let i = 0; i < t.trees.length; i += 2) put(g.tree, i, [t.trees[i] - 12, t.trees[i + 1] - 8, t.trees[i] + 12, t.trees[i + 1] + 4]);
+  t.props.forEach((q, i) => {
+    const s = SOLID[q.k];
+    if (s) put(g.prop, i, [q.x - s[0], q.y - s[1], q.x + s[0], q.y + 2]);
+  });
   grids.set(t, g);
   return g;
 }
@@ -137,6 +143,12 @@ export function blockedAt(t: Town, x: number, y: number): boolean {
   const c = Math.floor(y / CELL) * g.cols + Math.floor(x / CELL);
   if (g.bldg[c].some((i) => inPoly(t.bldgs[i].p, x, y))) return true;
   if (g.tree[c].some((i) => Math.abs(t.trees[i] - x) < 10 && y > t.trees[i + 1] - 6 && y < t.trees[i + 1] + 4)) return true;
+  const inProp = g.prop[c].some((i) => {
+    const q = t.props[i];
+    const [w, d] = SOLID[q.k] ?? [0, 0];
+    return Math.abs(q.x - x) < w && y > q.y - d && y < q.y + 2;
+  });
+  if (inProp) return true;
   return wet(t, x, y) && !onRoad(t, g, c, x, y, ["major", "road", "foot"]);
 }
 

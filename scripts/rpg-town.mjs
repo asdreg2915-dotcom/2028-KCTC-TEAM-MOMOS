@@ -5,19 +5,21 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { AREAS } from "./osm-places.mjs";
 import { buildCity, linkBridges } from "./rpg-city.mjs";
+import { bankLines, bankRoads, strollAlong, tidyLamps, yards } from "./rpg-extras.mjs";
 import { inRing, nature, waterMarks } from "./rpg-nature.mjs";
 import { decorate } from "./yeongdo-decor.mjs";
 
 const UPM = 6;
 const CACHE = join(import.meta.dirname, "..", ".cache", "overture");
 const OUT = join(import.meta.dirname, "..", "public", "walk");
-/** 장소마다: 구역 띠 위 이름 · 모모스 매장 이름(없으면 가운데 랜드마크) */
+/** 장소마다: 구역 띠 위 이름 · 모모스 매장 이름(없으면 가운데 랜드마크) · walk = 물가 산책 코스(dir 물가를 도는 쪽, len 길이, side 벤치가 놓이는 쪽 1 = 길 남쪽) · banks = 천 양쪽 둔치 흙길
+ * at = 가게 앞 가운데를 고정(자료 판이 바뀌며 몇 m 밀리면 바둑판이 통째로 밀려 천 다리가 사라짐) */
 const SPEC = {
-  oncheonjang: { region: "온천장", momos: "모모스커피 온천장점" },
+  oncheonjang: { region: "온천장", momos: "모모스커피 온천장점", at: [1956, 1908] },
   marine: { region: "마린시티", momos: "모모스커피 마린시티점" },
   domoheon: { region: "남천동", center: { id: "domoheon", n: "도모헌", k: "civic", w: 260, d: 110 } },
-  bukhang: { region: "북항", park: "북항 친수공원" },
-  oncheoncheon: { region: "온천천", park: "온천천 시민공원" },
+  bukhang: { region: "북항", park: "북항 친수공원", walk: { dir: 1, len: 620, side: -1 } },
+  oncheoncheon: { region: "온천천", park: "온천천 시민공원", banks: 1, walk: { dir: 1, len: 700, side: 1 } },
 };
 const rect = ([x, y], w, d) => [x - w / 2, y - d, x + w / 2, y - d, x + w / 2, y, x - w / 2, y].map(Math.round);
 
@@ -42,7 +44,7 @@ function build(id) {
     return [x, y];
   };
   const mp = places.find((p) => /모모스|momos/i.test(p.n));
-  const center = dryNear(mp ? P(mp.lon, mp.lat) : [W / 2, H / 2]);
+  const center = dryNear(spec.at ?? (mp ? P(mp.lon, mp.lat) : [W / 2, H / 2]));
   const bldgs = [];
   const keep = [];
   const areas = [...nat.areas];
@@ -74,6 +76,10 @@ function build(id) {
     const q = dryNear([W * fx, H * fy]);
     cores.push([...q, 0.45, 90 * UPM]);
   }
+  // 둔치길 · 코스는 건물보다 먼저 정해 건물이 비켜서게 함
+  const lines = spec.walk ? bankLines(nat.areas, water, W, H) : [];
+  const banks = spec.banks ? bankRoads(lines) : [];
+  const avoid = banks.flatMap((r) => r.p.slice(2).flatMap((_, i) => (i % 2 ? [] : [r.p.slice(i, i + 4)])));
   const city = buildCity({
     W,
     H,
@@ -83,6 +89,7 @@ function build(id) {
     park: (x, y) => parks.some((a) => inRing(a.p, x, y)),
     cores,
     anchor,
+    avoid,
     upm: UPM,
   });
   const links = linkBridges(nat.bridges, city.xs, city.ys, water);
@@ -91,7 +98,12 @@ function build(id) {
   areas.push(...city.areas);
   const mb = box(bldgs[0]?.p ?? [center[0] - 1, center[1] - 1, center[0] + 1, center[1]]);
   const start = spec.park ? nearestRoad(city.roads, [center[0], center[1] + 320], water) : [Math.round(mb[0] - 50), mb[3] + 50];
-  const decor = decorate({ W, H, inSea: (x, y) => water(x, y) > 0, roads: roads.filter((r) => r.k !== "river"), bldgs, route: [], start, bench: null, city: (x, y) => Math.min(1, city.dens(x, y) * 1.6) });
+  const stroll = spec.walk && strollAlong(lines, start, spec.walk, roads);
+  // 코스는 땅 위 흙길로도 그림(둔치길이 이미 있으면 시작에서 물가까지만)
+  if (stroll) roads.push(...banks, { k: "foot", w: 44, p: (spec.banks ? stroll.route.slice(0, 2) : stroll.route).flat() });
+  const course = stroll ? stroll.route.slice(1).map((q, i) => [...stroll.route[i], ...q]) : [];
+  const yard = yards({ bldgs, roads, water, blocked: (x, y) => keep.some((k) => x > k[0] && x < k[2] && y > k[1] && y < k[3]), dens: city.dens, avoid: course, props: city.props });
+  const decor = decorate({ W, H, inSea: (x, y) => water(x, y) > 0, roads: roads.filter((r) => r.k !== "river"), bldgs: [...bldgs, ...yard.boxes], route: stroll?.route ?? [], start, bench: stroll ? [stroll.bench.x, stroll.bench.y] : null, city: (x, y) => Math.min(1, city.dens(x, y) * 1.6) });
   const out = {
     id,
     style: "flat",
@@ -104,15 +116,16 @@ function build(id) {
     roads,
     bldgs,
     trees: decor.trees,
-    props: [...city.props, ...decor.props],
+    props: [...city.props, ...yard.props, ...tidyLamps(decor.props, roads.filter((r) => r.k !== "river"), [...city.props, ...(stroll ? [stroll.bench] : [])])],
     deco: decor.deco,
     labels: [],
     marks,
+    ...(stroll ? { stroll } : {}),
     src: "© OpenStreetMap contributors · Overture Maps",
   };
   writeFileSync(join(OUT, `${id}-2d.json`), JSON.stringify(out));
   const count = (k) => bldgs.filter((b) => b.k === k).length;
-  console.log(`${id}-2d ${W}×${H} 건물 ${bldgs.length}(상가 ${count("shop")} 주택 ${count("house")} 빌라 ${count("villa")} 아파트 ${count("apt")} 고층 ${count("tower")}) 길 ${city.roads.length}(다리 ${city.roads.filter((r) => r.b).length}) 실제 다리 ${nat.bridges.length} 천 ${nat.rivers.length} 물 ${nat.areas.filter((a) => a.k === "water").length} 나무 ${decor.trees.length / 2} 이름 ${marks.map((m) => m.t).join(",")} 시작 ${start}`);
+  console.log(`${id}-2d ${W}×${H} 건물 ${bldgs.length}(상가 ${count("shop")} 주택 ${count("house")} 빌라 ${count("villa")} 아파트 ${count("apt")} 고층 ${count("tower")}) 길 ${city.roads.length}(다리 ${city.roads.filter((r) => r.b).length}) 실제 다리 ${nat.bridges.length} 천 ${nat.rivers.length} 물 ${nat.areas.filter((a) => a.k === "water").length} 텃밭 ${yard.props.filter((q) => q.k === "garden").length} 우물 ${yard.props.filter((q) => q.k === "well").length} 나무 ${decor.trees.length / 2} 이름 ${marks.map((m) => m.t).join(",")} 시작 ${start}`);
 }
 
 const ORDER = { lawn: 0, pave: 1, water: 2, land: 3 };

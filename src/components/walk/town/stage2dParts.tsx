@@ -10,7 +10,7 @@ import type { Obj, PropKind, Tree } from "@/lib/walk/world";
 export type bbox4 = [number, number, number, number];
 export type Item = { base: bbox4; i: number; b?: Town["bldgs"][number]; bi?: number; o?: Obj; bench?: true };
 /** 2D 새 그림에만 있는 소품 */
-const FLAT_ONLY = ["bollard", "table", "crate", "pot"];
+const FLAT_ONLY = ["bollard", "table", "crate", "pot", "garden", "fence", "well"];
 const TREE_KINDS: Tree["kind"][] = ["round", "round", "cherry", "pine"];
 
 /** 건물 · 나무 · 소품(+ 산책 코스 벤치)을 바닥선(남쪽 끝) 순서로 */

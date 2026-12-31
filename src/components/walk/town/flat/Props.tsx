@@ -1,5 +1,5 @@
 import type { TownProp } from "@/lib/walk/town";
-import { bold, quad, thin } from "./wonk";
+import { bold, off, quad, thin } from "./wonk";
 
 /** 바다 쪽을 등지고 앉는 벤치: 등받이 판자 둘 + 앉는 판(캐릭터가 그 앞에 얹힘) */
 export function Bench({ x, y }: { x: number; y: number }) {
@@ -58,6 +58,41 @@ export function Prop({ k, x, y }: { k: TownProp["k"]; x: number; y: number }) {
       <g transform={at}>
         <path d="M-20 -20L-16 -46L2 -52L19 -44L20 -20Z" fill="var(--leaf)" {...thin} />
         <path d="M-15 -22H16L12 0H-11Z" fill="var(--clay)" {...thin} />
+      </g>
+    );
+  // 텃밭: 기준점 = 뒤쪽 가장자리(땅에 납작하므로 밟고 선 캐릭터보다 늘 뒤에 그려짐)
+  if (k === "garden")
+    return (
+      <g transform={at}>
+        <path d={quad(-56, 0, 112, 66, 3)} fill="var(--roast-light)" {...thin} />
+        <path d="M-48 22L48 20M-48 42L48 41M-48 60L48 60" stroke="var(--roast-medium)" strokeWidth={5} />
+        {[0, 1, 2].map((row) =>
+          [-38, -13, 12, 37].map((cx, c) => {
+            const y0 = 20 + row * 19.5;
+            const lx = cx + off(x + c, y + row, 3);
+            return <path key={`${row}-${c}`} d={`M${lx - 8} ${y0}L${lx - 9} ${y0 - 11}L${lx} ${y0 - 7}L${lx + 8} ${y0 - 13}L${lx + 7} ${y0}Z`} fill={row === 1 ? "var(--sage)" : "var(--leaf)"} {...thin} strokeWidth={2} />;
+          }),
+        )}
+      </g>
+    );
+  if (k === "fence")
+    return (
+      <g transform={at}>
+        <path d="M-60 0H64L58 5H-56Z" fill="var(--pen)" opacity={0.13} />
+        <path d="M-62 -12L62 -13V-8L-62 -7ZM-62 -24L62 -25V-20L-62 -19Z" fill="var(--rattan)" {...thin} strokeWidth={2} />
+        <path d={[-56, -28, 0, 28, 56].map((px, i) => `M${px - 4} 0V${-28 + off(x + i, y, 3)}L${px} -34L${px + 4} ${-28 + off(y, x + i, 3)}V0Z`).join("")} fill="var(--rattan)" {...thin} />
+      </g>
+    );
+  if (k === "well")
+    return (
+      <g transform={at}>
+        <path d="M-32 0H38L30 8H-26Z" fill="var(--pen)" opacity={0.13} />
+        <path d="M-24 -24V-74M24 -24V-74" {...bold} strokeWidth={7} />
+        <path d="M-24 -58H24M4 -58V-34" {...thin} />
+        <path d="M-30 -26L-20 -36H20L30 -26Z" fill="var(--sea-deep)" {...thin} />
+        <path d="M-31 -27H31L29 0H-28Z" fill="var(--matte)" {...bold} />
+        <path d="M-30 -14L30 -15M-10 -27V-14M12 -14V0" {...thin} strokeWidth={2} />
+        <path d="M-40 -70L-22 -96L24 -98L41 -71Z" fill="var(--clay)" {...bold} />
       </g>
     );
   if (k === "boat" || k === "ship")
